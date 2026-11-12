@@ -59,4 +59,7 @@ The plugin gets a C++ port of the same voice; the web app is built first and is 
 - Plugin parameters: only the 6 macros (Tune, Decay, Tone, Snap, Drive, Level) are automatable host parameters. Detail knobs live in the UI and are saved
   with the preset/state, not exposed to the DAW.
 - Kit mode (each key a different drum): NOT now, wait.
+- Control screen = a "Drum view" button in the Drums tab, like the Juno view toggle: it swaps the panel to the drum voice (macro row on top,
+  Tone / Noise / Metal / Click panels below, unused panels dimmed); toggles back to the normal view. Copy the Juno view pattern when building step 3.
+  Picking a Voice drum may open Drum view automatically; picking an old drum leaves the view alone.
 - The "(synth)" drums made today (kicks/toms/congas/bongos/clave, maracas/hats/tambourine, snares, claps) are kept; the user likes them.
