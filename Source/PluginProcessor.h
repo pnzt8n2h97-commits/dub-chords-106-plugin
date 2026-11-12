@@ -1,0 +1,77 @@
+#pragma once
+#include <juce_audio_processors/juce_audio_processors.h>
+#include "Params.h"
+#include "DubSynth.h"
+#include "JunoChorus.h"
+#include "DubFlanger.h"
+#include "DubDelay.h"
+#include "IrReverb.h"
+#include "MasterBus.h"
+#include <vector>
+
+class DubChordsProcessor : public juce::AudioProcessor
+{
+public:
+    DubChordsProcessor();
+    void prepareToPlay (double sampleRate, int) override;
+    void releaseResources() override {}
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return "Dub Chords 106"; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    double getTailLengthSeconds() const override { return 20.0; }   // release + delay feedback + 8 s reverb
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return currentProgram; }
+    void setCurrentProgram (int) override;
+    const juce::String getProgramName (int) override;
+    void changeProgramName (int, const juce::String&) override {}
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+
+    juce::AudioProcessorValueTreeState apvts;
+
+    // Web-app patch file (dub-chords-106 backup JSON): params + groove + sequencer pattern, both directions.
+    // The plugin has no sequencer, so groove / seq / view are carried as opaque JSON and written back out unchanged.
+    juce::String exportPatchJson (const juce::String& name) const;
+    juce::String importPatchJson (const juce::String& text);     // returns the loaded patch's name, or empty on failure
+    juce::String patchGroove, patchSeq, patchView;
+    void rebuildPatterns();
+    void setPatternsFromUi (const juce::String& groove, const juce::String& seq) { patchGroove = groove; patchSeq = seq; rebuildPatterns(); }
+    int patternVersion() const { return patVersion.load(); }
+    void queueUiMidi (const juce::MidiMessage& m) { const juce::SpinLock::ScopedLockType l (uiLock); uiQ.push_back (m); }   // web UI notes / controllers (message thread -> audio thread)
+    double seqPosition() const { return synth.seqPosOut.load(); }
+    long long seqAbsolute() const { return synth.seqAbsOut.load(); }
+    juce::SpinLock uiLock; std::vector<juce::MidiMessage> uiQ;
+
+private:
+    DubParams::Refs refs;
+    DubParams::Settings settings;
+    DubSynth synth;
+    ArpPattern arpPat; SeqPattern seqPat;
+    juce::SpinLock patLock;
+    std::atomic<int> patVersion { 1 };
+    int patSeen = 0;
+    JunoChorus chorus;
+    DubFlanger flanger;
+    DubDelay delay;
+    IrReverb reverb;
+    MasterBus master;
+
+    void renderFx (float* L, float* R, int n, double ppq, bool synced);
+    DubDelay::Settings delaySettings (double bpm) const;
+    void updateFx (double bpm);
+
+    bool justRestored = false;                    // ignore one replay of the restored program index
+    int currentProgram = 0;                       // last patch chosen from the preset menu (edits afterwards stay in the params)
+    double sr = 48000, bpm = 120;
+    int chunk = 512;
+    wa::SetTarget rSend;
+    wa::SetTarget rPreT;                          // reverb pre-delay time (s)
+    std::vector<float> preBuf[2];                 // pre-delay lines, 0.5 s like the app's createDelay(.5)
+    int preW = 0, preMask = 0;                          // reverb send (rMix)
+    double freeTime = 0;                          // seconds since prepare: flanger free-run clock
+    std::vector<float> mono, dl, dr, rl, rr;
+};

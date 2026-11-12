@@ -1,0 +1,319 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+#include "PresetData.h"
+
+using namespace DubParams;
+
+DubChordsProcessor::DubChordsProcessor()
+    : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts (*this, nullptr, "DubChords", DubParams::createLayout())
+{
+    refs.bind (apvts);
+    rebuildPatterns();
+}
+
+// Same cleaning as the web app's cleanGroove / seqClean: anything malformed falls back to the app's defaults.
+void DubChordsProcessor::rebuildPatterns()
+{
+    ArpPattern a; SeqPattern s;
+    auto num = [] (const juce::var& v, double dflt) { return (v.isDouble() || v.isInt() || v.isInt64()) ? (double) v : (v.isBool() ? (double) (bool) v : dflt); };
+    const auto g = juce::JSON::parse (patchGroove);
+    if (auto* go = g.getDynamicObject())
+        if (auto* st = go->getProperty ("steps").getArray())
+            if (auto* mo = go->getProperty ("motif").getArray())
+                if (st->size() == 16 && mo->size() >= 1 && mo->size() <= 16)
+                {
+                    for (int i = 0; i < 16; ++i)
+                    {
+                        auto& x = a.steps[i]; const auto& v = (*st)[i];
+                        x.on = v.getProperty ("on", false);
+                        const double vel = num (v.getProperty ("vel", .75), .75);
+                        x.vel = (float) juce::jlimit (.2, 1.0, vel == 0 ? .75 : vel);
+                        x.len = juce::jlimit (1, 16, (int) std::lround (num (v.getProperty ("len", 1), 1)));
+                        x.oct = juce::jlimit (-1, 1, (int) std::lround (num (v.getProperty ("oct", 0), 0)));
+                        x.n = v.hasProperty ("n") && ! v.getProperty ("n", juce::var()).isVoid() ? juce::jlimit (0, 8, (int) std::lround (num (v.getProperty ("n", 0), 0))) : -1;
+                    }
+                    for (int i = 0; i < 16; ++i)                      // fixTies: a tie can't run over the next hit
+                    {
+                        auto& x = a.steps[i]; if (! x.on) { x.len = 1; continue; }
+                        int L = 1; while (L < x.len && i + L < 16 && ! a.steps[i + L].on) ++L; x.len = L;
+                    }
+                    a.motifLen = mo->size();
+                    for (int i = 0; i < a.motifLen; ++i) a.motif[i] = juce::jlimit (-2, 8, (int) std::lround (num ((*mo)[i], 0)));
+                }
+    const auto q = juce::JSON::parse (patchSeq);
+    if (auto* qo = q.getDynamicObject())
+        if (auto* st = qo->getProperty ("steps").getArray())
+            if (st->size() >= 1 && st->size() <= SeqPattern::kSteps)
+            {
+                SeqPattern fresh; for (auto& x : fresh.steps) x = SeqPattern::Step();      // older 16-step patterns are padded with empty steps
+                s = fresh;
+                for (int i = 0; i < st->size(); ++i)
+                {
+                    const auto& v = (*st)[i]; auto& d = s.steps[i];
+                    d.s = juce::jlimit (0, 2, (int) std::lround (num (v.getProperty ("s", 0), 0)));
+                    d.d = juce::jlimit (-7, 14, (int) std::lround (num (v.getProperty ("d", 0), 0)));
+                    if (auto* na = v.getProperty ("n", juce::var()).getArray())
+                        for (int k = 0; k < juce::jmin (8, na->size()); ++k)
+                            d.n[d.nCount++] = juce::jlimit (0, 127, (int) std::lround (num ((*na)[k], 0)));
+                    d.l = juce::jlimit (1, 16, (int) std::lround (num (v.getProperty ("l", 1), 1)));
+                }
+                const int ln = (int) std::lround (num (qo->getProperty ("len"), 16));
+                s.len = juce::jlimit (1, SeqPattern::kSteps, ln == 0 ? 16 : ln);
+                const auto rate = qo->getProperty ("rate").toString();
+                static const char* rates[] = { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" };
+                s.rate = 3; for (int i = 0; i < 6; ++i) if (rate == rates[i]) s.rate = i;
+                const double gt = num (qo->getProperty ("gate"), .55); s.gate = (float) juce::jlimit (.1, 1.0, gt == 0 ? .55 : gt);
+                const double sw = num (qo->getProperty ("swing"), 50); s.swing = (float) juce::jlimit (50.0, 72.0, sw == 0 ? 50.0 : sw);
+                s.oct = juce::jlimit (-2, 2, (int) std::lround (num (qo->getProperty ("oct"), 0)));
+            }
+    { const juce::SpinLock::ScopedLockType l (patLock); arpPat = a; seqPat = s; }
+    ++patVersion;
+}
+
+DubDelay::Settings DubChordsProcessor::delaySettings (double tempo) const
+{
+    DubDelay::Settings d;
+    d.mode = settings.i (dMode); d.div = settings.i (DubParams::div); d.divR = settings.i (divR);
+    d.hp = settings[dHp]; d.spreadMs = settings[dSpread]; d.fb = settings[dFb]; d.tone = settings[dTone]; d.mix = settings[dMix]; d.width = settings[dWidth];
+    d.bpm = tempo;
+    return d;
+}
+
+void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+{
+    sr = sampleRate;
+    chunk = juce::jmax (64, samplesPerBlock);
+    for (auto* v : { &mono, &dl, &dr, &rl, &rr }) v->assign ((size_t) chunk, 0.0f);
+    refs.read (settings);
+    uiQ.reserve (256);
+    synth.prepare (sampleRate, settings);
+    chorus.prepare (sr, settings.i (chMode), settings[chMix], settings[chDepth], settings[chRate]);
+    flanger.prepare (sr, settings[flMix]);
+    flanger.set (settings.i (flMode), settings[flDepth], settings[flFb], settings[flMix]);
+    delay.prepare (sr, delaySettings (bpm));
+    reverb.prepare (sr, chunk, settings[rSize], settings[rDamp]);
+    master.prepare (sr, chunk, settings[vol] * std::pow (10.0f, settings[boost] / 20.0f));
+    { int sz = 1; while (sz < (int) (sr * .5) + 4) sz <<= 1; for (auto& b : preBuf) b.assign ((size_t) sz, 0.0f); preMask = sz - 1; preW = 0; }
+    rPreT.setTau (.02, sr); rPreT.snap (settings[rPre]); rPreT.target = settings[rPre];
+    rSend.setTau (.005, sr); rSend.snap (settings[rMix]);
+    freeTime = 0;
+}
+
+bool DubChordsProcessor::isBusesLayoutSupported (const BusesLayout& l) const
+{
+    return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo();
+}
+
+void DubChordsProcessor::updateFx (double tempo)
+{
+    chorus.set (settings.i (chMode), settings[chMix], settings[chDepth], settings[chRate]);
+    flanger.set (settings.i (flMode), settings[flDepth], settings[flFb], settings[flMix]);
+    delay.set (delaySettings (tempo));
+    reverb.request (settings[rSize], settings[rDamp]);
+    master.setVol (settings[vol] * std::pow (10.0f, settings[boost] / 20.0f));   // Volume x Boost (app: masterGain)
+    rPreT.target = settings[rPre];
+    rSend.target = settings[rMix];
+}
+
+// signal order (PORT_MAP): DC HPF + chorus -> flanger = post; post -> master, -> delay, -> reverb send;
+// delay -> master and x.5 -> reverb; reverb x.8 -> master; master bus = vol, compressor, limiter
+void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool synced)
+{
+    chorus.process (mono.data(), L, R, n);
+
+    static constexpr double kBeats[7] = { 0, 1, 2, 4, 8, 16, 32 };   // Free, 1/4 ... 8 bars
+    const int sync = settings.i (flSync);
+    const double rate = sync == 0 ? (double) settings[flRate] : bpm / 60.0 / kBeats[sync];
+    double ph0;
+    if (sync != 0 && synced) ph0 = ppq / kBeats[sync];          // locked to the host's beat grid
+    else                     ph0 = freeTime * rate;            // no transport: free-run from plugin start
+    flanger.process (L, R, n, ph0, rate / sr);
+    freeTime += n / sr;
+
+    delay.process (L, R, dl.data(), dr.data(), n);
+    for (int i = 0; i < n; ++i)
+    {
+        const float g = (float) rSend.tick();
+        rl[(size_t) i] = L[i] * g + dl[(size_t) i] * .5f;
+        rr[(size_t) i] = R[i] * g + dr[(size_t) i] * .5f;
+    }
+    for (int i = 0; i < n; ++i)                      // reverb pre-delay (n.rPre), linear interpolation
+    {
+        const double d = rPreT.tick() * sr;
+        preBuf[0][(size_t) preW] = rl[(size_t) i]; preBuf[1][(size_t) preW] = rr[(size_t) i];
+        double rp = (double) preW - d; if (rp < 0) rp += (double) (preMask + 1);
+        const int i0 = (int) rp; const float f = (float) (rp - i0);
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            const float a = preBuf[ch][(size_t) (i0 & preMask)], b = preBuf[ch][(size_t) ((i0 + 1) & preMask)];
+            (ch == 0 ? rl : rr)[(size_t) i] = a + (b - a) * f;
+        }
+        preW = (preW + 1) & preMask;
+    }
+    reverb.process (rl.data(), rr.data(), n);
+    for (int i = 0; i < n; ++i)
+    {
+        L[i] += dl[(size_t) i] + .8f * rl[(size_t) i];
+        R[i] += dr[(size_t) i] + .8f * rr[(size_t) i];
+    }
+    master.process (L, R, n);
+}
+
+void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::MidiBuffer& midi)
+{
+    juce::ScopedNoDenormals nd;
+    refs.read (settings);
+    synth.setSettings (settings);
+    if (patSeen != patVersion.load())
+    {
+        const juce::SpinLock::ScopedTryLockType l (patLock);
+        if (l.isLocked()) { synth.setPatterns (arpPat, seqPat); patSeen = patVersion.load(); }
+    }
+
+    double ppq = 0, barBeats = 4; bool synced = false;
+    if (auto* ph = getPlayHead())
+        if (auto pos = ph->getPosition())
+        {
+            if (auto b = pos->getBpm()) if (*b > 1) bpm = *b;
+            if (auto ts = pos->getTimeSignature()) if (ts->denominator > 0) barBeats = ts->numerator * 4.0 / ts->denominator;
+            if (auto p = pos->getPpqPosition()) { ppq = *p; synced = pos->getIsPlaying(); }
+        }
+    updateFx (bpm);
+
+    auto* l = buf.getWritePointer (0);
+    auto* r = buf.getWritePointer (1);
+    const int n = buf.getNumSamples();
+    { const juce::SpinLock::ScopedTryLockType l (uiLock); if (l.isLocked()) { for (auto& m : uiQ) midi.addEvent (m, 0); uiQ.clear(); } }
+    auto it = midi.begin();
+    for (int start = 0; start < n; start += chunk)
+    {
+        const int len = juce::jmin (chunk, n - start), end = start + len;
+        int pos = start;
+        synth.setTransport (ppq + start / sr * bpm / 60.0, bpm, synced, barBeats);
+        for (; it != midi.end() && (*it).samplePosition < end; ++it)
+        {
+            const auto m = *it;
+            const int at = juce::jlimit (pos, end, m.samplePosition);
+            if (at > pos) { synth.render (mono.data() + (pos - start), at - pos); pos = at; }
+            synth.handleMidi (m.getMessage());
+        }
+        if (end > pos) synth.render (mono.data() + (pos - start), end - pos);
+        renderFx (l + start, r + start, len, ppq + start / sr * bpm / 60.0, synced);
+    }
+    for (; it != midi.end(); ++it) synth.handleMidi ((*it).getMessage());   // events past the end (shouldn't happen)
+    for (int ch = 2; ch < buf.getNumChannels(); ++ch) buf.clear (ch, 0, n);
+}
+
+int DubChordsProcessor::getNumPrograms() { return DubPresets::kNumPatches; }
+
+const juce::String DubChordsProcessor::getProgramName (int i)
+{
+    return i >= 0 && i < DubPresets::kNumPatches ? juce::String::fromUTF8 (DubPresets::kPatches[i].name) : juce::String();
+}
+
+// Loads patch i onto the existing params (all of the patch's keys, like the web app's applyParams).
+// Right after a state restore, a replay of the restored index is ignored so a host replaying "current program" after a state restore can't wipe saved edits.
+void DubChordsProcessor::setCurrentProgram (int i)
+{
+    if (i < 0 || i >= DubPresets::kNumPatches) return;
+    if (justRestored && i == currentProgram) { justRestored = false; return; }
+    justRestored = false;
+    currentProgram = i;
+    const auto& p = DubPresets::kPatches[i];
+    for (int k = 0; k < DubPresets::kNumKeys; ++k)
+        if (auto* prm = apvts.getParameter (DubPresets::kKeys[k]))
+            prm->setValueNotifyingHost (prm->convertTo0to1 (p.v[k]));   // clamps to the param's range
+}
+
+juce::AudioProcessorEditor* DubChordsProcessor::createEditor() { return new DubChordsEditor (*this); }
+
+juce::String DubChordsProcessor::exportPatchJson (const juce::String& name) const
+{
+    auto* p = new juce::DynamicObject();
+    for (auto* pp : getParameters())
+    {
+        auto* prm = dynamic_cast<juce::RangedAudioParameter*> (pp);
+        if (auto* ch = dynamic_cast<juce::AudioParameterChoice*> (prm)) p->setProperty (ch->paramID, ch->getCurrentChoiceName());
+        else if (auto* b = dynamic_cast<juce::AudioParameterBool*> (prm)) p->setProperty (b->paramID, b->get());
+        else if (prm != nullptr) p->setProperty (prm->paramID, (double) apvts.getRawParameterValue (prm->paramID)->load());
+    }
+    auto addJson = [&] (const char* key, const juce::String& s) { if (s.isNotEmpty()) p->setProperty (key, juce::JSON::parse (s)); };
+    addJson ("groove", patchGroove); addJson ("seq", patchSeq);
+    if (patchView.isNotEmpty()) p->setProperty ("view", patchView);
+    auto* patches = new juce::DynamicObject(); patches->setProperty (name.isEmpty() ? "Plugin patch" : name, juce::var (p));
+    auto* root = new juce::DynamicObject();
+    root->setProperty ("app", "dub-chords-106"); root->setProperty ("version", 2);
+    root->setProperty ("saved", (double) juce::Time::currentTimeMillis());
+    root->setProperty ("patches", juce::var (patches)); root->setProperty ("extra", juce::var (new juce::DynamicObject()));
+    return juce::JSON::toString (juce::var (root));
+}
+
+juce::String DubChordsProcessor::importPatchJson (const juce::String& text)
+{
+    const auto v = juce::JSON::parse (text);
+    juce::var patch; juce::String name = "Imported patch";
+    if (auto* o = v.getDynamicObject())
+    {
+        if (o->hasProperty ("patches") && o->getProperty ("patches").getDynamicObject() != nullptr)
+        {
+            auto& props = o->getProperty ("patches").getDynamicObject()->getProperties();
+            if (props.size() > 0) { name = props.getName (0).toString(); patch = props.getValueAt (0); }
+        }
+        else patch = v;
+    }
+    auto* po = patch.getDynamicObject();
+    if (po == nullptr) return {};
+    int n = 0;
+    for (auto& nv : po->getProperties())
+    {
+        auto* prm = apvts.getParameter (nv.name.toString());
+        if (prm == nullptr) continue;
+        float val = 0; bool ok = true;
+        if (auto* ch = dynamic_cast<juce::AudioParameterChoice*> (prm))
+        {
+            const int idx = nv.value.isString() ? ch->choices.indexOf (nv.value.toString()) : (int) nv.value;
+            if (idx < 0) ok = false; else val = (float) idx;
+        }
+        else if (nv.value.isBool()) val = nv.value ? 1.f : 0.f;
+        else if (nv.value.isDouble() || nv.value.isInt() || nv.value.isInt64()) val = (float) (double) nv.value;
+        else ok = false;
+        if (ok) { prm->setValueNotifyingHost (prm->convertTo0to1 (val)); ++n; }
+    }
+    patchGroove = po->hasProperty ("groove") ? juce::JSON::toString (po->getProperty ("groove"), true) : juce::String();
+    patchSeq    = po->hasProperty ("seq")    ? juce::JSON::toString (po->getProperty ("seq"), true)    : juce::String();
+    patchView   = po->getProperty ("view").toString();
+    rebuildPatterns();
+    return n > 0 ? name : juce::String();
+}
+
+void DubChordsProcessor::getStateInformation (juce::MemoryBlock& dest)
+{
+    auto state = apvts.copyState();
+    state.setProperty ("program", currentProgram, nullptr);
+    state.setProperty ("patchGroove", patchGroove, nullptr);
+    state.setProperty ("patchSeq", patchSeq, nullptr);
+    state.setProperty ("patchView", patchView, nullptr);
+    state.setProperty ("stateVersion", 1, nullptr);   // bump when the saved layout changes; older versions load by param ID
+    if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
+}
+
+void DubChordsProcessor::setStateInformation (const void* data, int size)
+{
+    if (auto xml = getXmlFromBinary (data, size))
+        if (xml->hasTagName (apvts.state.getType()))
+        {
+            auto state = juce::ValueTree::fromXml (*xml);
+            // version 1 (or untagged, pre-step-4b): params stored by ID, nothing to migrate
+            state.setProperty ("stateVersion", 1, nullptr);
+            currentProgram = juce::jlimit (0, DubPresets::kNumPatches - 1, (int) state.getProperty ("program", 0));
+            patchGroove = state.getProperty ("patchGroove").toString();
+            patchSeq = state.getProperty ("patchSeq").toString();
+            patchView = state.getProperty ("patchView").toString();
+            rebuildPatterns();
+            apvts.replaceState (state);
+            justRestored = true;
+        }
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new DubChordsProcessor(); }

@@ -1,0 +1,193 @@
+{
+ "app": "dub-chords-106",
+ "version": 2,
+ "patches": {
+  "Opening pattern": {
+   "chordOn": true,
+   "scale": "Natural minor",
+   "rootKey": "C",
+   "cSize": "Triad",
+   "groove": {
+    "steps": [
+     {
+      "on": true,
+      "vel": 1,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": false,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": true,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": true,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": false,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": true,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": false,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": true,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": true,
+      "vel": 1,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": false,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": true,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": false,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": false,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": true,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": true,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     },
+     {
+      "on": false,
+      "vel": 0.75,
+      "len": 1,
+      "oct": 0
+     }
+    ],
+    "motif": [
+     0,
+     2,
+     1,
+     3,
+     1
+    ]
+   },
+   "seq": {
+    "steps": [
+     {
+      "s": 2,
+      "d": 0
+     },
+     {
+      "s": 1,
+      "d": 0
+     },
+     {
+      "s": 0,
+      "d": 0
+     },
+     {
+      "s": 2,
+      "d": 0
+     },
+     {
+      "s": 1,
+      "d": 0
+     },
+     {
+      "s": 0,
+      "d": 0
+     },
+     {
+      "s": 2,
+      "d": 0
+     },
+     {
+      "s": 1,
+      "d": 0
+     },
+     {
+      "s": 0,
+      "d": 0
+     },
+     {
+      "s": 2,
+      "d": 0
+     },
+     {
+      "s": 1,
+      "d": 0
+     },
+     {
+      "s": 0,
+      "d": 0
+     },
+     {
+      "s": 2,
+      "d": 0
+     },
+     {
+      "s": 1,
+      "d": 0
+     },
+     {
+      "s": 2,
+      "d": 0
+     },
+     {
+      "s": 1,
+      "d": 0
+     }
+    ],
+    "len": 16,
+    "rate": "1/16",
+    "gate": 0.5,
+    "swing": 50,
+    "oct": 0
+   }
+  }
+ },
+ "extra": {}
+}

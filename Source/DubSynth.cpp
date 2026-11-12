@@ -1,0 +1,223 @@
+#include "DubSynth.h"
+
+using namespace DubParams;
+
+void DubSynth::prepare (double sampleRate, const Settings& s)
+{
+    sr = sampleRate;
+    set = s;
+    mod.prepare (sr, s);
+    for (auto& v : voices) { v.playing = v.counted = false; v.note = -1; }
+    for (int n = 0; n < 128; ++n) { active[n] = pending[n] = false; activeCount[n] = 0; }
+    heldCount = 0; sustainOn = false; lastChordN = 0;
+    arpClear(); for (auto& h : arpHeldKey) h = false; arpOrdCount = 0; arpHit = 0; arpRunning = false; arpPrevN = 0; arpIdleBeats = 0;
+    for (auto& q : sched) q.voice = -1; schedCount = 0;
+    arpPrevOn = s.i (arpOn); arpPrevHold = s.i (arpHold); seqPrevOn = s.i (seqOn);
+    ppqNow = 0; freeBeats = 0; playingNow = wasPlaying = false; arpClk.len = seqClk.len = 0;
+}
+
+void DubSynth::setSettings (const Settings& s)
+{
+    set = s;
+    mod.update (s);
+    arpSyncSettings();
+}
+
+void DubSynth::handleMidi (const juce::MidiMessage& m)
+{
+    if (m.isNoteOn())
+    { if (arpActive()) arpPress (m.getNoteNumber()); else press (m.getNoteNumber()); }
+    else if (m.isNoteOff())
+    { if (arpActive()) arpReleaseKey (m.getNoteNumber()); else releaseKey (m.getNoteNumber()); }
+    else if (m.isPitchWheel())
+    {
+        mod.bendVal = juce::jlimit (-1.0, 1.0, (m.getPitchWheelValue() - 8192) / 8192.0);
+        mod.bendS.target = mod.bendVal;
+    }
+    else if (m.isController())
+    {
+        const int cc = m.getControllerNumber(), val = m.getControllerValue();
+        if (cc == 1)        { mod.modVal = val / 127.0; mod.update (set); }
+        else if (cc == 64)  setSustain (val >= 64);
+        else if (cc == 120 || cc == 123) releaseAll();
+    }
+}
+
+bool DubSynth::anyActive() const
+{
+    for (int n = 0; n < 128; ++n) if (active[n]) return true;
+    return false;
+}
+
+void DubSynth::press (int note)
+{
+    if (active[note]) return;
+    const int mode = set.i (vmode);
+    if (mode == 2)            // Unison: mono, last note wins
+    {
+        for (int i = 0; i < heldCount; ++i)
+            if (held[i] == note) { for (int j = i; j < heldCount - 1; ++j) held[j] = held[j + 1]; --heldCount; break; }
+        if (heldCount < 128) held[heldCount++] = note;
+        for (int n = 0; n < 128; ++n)
+        {
+            if (! active[n]) continue;
+            for (int k = 0; k < activeCount[n]; ++k)
+            {
+                auto& v = voices[(size_t) activeVoice[n][k]];
+                if (v.serial == activeSerial[n][k]) { if (set[porta] > .001) v.kill(); else v.release (set); }
+            }
+            active[n] = false;
+        }
+    }
+    else if (mode == 1)       // Poly 2: re-pressing a key cuts that key's own release tail
+    {
+        for (auto& v : voices)
+            if (v.playing && v.key == note && v.released && ! v.killed) v.kill();
+    }
+    trigger (note);
+}
+
+// getNotes (L1722-1731): scale mode builds stacked thirds from the key's scale degree (out-of-scale keys snap down);
+// "Free (fixed chord)" adds the chosen chord's intervals to the key.
+int DubSynth::chordNotes (int midi, int* out) const
+{
+    if (! set.i (chordOn)) { out[0] = midi; return 1; }
+    static const int scales[11][7] = { {0}, {0,2,3,5,7,9,10}, {0,2,3,5,7,8,10}, {0,1,3,5,7,8,10}, {0,2,3,5,7,8,11}, {0,2,3,5,7,9,11},
+                                       {0,1,4,5,7,8,10}, {0,2,4,5,7,9,11}, {0,2,4,5,7,9,10}, {0,2,4,6,7,9,11}, {0,3,5,7,10,0,0} };
+    static const int lens[11] = { 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 5 };
+    static const int chords[8][6] = { {0,3,7,10,0,0}, {0,3,7,10,14,0}, {0,3,7,10,14,17}, {0,7,10,15,19,0},
+                                      {0,4,7,11,0,0}, {0,5,7,10,0,0}, {0,7,12,0,0,0}, {0,7,15,22,0,0} };
+    static const int chordLen[8] = { 4, 5, 6, 5, 4, 4, 3, 4 };
+    const int sc = set.i (scale);
+    if (sc == 0)
+    {
+        const int t = set.i (chType);
+        for (int i = 0; i < chordLen[t]; ++i) out[i] = midi + chords[t][i];
+        return chordLen[t];
+    }
+    const int n = lens[sc], root = set.i (rootKey);
+    auto noteAt = [&] (int idx) { return 24 + root + 12 * (idx / n) + scales[sc][idx % n]; };
+    int d = 0;
+    for (int i = 0; i < 260; ++i) { if (noteAt (i) <= midi) d = i; else break; }
+    const int size = std::min (kMaxChord, 3 + set.i (cSize));
+    for (int j = 0; j < size; ++j) out[j] = juce::jlimit (0, 127, noteAt (d + 2 * j));
+    return size;
+}
+
+void DubSynth::trigger (int note)
+{
+    int notes[kMaxChord];
+    const int n = chordNotes (note, notes);
+    const double level = DubVoice::kPeak / std::sqrt ((double) n);       // .55 / sqrt(n) per voice (trigger L2273)
+    const double strumSamples = set[strum] * .001 * sr;
+    activeCount[note] = n;
+    for (int idx = 0; idx < n; ++idx)
+    {
+        auto* v = allocate();
+        const int from = lastChordN > 0 ? lastChord[std::min (idx, lastChordN - 1)] : -1;
+        v->start (notes[idx], from, set, sr, ++serial, frame, level, idx == 0, (long) std::lround (idx * strumSamples));
+        v->key = note;
+        activeVoice[note][idx] = (int) (v - voices.data());
+        activeSerial[note][idx] = v->serial;
+        enforceCap();
+    }
+    active[note] = true;
+    for (int i = 0; i < n; ++i) lastChord[i] = notes[i];
+    lastChordN = n;
+}
+
+void DubSynth::releaseKey (int note)
+{
+    for (int i = 0; i < heldCount; ++i)
+        if (held[i] == note) { for (int j = i; j < heldCount - 1; ++j) held[j] = held[j + 1]; --heldCount; break; }
+    if (! active[note]) return;
+    if (sustainOn) { pending[note] = true; return; }
+    doRelease (note);
+    if (set.i (vmode) == 2 && heldCount > 0 && ! anyActive())    // fall back to the key still held
+        trigger (held[heldCount - 1]);
+}
+
+void DubSynth::doRelease (int note)
+{
+    if (! active[note]) return;
+    for (int k = 0; k < activeCount[note]; ++k)
+    {
+        auto& v = voices[(size_t) activeVoice[note][k]];
+        if (v.serial == activeSerial[note][k]) v.release (set);
+    }
+    active[note] = false;
+}
+
+void DubSynth::setSustain (bool on)
+{
+    sustainOn = on;
+    if (! on)
+    {
+        for (int n = 0; n < 128; ++n)
+            if (pending[n]) { pending[n] = false; doRelease (n); }
+        arpSustainOff();
+    }
+}
+
+void DubSynth::releaseAll()
+{
+    for (int n = 0; n < 128; ++n) { pending[n] = false; doRelease (n); }
+    heldCount = 0;
+    for (auto& h : arpHeldKey) h = false;
+    for (auto& q : arpSus) q = false;
+    if (set.i (arpHold) == 0) arpClear();
+}
+
+DubVoice* DubSynth::allocate()
+{
+    DubVoice* best = nullptr;
+    for (auto& v : voices)
+        if (! v.playing && ! v.counted) return &v;
+    for (auto& v : voices)                   // pool full: reuse the oldest silent or killed voice
+        if (! v.playing || v.killed)
+            if (! best || v.serial < best->serial) best = &v;
+    if (! best)
+        for (auto& v : voices)
+            if (! best || v.serial < best->serial) best = &v;
+    return best;
+}
+
+void DubSynth::enforceCap()
+{
+    const int cap = set.i (juno6) ? kJunoCap : kCap;
+    for (;;)
+    {
+        int count = 0;
+        DubVoice *oldestRel = nullptr, *oldest = nullptr;
+        for (auto& v : voices)
+        {
+            if (! v.counted) continue;
+            ++count;
+            if (! oldest || v.serial < oldest->serial) oldest = &v;
+            if (v.released && (! oldestRel || v.serial < oldestRel->serial)) oldestRel = &v;
+        }
+        if (count <= cap) return;
+        (oldestRel ? oldestRel : oldest)->kill();     // a voice already fading out first, else the oldest
+    }
+}
+
+void DubSynth::renderSpan (float* out, int numSamples)
+{
+    const int hpfMode = set.i (hpfM);
+    for (int i = 0; i < numSamples; ++i)
+    {
+        if (schedCount > 0)
+            for (auto& q : sched)
+                if (q.voice >= 0 && --q.left <= 0)
+                {
+                    auto& v = voices[(size_t) q.voice];
+                    if (v.serial == q.serial) v.release (set);
+                    q.voice = -1; --schedCount;
+                }
+        mod.tick (frame);
+        double s = 0;
+        for (auto& v : voices)
+            if (v.playing || v.counted) s += v.render (frame, hpfMode);
+        out[i] = (float) s;
+    }
+}
