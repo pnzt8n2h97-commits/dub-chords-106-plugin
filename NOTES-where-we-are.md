@@ -15,3 +15,8 @@ Web app merged with GitHub main (6974722); Mac app rebuilt from it. Nothing comm
 4. Juno / DeepMind views and hardware links are web-only. 5. Install to Plug-Ins only after asking; then `killall -9 AudioComponentRegistrar`.
 
 Backup: ~/Desktop/dub-chords-plugin-backup-2026-11-11 (source, installed AU/VST3, web index.html).
+
+**Looper in the plugin (2026-11-12, built + installed, auval PASS, not yet tried in GarageBand):** Source/HostLooper.h. LOOP / + LAYER (unlimited layers) record the plugin's own output
+from the next host bar line for 1-8 bars (+1 s tail folded into the start) and play back by host PPQ, so they stay locked to GarageBand; silent while GB is stopped
+(press play in GB first). Layers are not saved with the song. WAV (mix) / STEMS (folder) export via file dialogs. Page panel = web looper, wired by the 'loop*' events in tools/make_plugin_ui.py.
+Plugin window opens screen-sized and the page always fits the panel (no auto Big view).

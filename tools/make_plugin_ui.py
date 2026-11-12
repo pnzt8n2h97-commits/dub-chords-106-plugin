@@ -32,8 +32,8 @@ HOOKS = r'''
 (function(){
   const J=window.__J; if(!J)return;
   try{ document.getElementById('start').style.display='none'; ensureAudio(); }catch(e){}
-  // the host (GarageBand) records, loops and routes MIDI: hide the web page's own recorder / looper / MIDI-input panels
-  try{ ['recBarBox','loopBarBox','loopMix'].forEach(k=>{ const e=document.getElementById(k); if(e) e.style.display='none'; });
+  // the host (GarageBand) records, loops and routes MIDI: hide the web page's own recorder / MIDI-input panels (the looper stays: the plugin records and plays the layers)
+  try{ ['recBarBox'].forEach(k=>{ const e=document.getElementById(k); if(e) e.style.display='none'; });
     const mb=document.getElementById('midiBtn'); if(mb){ const sc=mb.closest('.sec'); if(sc) sc.style.display='none'; } }catch(e){}
   const known=window.__KNOWN; let seqOnNow=false, lastG='', lastS='';
   const inbound=fn=>{ window.__INBOUND=true; try{ fn(); }finally{ window.__INBOUND=false; } };
@@ -71,6 +71,31 @@ HOOKS = r'''
   }
   seqRecBtn.onclick=function(){ seq.rec=!seq.rec; this.classList.toggle('on',seq.rec); seq.recPass.clear(); seq.recSkip.clear();
     if(seq.rec&&!seqOnNow) J.emitEvent('setParam',{id:'seqOn',value:true}); this.blur(); };
+  // looper: the plugin records the layers and plays them, locked to GarageBand's transport (it only runs while GarageBand plays)
+  const LST=['idle','armed','recording','tail'], LMSG={1:'Press play in GarageBand first: the loop follows its transport.',2:'Nothing was recorded. Play something while it records.',3:'GarageBand stopped, so the recording was cancelled.',4:'Cancelled.'};
+  let lpKey='', lpSeq=-1;
+  J.addEventListener('loop',e=>{
+    lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm;
+    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length)lp.layers.push({vol:1,mute:false});
+    LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; lp.layers[i].mute=x.mute; });
+    const key=[e.state,e.n,e.layer,e.playing,e.bars,JSON.stringify(LL)].join('|'); if(key!==lpKey){ lpKey=key; lpUI(); }
+    loopProg.style.width=(e.state>=2?e.pos*100:0)+'%';
+    const n=e.n+1;
+    if(e.state===1) lpSay(e.layer?'Layer '+n+' starts when the loop comes round. Play now.':'Count-in…  recording starts on the next bar line. Play now.');
+    else if(e.state===2){ const bar=Math.min(e.bars,Math.floor(e.pos*e.bars)+1); lpSay('Recording '+(e.layer?'layer '+n:'loop')+'  ·  bar '+bar+' of '+e.bars); }
+    else if(e.state===3) lpSay('Catching the delay and reverb tail…');
+    else if(e.msgSeq!==lpSeq){ lpSeq=e.msgSeq; if(LMSG[e.msg]) lpSay(LMSG[e.msg]); else if(e.msg===5) lpSay('Layer '+e.n+' is looping  ·  '+e.bars+' bar'+(e.bars>1?'s':'')+' at '+Math.round(e.bpm)+' BPM. Press + LAYER to add another.'); }
+  });
+  loopBtn.onclick=()=>{ if(lp.state==='idle')J.emitEvent('loopStart',{bars:lp.want,layer:false}); else if(lp.kind==='first'&&lp.state!=='tail')J.emitEvent('loopCancel',{}); loopBtn.blur(); };
+  loopAdd.onclick=()=>{ if(lp.state==='idle')J.emitEvent('loopStart',{bars:lp.bars,layer:true}); else if(lp.kind==='layer'&&lp.state!=='tail')J.emitEvent('loopCancel',{}); loopAdd.blur(); };
+  loopPlay.onclick=()=>{ lpSay(lp.playing?'Loop stopped.':'Looping.'); J.emitEvent('loopPlay',{on:!lp.playing}); loopPlay.blur(); };
+  loopUndo.onclick=()=>{ lpSay(lp.layers.length>1?'Removed the last layer  ·  '+(lp.layers.length-1)+' left.':'Removed the last layer. Press LOOP to start again.'); J.emitEvent('loopUndo',{}); loopUndo.blur(); };
+  loopClear.onclick=()=>{ lpSay('Cleared. Press LOOP, then play.'); J.emitEvent('loopClear',{}); loopClear.blur(); };
+  loopWav.onclick=()=>{ J.emitEvent('loopExport',{mode:'wav'}); loopWav.blur(); };
+  loopStems.onclick=()=>{ J.emitEvent('loopExport',{mode:'stems'}); loopStems.blur(); };
+  loopStems.title='Save every layer as its own WAV, in a folder you choose';
+  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:l.mute}); };
+  lpSay('Press play in GarageBand, then LOOP: it records from the next bar line and repeats; + LAYER adds more.');
   // patterns edited on the page go to the plugin
   setInterval(()=>{ if(!window.__LIVE)return; const g=JSON.stringify(arp.pat), s=JSON.stringify(seqState());
     if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); } },250);
@@ -84,6 +109,8 @@ def rep(old, new, count=1):
     s = s.replace(old, new)
 
 rep('const P = {};', 'const P = __makeP();')
+# Plugin window: always the full panel scaled to fit the window (no auto "Big view" that scrolls); the Big button still works for the session
+rep("let BIG_PREF='auto'; try{ const v=localStorage.getItem('dubChords106.big'); if(v==='1'||v==='0')BIG_PREF=v; }catch(e){}", "let BIG_PREF='0';")
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]
 j = s.rindex('</script>')

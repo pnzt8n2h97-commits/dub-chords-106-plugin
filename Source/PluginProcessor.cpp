@@ -98,6 +98,7 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     rPreT.setTau (.02, sr); rPreT.snap (settings[rPre]); rPreT.target = settings[rPre];
     rSend.setTau (.005, sr); rSend.snap (settings[rMix]);
     freeTime = 0;
+    looper.prepare (sampleRate);
 }
 
 bool DubChordsProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -199,7 +200,9 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
             synth.handleMidi (m.getMessage());
         }
         if (end > pos) synth.render (mono.data() + (pos - start), end - pos);
-        renderFx (l + start, r + start, len, ppq + start / sr * bpm / 60.0, synced);
+        const double ppqHere = ppq + start / sr * bpm / 60.0;
+        renderFx (l + start, r + start, len, ppqHere, synced);
+        looper.process (l + start, r + start, len, ppqHere, bpm, barBeats, synced);
     }
     for (; it != midi.end(); ++it) synth.handleMidi ((*it).getMessage());   // events past the end (shouldn't happen)
     for (int ch = 2; ch < buf.getNumChannels(); ++ch) buf.clear (ch, 0, n);

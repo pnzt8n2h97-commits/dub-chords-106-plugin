@@ -593,7 +593,7 @@ const PHONE=(()=>{ const q=new URLSearchParams(location.search).get('phone'); if
   let v=null; try{ v=localStorage.getItem(VIEW_KEY); }catch(e){} return v==='phone'||(DEVICE_PHONE&&v!=='full'); })();   // v==='phone': the Simple view button on a computer
 document.documentElement.classList.toggle('phone',PHONE);
 // Big view: 'auto' (default) turns it on by itself when the normal panel would be shrunk too small to use (laptops); the button pins it on or off.
-let BIG_PREF='auto'; try{ const v=localStorage.getItem('dubChords106.big'); if(v==='1'||v==='0')BIG_PREF=v; }catch(e){}
+let BIG_PREF='0';
 let BIG=BIG_PREF==='1'; document.documentElement.classList.toggle('big',BIG);
 const BIG_AUTO_BELOW=.8;   // auto: Big view when the normal panel would be scaled below 80%
 document.documentElement.classList.toggle('simple',PHONE&&!DEVICE_PHONE); document.documentElement.classList.toggle('jline',PHONE&&!DEVICE_PHONE);   // the phone layout on a big screen: fills the window, horizontal
@@ -1148,7 +1148,8 @@ SECTIONS.forEach(([title,cls,defs])=>{
     +'<select id="ccTemplate" title="CC layout for your controller"></select>'
     +'<button id="learnBtn" class="led" title="Click, then click a slider, then move a knob on your controller">MIDI Learn</button>'
     +'<select id="knobMode" title="How your knobs send values"><option value="abs">Knobs: absolute</option><option value="pickup">Absolute, pickup</option><option value="rel2">Endless: 2\'s complement</option><option value="rel64">Endless: offset 64</option></select>'
-    +'<button id="mapReset" title="Back to the standard CC map">Reset CC map</button><div id="learnNote"></div></div>';
+    +'<button id="mapReset" title="Back to the standard CC map">Reset CC map</button><div id="learnNote"></div>'
+    +'<div id="clockNote" style="font-size:10px;color:var(--dim);max-width:190px;line-height:1.35">Notes play from any DAW. To lock the tempo and Start/Stop too, turn on MIDI clock output in your DAW for this MIDI port (Ableton: Sync on the port; Logic: project Synchronization). GarageBand cannot send clock.</div></div>';
   rowC.appendChild(m); }
 // ---------- audio output picker ----------
 // Send the sound to any output: the speakers, headphones, an interface, or a virtual device such as BlackHole, which Logic (or any DAW) can then take as
@@ -1671,6 +1672,10 @@ const DUB_BASSES={
   'Tape Roots':{o1w:'triangle',o2w:'square',o3w:'sine',o1o:-1,o2o:-1,o3o:-2,o1d:0,o2d:0,o3d:0,o1l:0.65,o2l:0.0,o3l:0.406,pw:0.5,pwMod:0,lfoW:'sine',lfoR:0.4,lfoD:0,vib:0,lfoDel:0,subW:'square',subL:0.0,nzL:0.0,hpf:20,fc:150,fq:0.9,fkey:0.4,famt:0.8,fA:0.004,fD:0.25,fS:0.4,fR:0.2,aA:0.015,aD:0.6,aS:0.9,aR:0.25,vcaMode:'Env',chMode:'Off',chMix:0.5,chDepth:1,chRate:1,dMode:'Stereo',div:'1/8',divR:'= L',dFb:0.4,dTone:1800,dMix:0.04,dWidth:0.6,rSize:1.5,rDamp:2500,rMix:0,strum:0},
   'House Organ Bass':{o1w:'square',o2w:'square',o3w:'triangle',o1o:-1,o2o:0,o3o:-1,o1d:0,o2d:0,o3d:0,o1l:0.707,o2l:0.236,o3l:0.197,pw:0.5,pwMod:0,lfoW:'sine',lfoR:0.4,lfoD:0,vib:0,lfoDel:0,subW:'square',subL:0.0,nzL:0.012,hpf:60,fc:500,fq:1.3,fkey:0.4,famt:2,fA:0.002,fD:0.14,fS:0.4,fR:0.08,aA:0.002,aD:0.4,aS:0.65,aR:0.08,vcaMode:'Env',chMode:'Off',chMix:0,chDepth:1,chRate:1,dMode:'Stereo',div:'1/8',divR:'= L',dFb:0.4,dTone:1800,dMix:0,dWidth:0.6,rSize:1.4,rDamp:2500,rMix:0.04,strum:0},
 };
+// Bass polish: the bass patches were quiet and bone dry. +6 dB Boost and a LITTLE delay + reverb; anything a patch already has above these floors is kept.
+// (Volume is not touched: patches never overwrite it.) Covers the Bass tab, the Juno "Bass" group and Exclusive · Quake Bass.
+(()=>{ const up=(p,base)=>{ p.boost=Math.max(p.boost||0,6); p.dMix=Math.max(p.dMix??base.dMix??0,.14); p.rMix=Math.max(p.rMix??base.rMix??0,.12); p.rSize=Math.max(p.rSize??base.rSize??0,1.8); };
+  Object.values(DUB_BASSES).forEach(p=>up(p,JUNO_BASE)); Object.values(JUNO_BANK['Bass']||{}).forEach(p=>up(p,JUNO_BASE)); up(PRESETS['Exclusive · Quake Bass'],DEFAULTS); })();
 const DUB_KEYS={
   'Rhodes Mk I':{o1w:'sine',o2w:'triangle',o3w:'sawtooth',o1o:0,o2o:1,o3o:1,o1d:-3,o2d:3,o3d:0,o1l:0.689,o2l:0.258,o3l:0.052,nzL:0.017,subW:'sine',subL:0.0,hpf:60,fc:792,fq:1.6,fkey:0.6,famt:2.6,fA:0.002,fD:0.14,fS:0.06,fR:0.3,aA:0.003,aD:1.6,aS:0.04,aR:0.35,lfoW:'triangle',lfoR:0.35,lfoD:0,vib:0,lfoDel:0,pwMod:0,chMode:'I',chMix:0.6,dMode:'Stereo',div:'1/8',divR:'Dotted 1/8',dFb:0.4,dTone:2600,dMix:0.1,dWidth:0.8,rSize:2.2,rDamp:4000,rMix:0.1,strum:0},
   'Rhodes Suitcase':{o1w:'sine',o2w:'triangle',o3w:'sawtooth',o1o:0,o2o:1,o3o:1,o1d:-3,o2d:3,o3d:0,o1l:0.658,o2l:0.288,o3l:0.066,nzL:0.016,subW:'sine',subL:0.0,hpf:60,fc:1008,fq:1.6,fkey:0.6,famt:2.8,fA:0.002,fD:0.14,fS:0.06,fR:0.3,aA:0.003,aD:1.6,aS:0.04,aR:0.35,lfoW:'triangle',lfoR:4.6,lfoD:260,vib:0,lfoDel:0,pwMod:0,chMode:'I+II',chMix:0.7,dMode:'Stereo',div:'1/8',divR:'Dotted 1/8',dFb:0.4,dTone:2600,dMix:0.1,dWidth:0.8,rSize:2.2,rDamp:4000,rMix:0.14,strum:0},
@@ -3066,7 +3071,7 @@ recUI();
 // ---------- looper ----------
 // LOOP records a few bars of what you hear (the same tap as REC), then repeats it. + LAYER records another pass on top while the loop plays.
 // Layers play straight to the speakers, not through the tap, so a new layer never re-records the old ones. Each layer is audio, so changing the patch afterwards leaves old layers alone.
-const LOOP_KEY='dubChords106.loopBars', LOOP_LENS=[1,2,4,8], LOOP_TAIL=1.0, LOOP_MAX=4;      // at most 4 layers, each with its own level and mute
+const LOOP_KEY='dubChords106.loopBars', LOOP_LENS=[1,2,4,8], LOOP_TAIL=1.0, LOOP_MAX=Infinity;      // no layer limit (memory is the only one: about 1.5 MB per bar per layer), each layer has its own level and mute
 const lp={state:'idle',kind:'first',collect:false,chunks:[],layers:[],want:4,bars:4,t0:0,start:0,period:0,bpm0:120,timer:null,playing:false,out:null};
 const loopBtn=document.getElementById('loopBtn'), loopAdd=document.getElementById('loopAdd'), loopLen=document.getElementById('loopLen'), loopPlay=document.getElementById('loopPlay');
 const loopUndo=document.getElementById('loopUndo'), loopClear=document.getElementById('loopClear'), loopWav=document.getElementById('loopWav'), loopStems=document.getElementById('loopStems'), loopMix=document.getElementById('loopMix');
@@ -4359,8 +4364,8 @@ function drawMeter(){
 (function(){
   const J=window.__J; if(!J)return;
   try{ document.getElementById('start').style.display='none'; ensureAudio(); }catch(e){}
-  // the host (GarageBand) records, loops and routes MIDI: hide the web page's own recorder / looper / MIDI-input panels
-  try{ ['recBarBox','loopBarBox','loopMix'].forEach(k=>{ const e=document.getElementById(k); if(e) e.style.display='none'; });
+  // the host (GarageBand) records, loops and routes MIDI: hide the web page's own recorder / MIDI-input panels (the looper stays: the plugin records and plays the layers)
+  try{ ['recBarBox'].forEach(k=>{ const e=document.getElementById(k); if(e) e.style.display='none'; });
     const mb=document.getElementById('midiBtn'); if(mb){ const sc=mb.closest('.sec'); if(sc) sc.style.display='none'; } }catch(e){}
   const known=window.__KNOWN; let seqOnNow=false, lastG='', lastS='';
   const inbound=fn=>{ window.__INBOUND=true; try{ fn(); }finally{ window.__INBOUND=false; } };
@@ -4398,6 +4403,31 @@ function drawMeter(){
   }
   seqRecBtn.onclick=function(){ seq.rec=!seq.rec; this.classList.toggle('on',seq.rec); seq.recPass.clear(); seq.recSkip.clear();
     if(seq.rec&&!seqOnNow) J.emitEvent('setParam',{id:'seqOn',value:true}); this.blur(); };
+  // looper: the plugin records the layers and plays them, locked to GarageBand's transport (it only runs while GarageBand plays)
+  const LST=['idle','armed','recording','tail'], LMSG={1:'Press play in GarageBand first: the loop follows its transport.',2:'Nothing was recorded. Play something while it records.',3:'GarageBand stopped, so the recording was cancelled.',4:'Cancelled.'};
+  let lpKey='', lpSeq=-1;
+  J.addEventListener('loop',e=>{
+    lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm;
+    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length)lp.layers.push({vol:1,mute:false});
+    LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; lp.layers[i].mute=x.mute; });
+    const key=[e.state,e.n,e.layer,e.playing,e.bars,JSON.stringify(LL)].join('|'); if(key!==lpKey){ lpKey=key; lpUI(); }
+    loopProg.style.width=(e.state>=2?e.pos*100:0)+'%';
+    const n=e.n+1;
+    if(e.state===1) lpSay(e.layer?'Layer '+n+' starts when the loop comes round. Play now.':'Count-in…  recording starts on the next bar line. Play now.');
+    else if(e.state===2){ const bar=Math.min(e.bars,Math.floor(e.pos*e.bars)+1); lpSay('Recording '+(e.layer?'layer '+n:'loop')+'  ·  bar '+bar+' of '+e.bars); }
+    else if(e.state===3) lpSay('Catching the delay and reverb tail…');
+    else if(e.msgSeq!==lpSeq){ lpSeq=e.msgSeq; if(LMSG[e.msg]) lpSay(LMSG[e.msg]); else if(e.msg===5) lpSay('Layer '+e.n+' is looping  ·  '+e.bars+' bar'+(e.bars>1?'s':'')+' at '+Math.round(e.bpm)+' BPM. Press + LAYER to add another.'); }
+  });
+  loopBtn.onclick=()=>{ if(lp.state==='idle')J.emitEvent('loopStart',{bars:lp.want,layer:false}); else if(lp.kind==='first'&&lp.state!=='tail')J.emitEvent('loopCancel',{}); loopBtn.blur(); };
+  loopAdd.onclick=()=>{ if(lp.state==='idle')J.emitEvent('loopStart',{bars:lp.bars,layer:true}); else if(lp.kind==='layer'&&lp.state!=='tail')J.emitEvent('loopCancel',{}); loopAdd.blur(); };
+  loopPlay.onclick=()=>{ lpSay(lp.playing?'Loop stopped.':'Looping.'); J.emitEvent('loopPlay',{on:!lp.playing}); loopPlay.blur(); };
+  loopUndo.onclick=()=>{ lpSay(lp.layers.length>1?'Removed the last layer  ·  '+(lp.layers.length-1)+' left.':'Removed the last layer. Press LOOP to start again.'); J.emitEvent('loopUndo',{}); loopUndo.blur(); };
+  loopClear.onclick=()=>{ lpSay('Cleared. Press LOOP, then play.'); J.emitEvent('loopClear',{}); loopClear.blur(); };
+  loopWav.onclick=()=>{ J.emitEvent('loopExport',{mode:'wav'}); loopWav.blur(); };
+  loopStems.onclick=()=>{ J.emitEvent('loopExport',{mode:'stems'}); loopStems.blur(); };
+  loopStems.title='Save every layer as its own WAV, in a folder you choose';
+  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:l.mute}); };
+  lpSay('Press play in GarageBand, then LOOP: it records from the next bar line and repeats; + LAYER adds more.');
   // patterns edited on the page go to the plugin
   setInterval(()=>{ if(!window.__LIVE)return; const g=JSON.stringify(arp.pat), s=JSON.stringify(seqState());
     if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); } },250);

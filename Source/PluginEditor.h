@@ -3,6 +3,7 @@
 // the web app's patch file. The page talks to the plugin through events: 'ready' (page -> plugin, asks for all values),
 // 'setParam' {id, norm} (page -> plugin), 'param' {id, norm, text} (plugin -> page, sent for every parameter that changed).
 #include "PluginProcessor.h"
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <DubUIData.h>
 
 class DubChordsEditor : public juce::AudioProcessorEditor, private juce::Timer
@@ -21,6 +22,7 @@ public:
                 if (proc.patchGroove.isNotEmpty() || proc.patchSeq.isNotEmpty()) pushPattern();
                 seenVer = proc.patternVersion();
                 web->emitEventIfBrowserIsVisible ("initDone", juce::var (new juce::DynamicObject()));
+                pushLoop (true);
             })
             .withEventListener ("note", [this] (juce::var v)
             {
@@ -36,6 +38,13 @@ public:
                 proc.setPatternsFromUi (v.getProperty ("groove", {}).toString(), v.getProperty ("seq", {}).toString());
                 seenVer = proc.patternVersion();
             })
+            .withEventListener ("loopStart", [this] (juce::var v) { proc.looper.request (juce::jlimit (1, 8, (int) v.getProperty ("bars", 4)), (bool) v.getProperty ("layer", false)); pushLoop (true); })
+            .withEventListener ("loopCancel", [this] (juce::var) { proc.looper.cancel(); })
+            .withEventListener ("loopUndo",   [this] (juce::var) { proc.looper.undo(); pushLoop (true); })
+            .withEventListener ("loopClear",  [this] (juce::var) { proc.looper.clear(); pushLoop (true); })
+            .withEventListener ("loopPlay",   [this] (juce::var v) { proc.looper.playing.store ((bool) v.getProperty ("on", true)); pushLoop (true); })
+            .withEventListener ("loopLayer",  [this] (juce::var v) { proc.looper.setLayer ((int) v.getProperty ("i", -1), (float) (double) v.getProperty ("vol", 1.0), (bool) v.getProperty ("mute", false)); })
+            .withEventListener ("loopExport", [this] (juce::var v) { exportLoop (v.getProperty ("mode", "wav").toString() == "stems"); })
             .withEventListener ("setParam", [this] (juce::var v)
             {
                 if (auto* prm = proc.apvts.getParameter (v.getProperty ("id", {}).toString()))
@@ -86,7 +95,12 @@ public:
         };
         web->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
         setResizable (true, true);
-        setSize (1100, 780);
+        setResizeLimits (720, 520, 3200, 2200);
+        {   // open big: the page scales its whole panel to the window, so give it most of the screen (1.55:1, like the panel)
+            auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
+            const int w = juce::jmin (1800, area.getWidth() - 60), h = juce::jmin (w * 20 / 31 + 32, area.getHeight() - 90);
+            setSize (juce::jmax (900, (h - 32) * 31 / 20), juce::jmax (650, h));
+        }
         startTimerHz (30);
     }
     ~DubChordsEditor() override { stopTimer(); }
@@ -112,6 +126,71 @@ private:
     }
 
     // every parameter whose normalised value changed since the last push (host automation, preset, patch import, the page itself)
+    // looper status to the page (only when something changed)
+    void pushLoop (bool force)
+    {
+        auto& lo = proc.looper;
+        const int st = lo.state.load(), n = lo.count.load(), seq = lo.msgSeq.load(); const float ps = lo.pos.load();
+        const bool pl = lo.playing.load(), kl = lo.kindLayer.load();
+        if (! force && st == lastLoop[0] && n == lastLoop[1] && seq == lastLoop[2] && pl == (bool) lastLoop[3] && kl == (bool) lastLoop[4] && std::abs (ps - lastLoopPos) < 0.004f) return;
+        lastLoop[0] = st; lastLoop[1] = n; lastLoop[2] = seq; lastLoop[3] = pl; lastLoop[4] = kl; lastLoopPos = ps;
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("state", st); o->setProperty ("n", n); o->setProperty ("msg", lo.msg.load()); o->setProperty ("msgSeq", seq);
+        o->setProperty ("pos", (double) ps); o->setProperty ("playing", pl); o->setProperty ("layer", kl);
+        o->setProperty ("bars", lo.bars.load()); o->setProperty ("bpm", lo.bpm0.load());
+        juce::Array<juce::var> ls;
+        for (int i = 0; i < n; ++i) if (auto* ly = lo.layerIfAny (i)) { auto* e = new juce::DynamicObject(); e->setProperty ("vol", (double) ly->vol.load()); e->setProperty ("mute", ly->mute.load()); ls.add (juce::var (e)); }
+        o->setProperty ("layers", ls);
+        web->emitEventIfBrowserIsVisible ("loop", juce::var (o));
+    }
+    static void writeWav (const juce::File& f, const float* a, const float* b, int n, double rate, float gain)
+    {
+        f.deleteFile();
+        juce::WavAudioFormat fmt;
+        std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (f), rate, 2, 24, {}, 0));
+        if (! w) return;
+        juce::AudioBuffer<float> buf (2, n);
+        for (int i = 0; i < n; ++i) { buf.setSample (0, i, a[i] * gain); buf.setSample (1, i, b[i] * gain); }
+        w->writeFromAudioSampleBuffer (buf, 0, n);
+    }
+    void exportLoop (bool stems)
+    {
+        auto& lo = proc.looper; const int nl = lo.numLayers();
+        if (nl == 0) { status.setText ("Nothing to export yet", juce::dontSendNotification); return; }
+        const auto base = "dub-chords-loop-" + juce::String (juce::roundToInt (lo.bpm0.load())) + "bpm-" + juce::String (lo.bars.load()) + "bars";
+        const double rate = lo.sampleRate(); const int N = lo.layer (0)->N;
+        auto desk = juce::File::getSpecialLocation (juce::File::userDesktopDirectory);
+        if (! stems)
+        {
+            chooser = std::make_unique<juce::FileChooser> ("Save the loop mix", desk.getChildFile (base + ".wav"), "*.wav");
+            chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, nl, N, rate] (const juce::FileChooser& fc)
+            {
+                auto f = fc.getResult(); if (f == juce::File()) return;
+                auto& lo2 = proc.looper; if (lo2.numLayers() != nl) return;
+                std::vector<float> L ((size_t) N, 0.0f), R ((size_t) N, 0.0f); bool any = false; float pk = 0;
+                for (int k = 0; k < nl; ++k)
+                {
+                    auto* ly = lo2.layer (k); if (ly->mute.load()) continue; any = true; const float v = ly->vol.load();
+                    for (int i = 0; i < N; ++i) { L[(size_t) i] += ly->d[0][(size_t) i] * v; R[(size_t) i] += ly->d[1][(size_t) i] * v; }
+                }
+                if (! any) { status.setText ("Every layer is muted, so the mix would be silent", juce::dontSendNotification); return; }
+                for (int i = 0; i < N; ++i) pk = juce::jmax (pk, std::abs (L[(size_t) i]), std::abs (R[(size_t) i]));
+                writeWav (f.withFileExtension ("wav"), L.data(), R.data(), N, rate, pk > 0 ? 0.891f / pk : 1.0f);   // peak at -1 dBFS
+                status.setText ("Saved " + f.getFileName(), juce::dontSendNotification);
+            });
+        }
+        else
+        {
+            chooser = std::make_unique<juce::FileChooser> ("Choose a folder for the stems (one WAV per layer)", desk);
+            chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [this, nl, rate, base] (const juce::FileChooser& fc)
+            {
+                auto dir = fc.getResult(); if (! dir.isDirectory()) return;
+                auto& lo2 = proc.looper; if (lo2.numLayers() != nl) return;
+                for (int k = 0; k < nl; ++k) { auto* ly = lo2.layer (k); writeWav (dir.getChildFile (base + "-layer" + juce::String (k + 1) + ".wav"), ly->d[0].data(), ly->d[1].data(), ly->N, rate, 1.0f); }
+                status.setText ("Saved " + juce::String (nl) + " stem" + (nl > 1 ? "s" : "") + " to " + dir.getFileName(), juce::dontSendNotification);
+            });
+        }
+    }
     void sendMidi (juce::MidiMessage m)
     {
         proc.queueUiMidi (m);
@@ -144,6 +223,7 @@ private:
     {
         if (showGeneric) return;
         pushChanged();
+        pushLoop (false); proc.looper.purge();
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
         if (seenVer != proc.patternVersion()) { seenVer = proc.patternVersion(); pushPattern(); }   // a patch file was imported or the state restored
@@ -158,4 +238,5 @@ private:
     std::map<juce::String, float> sent;
     bool showGeneric = false;
     int seenVer = 0; double lastPos = -2.0;
+    int lastLoop[5] = { -1, -1, -1, -1, -1 }; float lastLoopPos = -1.0f;
 };

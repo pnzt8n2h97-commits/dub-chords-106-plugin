@@ -7,6 +7,7 @@
 #include "DubDelay.h"
 #include "IrReverb.h"
 #include "MasterBus.h"
+#include "HostLooper.h"
 #include <vector>
 
 class DubChordsProcessor : public juce::AudioProcessor
@@ -45,6 +46,7 @@ public:
     double seqPosition() const { return synth.seqPosOut.load(); }
     long long seqAbsolute() const { return synth.seqAbsOut.load(); }
     juce::SpinLock uiLock; std::vector<juce::MidiMessage> uiQ;
+    HostLooper looper;                            // LOOP / + LAYER, locked to the host's transport
 
 private:
     DubParams::Refs refs;
