@@ -47,3 +47,5 @@ after the loop end (DubSynth::notesStarted), same fix as the web recorders. Gap:
 - Windows build: static MSVC runtime, WebView2 static, VST3 only. Supported: Win10/11 x64 only (no ARM, no 32-bit).
 
 **WINDOWS CRASH — FIXED (2026-11-12).** Cause: "Drums" group missing from `order[]` in createLayout (Params.cpp), so the `drum` param was never registered and refs.p[drum] was null -> null deref in refs.read (prepareToPlay/processBlock, also crashed auval on Mac). Fix fc935b5. Windows CI run 43276093967 incl. pluginval passes. New zip at ~/Desktop/DubChords106-Windows-VST3.zip (not yet tried on friend's PC). Mac AU reinstalled, auval PASS. Note: cmake --build does NOT install the AU; ditto it to ~/Library/Audio/Plug-Ins/Components.
+
+**LED VU meter in the plugin (2026-11-12, 5e44e54, AU installed + auval PASS, Windows CI run 43278174795 pass, zip updated):** page analysers are a silent stand-in, so the processor tracks output peaks (takePeak), PluginEditor sends a 'level' event at 30 Hz, make_plugin_ui.py makes drawMeter read window.__lvl. Not yet seen in GarageBand / on the friend's PC.
