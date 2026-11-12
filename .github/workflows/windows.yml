@@ -35,3 +35,15 @@ jobs:
         with:
           name: DubChords106-Windows-VST3
           path: out
+      - name: pluginval (load, open editor, play, like a DAW)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile pv.zip
+          Expand-Archive pv.zip -DestinationPath pv
+          .\pv\pluginval.exe --strictness-level 5 --verbose --validate "build/DubChords_artefacts/Release/VST3/Dub Chords 106.vst3" 2>&1 | Tee-Object pluginval.txt
+          if ($LASTEXITCODE -ne 0) { throw "pluginval failed: $LASTEXITCODE" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pluginval-log
+          path: pluginval.txt
