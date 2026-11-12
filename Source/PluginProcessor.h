@@ -22,7 +22,7 @@ public:
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return "Dub Chords 106"; }
     bool acceptsMidi() const override { return true; }
-    bool producesMidi() const override { return false; }
+    bool producesMidi() const override { return JucePlugin_ProducesMidiOutput != 0; }
     double getTailLengthSeconds() const override { return 20.0; }   // release + delay feedback + 8 s reverb
     int getNumPrograms() override;
     int getCurrentProgram() override { return currentProgram; }
@@ -50,6 +50,7 @@ public:
     std::atomic<float> peak[2] { 0.0f, 0.0f };
     std::atomic<double> manualBpm { 124.0 };      // tempo from the page's BPM box; used while the host is stopped
     std::atomic<bool> hostLock { false };         // host is playing: its tempo rules (page box shows it, locked)
+    std::vector<juce::MidiMessage> uiEcho;        // audio thread only: this block's on-screen-key events, sent back out as MIDI
     juce::SpinLock uiLock; std::vector<juce::MidiMessage> uiQ;
     HostLooper looper;                            // LOOP / + LAYER, locked to the host's transport
 

@@ -10,9 +10,11 @@ add_subdirectory(JUCE)
 if(APPLE)
     set(DUB_FORMATS AU VST3)
     set(DUB_WEBVIEW2 FALSE)
+    set(DUB_MIDI_OUT TRUE)      # on-screen keys are also sent out as MIDI so the host can record them
 else()
     set(DUB_FORMATS VST3)
     set(DUB_WEBVIEW2 TRUE)
+    set(DUB_MIDI_OUT FALSE)
 endif()
 
 juce_add_plugin(DubChords
@@ -24,6 +26,7 @@ juce_add_plugin(DubChords
     PRODUCT_NAME "Dub Chords 106"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT ${DUB_MIDI_OUT}
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     NEEDS_WEB_BROWSER TRUE
     COPY_PLUGIN_AFTER_BUILD FALSE)

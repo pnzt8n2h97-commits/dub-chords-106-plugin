@@ -86,7 +86,7 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     chunk = juce::jmax (64, samplesPerBlock);
     for (auto* v : { &mono, &dl, &dr, &rl, &rr }) v->assign ((size_t) chunk, 0.0f);
     refs.read (settings);
-    uiQ.reserve (256);
+    uiQ.reserve (256); uiEcho.reserve (256);
     synth.prepare (sampleRate, settings);
     chorus.prepare (sr, settings.i (chMode), settings[chMix], settings[chDepth], settings[chRate]);
     flanger.prepare (sr, settings[flMix]);
@@ -188,7 +188,8 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     auto* l = buf.getWritePointer (0);
     auto* r = buf.getWritePointer (1);
     const int n = buf.getNumSamples();
-    { const juce::SpinLock::ScopedTryLockType l (uiLock); if (l.isLocked()) { for (auto& m : uiQ) midi.addEvent (m, 0); uiQ.clear(); } }
+    uiEcho.clear();
+    { const juce::SpinLock::ScopedTryLockType l (uiLock); if (l.isLocked()) { for (auto& m : uiQ) { midi.addEvent (m, 0); uiEcho.push_back (m); } uiQ.clear(); } }
     auto it = midi.begin();
     for (int start = 0; start < n; start += chunk)
     {
@@ -209,6 +210,10 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     }
     for (; it != midi.end(); ++it) synth.handleMidi ((*it).getMessage());   // events past the end (shouldn't happen)
     for (int ch = 2; ch < buf.getNumChannels(); ++ch) buf.clear (ch, 0, n);
+#if JucePlugin_ProducesMidiOutput
+    midi.clear();                                           // out: only the on-screen keys' notes, so the host can record them (host MIDI is not echoed back)
+    for (auto& m : uiEcho) midi.addEvent (m, 0);
+#endif
     for (int ch = 0; ch < 2; ++ch)
     {
         const float pk = buf.getMagnitude (ch, 0, n);
