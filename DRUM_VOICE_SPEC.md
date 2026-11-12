@@ -52,7 +52,11 @@ The plugin gets a C++ port of the same voice; the web app is built first and is 
 1. This spec (you review).  2. Web voice + presets for all 33, old ones kept.  3. Control screen.  4. Plugin port (new DSP + params, AU/VST3).
 5. You compare old vs new by ear.  6. Only then, if you approve: make the Voice drums the default and retire the old recipes.
 
-## Questions for you
-- Names: keep the old drum names and add a suffix like "(Voice)", or a separate "Voice" group in the list?
-- Plugin parameters: about 40 new automatable parameters (the detail knobs). OK, or keep detail knobs UI-only and automate just the macros?
-- Drum kit play: still one drum at a time (as now), or also a kit mode where each key plays a different drum? (Not in this spec; a later step.)
+## Decisions (2026-11-12, from the user)
+- Separate "Voice" group at the end of the drum list (no suffix on the old names). Nothing deleted.
+- Replacement: IF the Voice drums can replicate the VERY FIRST drums (the 33 original fixed recipes) exactly as they are, they replace those next week
+  after the user has tested them. Until then the old drums stay. (Target: sound identical, i.e. well inside the 1-2 dB / same decay and brightness checks.)
+- Plugin parameters: only the 6 macros (Tune, Decay, Tone, Snap, Drive, Level) are automatable host parameters. Detail knobs live in the UI and are saved
+  with the preset/state, not exposed to the DAW.
+- Kit mode (each key a different drum): NOT now, wait.
+- The "(synth)" drums made today (kicks/toms/congas/bongos/clave, maracas/hats/tambourine, snares, claps) are kept; the user likes them.

@@ -1,3 +1,10 @@
+**START HERE (2026-11-12 night): DRUM VOICE.** Read DRUM_VOICE_SPEC.md (spec + the user's decisions) and the "Drums as synth patches" notes below. Next step = spec step 2:
+build the parametric Roland-style drum voice in the WEB app first (index.html, backup ~/Desktop/dub-chords-index.html.bak-2026-11-12-before-drum-voice), presets for
+all 33 old drums, verified offline vs the old drums with the headless-Chrome harness (scratchpad h/h.mjs may be gone: it is node + CDP on
+~/Library/Caches/ms-playwright/chromium_headless_shell-1148, OfflineAudioContext injected via Page.addScriptToEvaluateOnNewDocument, window RMS/zero-crossing per 10 ms).
+State: plugin repo = 5 local commits NOT pushed (user asked to hold Windows; the Windows zip ~/Desktop/DubChords106-Plugins.zip is the OLD crash-fixed build without meter/BPM/MIDI-out/solo/drums);
+web index.html edits uncommitted. Never delete presets/old drums. Push/zip Windows only when the user says.
+
 # Dub Chords 106 plugin: where we are (2026-11-11)
 
 **Working (seen in GarageBand):** web app look inside the AU/VST (WebView); Demo menu (Demo 01, Acid 02, Roll 03, Groove 04) loads patch + pattern;
