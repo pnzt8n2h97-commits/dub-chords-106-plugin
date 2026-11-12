@@ -230,6 +230,7 @@ private:
         pushLoop (false); proc.looper.purge();
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
+        { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
         if (seenVer != proc.patternVersion()) { seenVer = proc.patternVersion(); pushPattern(); }   // a patch file was imported or the state restored
     }
 

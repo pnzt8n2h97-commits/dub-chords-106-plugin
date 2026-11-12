@@ -45,6 +45,9 @@ public:
     void queueUiMidi (const juce::MidiMessage& m) { const juce::SpinLock::ScopedLockType l (uiLock); uiQ.push_back (m); }   // web UI notes / controllers (message thread -> audio thread)
     double seqPosition() const { return synth.seqPosOut.load(); }
     long long seqAbsolute() const { return synth.seqAbsOut.load(); }
+    // output peaks since the last read (audio thread writes, editor timer reads) for the page's LED meter
+    float takePeak (int ch) { return peak[ch].exchange (0.0f, std::memory_order_relaxed); }
+    std::atomic<float> peak[2] { 0.0f, 0.0f };
     juce::SpinLock uiLock; std::vector<juce::MidiMessage> uiQ;
     HostLooper looper;                            // LOOP / + LAYER, locked to the host's transport
 

@@ -206,6 +206,11 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     }
     for (; it != midi.end(); ++it) synth.handleMidi ((*it).getMessage());   // events past the end (shouldn't happen)
     for (int ch = 2; ch < buf.getNumChannels(); ++ch) buf.clear (ch, 0, n);
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        const float pk = buf.getMagnitude (ch, 0, n);
+        if (pk > peak[ch].load (std::memory_order_relaxed)) peak[ch].store (pk, std::memory_order_relaxed);
+    }
 }
 
 int DubChordsProcessor::getNumPrograms() { return DubPresets::kNumPatches; }

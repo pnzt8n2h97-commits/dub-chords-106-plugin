@@ -62,6 +62,7 @@ HOOKS = r'''
   seqEl.play.onclick=function(){ J.emitEvent('setParam',{id:'seqOn',value:!seqOnNow}); this.blur(); };
   // sequencer playhead + step REC: the plugin says where it is in the pattern (steps) and counts steps since the start
   let hostPos=-1, hostAbs=0, ledI=-1;
+  window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r]; });
   J.addEventListener('seqpos',e=>{ hostPos=e.pos; hostAbs=e.abs; const i=e.pos<0?-1:Math.floor(e.pos+1e-6)%Math.max(1,seq.len);
     if(i!==ledI){ ledI=i; try{ seqEl.cells.forEach((c,k)=>c.el.classList.toggle('now',k===i)); }catch(x){} } });
   function recNote(midi){
@@ -110,6 +111,8 @@ def rep(old, new, count=1):
     assert s.count(old) == count, ('pattern not found / not unique: ' + old[:60], s.count(old))
     s = s.replace(old, new)
 
+# LED meter: the page's analysers are the silent stand-in, so read the peaks the plugin sends ('level' event, 30 Hz) instead
+rep("a.getFloatTimeDomainData(bufs[ch]); let p=0; for(let i=0;i<bufs[ch].length;i++){ const v=Math.abs(bufs[ch][i]); if(v>p)p=v; }", "let p=window.__lvl?window.__lvl[ch]:0;")
 rep('const P = {};', 'const P = __makeP();')
 # Plugin window: always the full panel scaled to fit the window (no auto "Big view" that scrolls); the Big button still works for the session
 rep("let BIG_PREF='auto'; try{ const v=localStorage.getItem('dubChords106.big'); if(v==='1'||v==='0')BIG_PREF=v; }catch(e){}", "let BIG_PREF='0';")

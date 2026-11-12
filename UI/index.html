@@ -4560,7 +4560,7 @@ function drawMeter(){
   (function loop(){
     const now=performance.now(); g.clearRect(0,0,c.width,c.height);
     an.forEach((a,ch)=>{
-      a.getFloatTimeDomainData(bufs[ch]); let p=0; for(let i=0;i<bufs[ch].length;i++){ const v=Math.abs(bufs[ch][i]); if(v>p)p=v; }
+      let p=window.__lvl?window.__lvl[ch]:0;
       const db=p>0?20*Math.log10(p):-99, s=st[ch];
       s.lvl=db>s.lvl?db:Math.max(db,s.lvl-1.2);                       // fast attack, smooth fall
       if(db>s.pk||now-s.pkT>900){ if(db>=s.pk){ s.pk=db; s.pkT=now; } else s.pk=Math.max(db,s.pk-0.8); }
@@ -4606,6 +4606,7 @@ function drawMeter(){
   seqEl.play.onclick=function(){ J.emitEvent('setParam',{id:'seqOn',value:!seqOnNow}); this.blur(); };
   // sequencer playhead + step REC: the plugin says where it is in the pattern (steps) and counts steps since the start
   let hostPos=-1, hostAbs=0, ledI=-1;
+  window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r]; });
   J.addEventListener('seqpos',e=>{ hostPos=e.pos; hostAbs=e.abs; const i=e.pos<0?-1:Math.floor(e.pos+1e-6)%Math.max(1,seq.len);
     if(i!==ledI){ ledI=i; try{ seqEl.cells.forEach((c,k)=>c.el.classList.toggle('now',k===i)); }catch(x){} } });
   function recNote(midi){
