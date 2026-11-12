@@ -480,6 +480,7 @@
     <button id="helpBtn" class="fsTop" title="Show / hide the keyboard help text">?</button>
     <button id="bigBtn" class="fsTop" title="Big view: everything at full size, the rows wrap and the page scrolls">Big view</button>
     <button id="viewBtn" class="fsTop" style="display:none"></button>
+    <button id="resetBtn" class="fsTop" title="Forget the saved session and go back to the opening sound" style="display:none">Reset</button>
     <button id="fsBtn" class="fsTop" title="Hide the browser bars (Esc to leave)" style="display:none">Full screen</button>
     <div class="bpm" title="Tempo: drag the number, click to type, or use − / +  (Shift = 5)">
       <div><div class="lab0">Tempo (BPM)</div>
@@ -579,6 +580,8 @@
   window.OfflineAudioContext=window.AudioContext; window.AudioWorkletNode=function(){ return mk(); };
   window.MediaRecorder=function(){ return mk(); };
   window.__PLUGIN=true;
+  // WebKit's full-screen inside the AU host process crashes it (AUHostingServiceXPC, WebFullScreenManagerProxy::beganEnterFullScreen): no Full screen button here, resize the window instead
+  try{ Element.prototype.requestFullscreen=undefined; Element.prototype.webkitRequestFullscreen=undefined; }catch(e){}
   const J=window.__JUCE__&&window.__JUCE__.backend; window.__J=J;
   window.__LIVE=false; window.__INBOUND=false; window.__KNOWN={};
   window.__makeP=function(){ return new Proxy({},{ set(t,k,v){ const old=t[k]; t[k]=v; if(J&&window.__LIVE&&!window.__INBOUND&&window.__KNOWN[k]&&old!==v) J.emitEvent('setParam',{id:k,value:v}); return true; } }); };
@@ -4193,7 +4196,7 @@ if(/Electron\//.test(navigator.userAgent)){ document.getElementById('start').sty
       document.body.appendChild(fb); } }
   // the opening patch: Spacious Chord Stab, delay and reverb included. Applied after after every panel is built (building a panel resets its controls to defaults).
   applyParams(Object.assign({},withoutKeys(DEFAULTS,PERF),PRESETS['Spacious Chord Stab'])); presetSel.value='Spacious Chord Stab';
-  try{ const c=sessionStorage.getItem(CARRY_KEY); if(c){ sessionStorage.removeItem(CARRY_KEY); const o=cleanPatch(JSON.parse(c)); if(o)loadSnapshot(o); } }catch(e){}
+  try{ const c=sessionStorage.getItem(CARRY_KEY); if(c){ sessionStorage.removeItem(CARRY_KEY); const o=cleanPatch(JSON.parse(c)); if(o){ loadSnapshot(o); window.__carried=true; } } }catch(e){}
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
 // ---- DEMOS: each demo is a complete, fixed state (tempo, pattern, gate, accents, patch, chorus, delay, reverb, key). Switching loads one whole;
 // edits after that are live only and never overwrite a demo. The app always opens on Demo 01.
@@ -4251,6 +4254,24 @@ function demoInit(){
   sel.onchange=()=>{ demoLoad(sel.value); sel.blur(); };
 }
 demoInit();
+// ---- SESSION: a refresh (or the phone dropping the tab) comes back to what you were doing. The live sound, key / scale, groove and sequencer pattern are saved in this browser a moment
+// after each change, and loaded on open. Only saved once it differs from the opening state, so a returning visitor who changed nothing still gets the current opening sound after an update.
+// Not in the plugin (the host saves that); not when switching Simple / Full view (that already carries the sound over). Reset (header) forgets it.
+(()=>{
+  if(window.__PLUGIN)return;
+  const KEY='dubChords106.session.v1', rb=document.getElementById('resetBtn');
+  let base; try{ base=JSON.stringify(snapshot()); }catch(e){ return; }
+  const ui=()=>({pre:presetSel.value,demo:document.getElementById('demoSel').value});
+  if(!window.__carried){
+    try{ const raw=localStorage.getItem(KEY); if(raw){ const o=JSON.parse(raw), snap=cleanPatch(o.snap);
+      if(snap){ loadSnapshot(snap); if(o.ui){ if(o.ui.pre)presetSel.value=o.ui.pre; if(o.ui.demo)document.getElementById('demoSel').value=o.ui.demo; } } } }catch(e){ try{ localStorage.removeItem(KEY); }catch(x){} }
+  }
+  let last=null, off=false;
+  const save=()=>{ if(off)return; try{ const cur=JSON.stringify(snapshot()), key=cur+JSON.stringify(ui()); if(key===last)return; last=key;
+    if(cur===base)localStorage.removeItem(KEY); else localStorage.setItem(KEY,JSON.stringify({v:1,snap:JSON.parse(cur),ui:ui()})); }catch(e){} };
+  setInterval(save,1500); addEventListener('pagehide',save); document.addEventListener('visibilitychange',()=>{ if(document.hidden)save(); });
+  if(rb){ rb.style.display=''; rb.onclick=()=>{ off=true; try{ localStorage.removeItem(KEY); }catch(e){} location.href=location.pathname; }; }
+})();
 document.getElementById('rotateHint').onclick=function(){this.remove()};
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&ctx&&ctx.state!=='running'&&ctx.state!=='closed'){ try{ctx.resume()}catch(e){} } });
 // BIG DROPDOWNS (computers): the browser's own dropdown list uses the control's small type (and in Full view the whole panel is shrunk to fit),

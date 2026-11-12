@@ -20,3 +20,6 @@ Backup: ~/Desktop/dub-chords-plugin-backup-2026-11-11 (source, installed AU/VST3
 from the next host bar line for 1-8 bars (+1 s tail folded into the start) and play back by host PPQ, so they stay locked to GarageBand; silent while GB is stopped
 (press play in GB first). Layers are not saved with the song. WAV (mix) / STEMS (folder) export via file dialogs. Page panel = web looper, wired by the 'loop*' events in tools/make_plugin_ui.py.
 Plugin window opens screen-sized and the page always fits the panel (no auto Big view).
+
+**Crash fix (2026-11-11):** GarageBand's AUHostingServiceXPC crashed (WebKit WebFullScreenManagerProxy::beganEnterFullScreen) when the page's "Full screen" button was pressed in the plugin window. make_plugin_ui.py now removes requestFullscreen in the plugin page (button hidden). Never use browser full screen inside the AU; resize the window.
+**Test tooling:** headless Chromium is in ~/Library/Caches/ms-playwright/chromium_headless_shell-1148 (no python playwright); drive it over CDP (port 9444) with a throwaway --user-data-dir. Electron could not be launched from the sandboxed shell.

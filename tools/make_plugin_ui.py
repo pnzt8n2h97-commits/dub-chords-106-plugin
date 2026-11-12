@@ -20,6 +20,8 @@ SHIM = r'''<script>
   window.OfflineAudioContext=window.AudioContext; window.AudioWorkletNode=function(){ return mk(); };
   window.MediaRecorder=function(){ return mk(); };
   window.__PLUGIN=true;
+  // WebKit's full-screen inside the AU host process crashes it (AUHostingServiceXPC, WebFullScreenManagerProxy::beganEnterFullScreen): no Full screen button here, resize the window instead
+  try{ Element.prototype.requestFullscreen=undefined; Element.prototype.webkitRequestFullscreen=undefined; }catch(e){}
   const J=window.__JUCE__&&window.__JUCE__.backend; window.__J=J;
   window.__LIVE=false; window.__INBOUND=false; window.__KNOWN={};
   window.__makeP=function(){ return new Proxy({},{ set(t,k,v){ const old=t[k]; t[k]=v; if(J&&window.__LIVE&&!window.__INBOUND&&window.__KNOWN[k]&&old!==v) J.emitEvent('setParam',{id:k,value:v}); return true; } }); };
