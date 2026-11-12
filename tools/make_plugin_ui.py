@@ -86,8 +86,8 @@ HOOKS = r'''
   J.addEventListener('loop',e=>{
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm;
     const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length)lp.layers.push({vol:1,mute:false});
-    LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; lp.layers[i].mute=x.mute; });
-    const key=[e.state,e.n,e.layer,e.playing,e.bars,JSON.stringify(LL)].join('|'); if(key!==lpKey){ lpKey=key; lpUI(); }
+    LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
+    const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|'); if(key!==lpKey){ lpKey=key; lpUI(); lpRefreshGains(); }
     loopProg.style.width=(e.state>=2?e.pos*100:0)+'%';
     const n=e.n+1;
     if(e.state===1) lpSay(e.layer?'Layer '+n+' starts when the loop comes round. Play now.':'Count-in…  recording starts on the next bar line. Play now.');
@@ -103,7 +103,7 @@ HOOKS = r'''
   loopWav.onclick=()=>{ J.emitEvent('loopExport',{mode:'wav'}); loopWav.blur(); };
   loopStems.onclick=()=>{ J.emitEvent('loopExport',{mode:'stems'}); loopStems.blur(); };
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
-  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:l.mute}); };
+  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l)}); };
   lpSay('Press play in GarageBand, then LOOP: it records from the next bar line and repeats; + LAYER adds more.');
   // patterns edited on the page go to the plugin
   setInterval(()=>{ if(!window.__LIVE)return; const g=JSON.stringify(arp.pat), s=JSON.stringify(seqState());
