@@ -29,3 +29,8 @@ bass boost floor +12 dB, import fix (session forgotten before import reload), Im
 (also on the pre-session-restore deployment, so not caused by tonight's changes). Plugin c484f24 (bass +12 dB, UI regenerated) installed, auval PASS. Plugin repo: local only, user said no GitHub.
 Open: user to confirm on iPhone whether picking a saved USER patch from the menu (not Import) reloads; looper + user patch 2-layer workflow should still work.
 Backup: ~/Desktop/dub-chords-backup-2026-11-11-night (web, plugin source, Mac app, installed AU/VST3).
+
+**Drums (2026-11-12, c5a8512, installed, auval PASS, not yet tried in GarageBand):** Source/DubDrums.h = C++ port of the web drumHit (33 drums, WebAudio-style automation,
+biquads, band-limited squares). 'drum' param appended (Off + names; group "Drums"). The page mirrors its Drums tab into P.drum (web commit), so picking a drum or a drum demo
+switches the plugin. Offline check vs the web (OfflineAudioContext): every drum within 1.4 dB per 50 ms window (kicks/toms exact). Looper: tail folded only if no note started
+after the loop end (DubSynth::notesStarted), same fix as the web recorders. Gap: when a song reopens with a drum set, the page's Drums tab isn't shown (plugin still plays the drum).
