@@ -13,6 +13,10 @@ public:
     {
         using Opt = juce::WebBrowserComponent::Options;
         web = std::make_unique<juce::WebBrowserComponent> (Opt{}
+           #if JUCE_WINDOWS     // Edge WebView2; its cache goes to the user's temp folder (the DAW's own folder may not be writable)
+            .withBackend (Opt::Backend::webview2)
+            .withWinWebView2Options (Opt::WinWebView2{}.withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("DubChords106WebView")))
+           #endif
             .withNativeIntegrationEnabled()
             .withKeepPageLoadedWhenBrowserIsHidden()
             .withResourceProvider ([] (const juce::String& url) { return resource (url); })

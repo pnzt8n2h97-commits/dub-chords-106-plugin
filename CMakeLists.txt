@@ -4,11 +4,21 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0")
 add_subdirectory(JUCE)
 
+# Mac: AU + VST3. Windows: VST3 only, with the Edge WebView2 browser linked statically (no extra DLL to ship).
+if(APPLE)
+    set(DUB_FORMATS AU VST3)
+    set(DUB_WEBVIEW2 FALSE)
+else()
+    set(DUB_FORMATS VST3)
+    set(DUB_WEBVIEW2 TRUE)
+endif()
+
 juce_add_plugin(DubChords
     COMPANY_NAME "DubChords"
     PLUGIN_MANUFACTURER_CODE Dubc
     PLUGIN_CODE Dc06
-    FORMATS AU VST3
+    FORMATS ${DUB_FORMATS}
+    NEEDS_WEBVIEW2 ${DUB_WEBVIEW2}
     PRODUCT_NAME "Dub Chords 106"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
@@ -23,10 +33,11 @@ target_sources(DubChords PRIVATE
     Source/Params.cpp Source/Params.h
     Source/DubVoice.cpp Source/DubVoice.h
     Source/DubSynth.cpp Source/DubSynth.h Source/DubSeq.cpp
-    Source/HostLooper.h Source/WebAudioDsp.h Source/DubOsc.h Source/JunoLadder.h Source/DubEnvelopes.h Source/GlobalMod.h
+    Source/HostLooper.h Source/DubDrums.h Source/WebAudioDsp.h Source/DubOsc.h Source/JunoLadder.h Source/DubEnvelopes.h Source/GlobalMod.h
     Source/JunoChorus.h Source/DubFlanger.h Source/DubDelay.h Source/IrReverb.h Source/MasterBus.h)
 target_compile_definitions(DubChords PUBLIC
-    JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+    JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
+    $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1>)
 target_link_libraries(DubChords PRIVATE
     DubUIData
     juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
