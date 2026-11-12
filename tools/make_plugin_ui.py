@@ -62,7 +62,10 @@ HOOKS = r'''
   seqEl.play.onclick=function(){ J.emitEvent('setParam',{id:'seqOn',value:!seqOnNow}); this.blur(); };
   // sequencer playhead + step REC: the plugin says where it is in the pattern (steps) and counts steps since the start
   let hostPos=-1, hostAbs=0, ledI=-1;
-  window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r]; });
+  window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r]; if(e.bpm>0&&Math.abs(e.bpm-P.bpm)>=.05) inbound(()=>setters.bpm(Math.round(e.bpm*10)/10)); });
+  // tempo comes from the host: lock the page's BPM box, steppers and TAP
+  try{ const st=document.createElement('style'); st.textContent='.bpmrow,#tapBtn{pointer-events:none;opacity:.8}'; document.head.appendChild(st);
+    bpmNum.readOnly=true; bpmNum.title='Tempo follows the DAW'; document.getElementById('bpmDn').disabled=true; document.getElementById('bpmUp').disabled=true; }catch(e){}
   J.addEventListener('seqpos',e=>{ hostPos=e.pos; hostAbs=e.abs; const i=e.pos<0?-1:Math.floor(e.pos+1e-6)%Math.max(1,seq.len);
     if(i!==ledI){ ledI=i; try{ seqEl.cells.forEach((c,k)=>c.el.classList.toggle('now',k===i)); }catch(x){} } });
   function recNote(midi){

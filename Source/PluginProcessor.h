@@ -48,6 +48,7 @@ public:
     // output peaks since the last read (audio thread writes, editor timer reads) for the page's LED meter
     float takePeak (int ch) { return peak[ch].exchange (0.0f, std::memory_order_relaxed); }
     std::atomic<float> peak[2] { 0.0f, 0.0f };
+    std::atomic<double> hostBpm { 0.0 };          // tempo the host reported (0 = none yet); shown on the page
     juce::SpinLock uiLock; std::vector<juce::MidiMessage> uiQ;
     HostLooper looper;                            // LOOP / + LAYER, locked to the host's transport
 
