@@ -684,7 +684,7 @@ const SECTIONS = [
     {k:'subL',label:'Sub',min:0,max:1,step:.01,v:0},
     {k:'nzL',label:'Noise',min:0,max:1,step:.01,v:0}]],
   ['HPF','',[
-    {k:'hpf',label:'Freq',min:20,max:1500,log:true,v:20,fmt:v=>Math.round(v)+'Hz',on:()=>updHPF()},
+    {k:'hpf',label:'Freq',min:20,max:12000,log:true,v:20,fmt:v=>Math.round(v)+'Hz',on:()=>updHPF()},
     {k:'hpfM',label:'Mode',t:'sel',opts:['Std','Boost','Flat','240 Hz','720 Hz'],v:'Std',on:()=>updHPF()}]],
   ['VCF','f',[
     {k:'fc',label:'Freq',min:40,max:16000,log:true,v:380,fmt:v=>Math.round(v)+'Hz',on:()=>updCut()},
@@ -1815,13 +1815,18 @@ tabDrums.onclick=()=>{ tabPick('drum'); tabDrums.blur(); };
 // Picking one loads its knobs; a hit is one synth note on the chord's root. Per drum, two things are fixed in the table, not on knobs: how far
 // the pitch starts above its settled note (sweep, semitones) and how long the note is held before it lets go (hold, s).
 const DRUM_BASE={o1w:'sine',o1o:0,o2w:'triangle',o2o:0,o3l:0,subL:0,nzL:0,hpf:20,fc:16000,fq:.1,fkey:0,famt:0,fA:.001,fD:.01,fS:1,fR:.05,aA:.001,aS:0,aR:.05,vcaMode:'Env',vmode:'Poly',
-  chMode:'Off',flMix:0,dMix:0,rMix:.06,strum:0,pw:.5,pwMod:0,vib:0,lfoD:0,lfoDel:0};
+  chMode:'Off',flMix:0,dMix:0,rMix:.06,strum:0,pw:.5,pwMod:0,vib:0,lfoD:0,lfoDel:0,hpfM:'Std'};
 const hz2m=f=>69+12*Math.log2(f/440);
 function dPitch(fEnd){ const m=hz2m(fEnd), b=Math.round(m); return {base:b,o1d:Math.round((m-b)*100)}; }
 // kick / tom / conga: a sine settling at fEnd, starting at fStart, gliding over `glide` s; the amp fades to -60 dB in `dec` s
 function dTone(fEnd,fStart,glide,dec,lvl,key){ const pt=dPitch(fEnd);
   return {base:pt.base,key:!!key,sweep:12*Math.log2(fStart/fEnd),hold:dec+.05,lvl:lvl*2.05,
     p:{o1d:pt.o1d,o1l:1,o2d:pt.o1d,o2l:.4,porta:glide,aD:+(dec*3/6.9).toFixed(3)}}; }
+// noise percussion (hats, maracas, tambourine): white noise through the HPF, a short decay (old noise(): tau = dec/4, held 3 x dec)
+function dHiss(hpf,dec,lvl,atk){ return {base:60,key:false,sweep:0,hold:dec*3+.05,lvl,p:{o1l:0,o2l:0,nzL:1,hpf,aA:atk||.001,aD:+(dec*3/4).toFixed(4)}}; }
+// snare: two sines (f1, and f2 an octave up) + noise through the HPF, one envelope; the tone starts `sweep` semitones high
+function dSnare(f1,sweep,w1,f2,w2,hpf,dec,lvl,wave,nz){ const pt=dPitch(f1);
+  return {base:pt.base,key:false,sweep,hold:dec*3+.05,lvl,p:{o1w:wave,o2w:wave,o1d:pt.o1d,o2d:pt.o1d,o2o:1,o1l:w1,o2l:w2,nzL:nz,hpf,aD:+(dec*3/4).toFixed(4),porta:.03}}; }
 const DRUM_PATCH={
   '808 Kick (synth)':dTone(49,72,.06,1.1,1),
   '808 Kick Long (synth)':dTone(45,66,.06,2.6,1),
@@ -1837,7 +1842,16 @@ const DRUM_PATCH={
   '909 High Tom (synth)':dTone(190,280,.12,.27*3/4*6.9/3,1,1),
   'Bongo Low (synth)':dTone(300,320,.015,.13*3/4*6.9/3,1,1),
   'Bongo High (synth)':dTone(450,480,.015,.09*3/4*6.9/3,1,1),
-  '808 Clave (synth)':dTone(2500,2500,.001,.025*3/4*6.9/3,1,1)
+  '808 Clave (synth)':dTone(2500,2500,.001,.025*3/4*6.9/3,1,1),
+  '808 Maracas (synth)':dHiss(6000,.03,3,.004),
+  '808 Closed Hat (synth)':dHiss(8500,.045,1.8),
+  '808 Open Hat (synth)':dHiss(7500,.32,1.8),
+  '909 Closed Hat (synth)':dHiss(10000,.05,1.6),
+  '909 Open Hat (synth)':dHiss(9000,.35,1.35),
+  'Tambourine (synth)':dHiss(8000,.12,2.5),
+  '808 Snare (synth)':dSnare(238,0,.55,476,.3,1800,.16,7,'sine',.55),
+  '909 Snare (synth)':dSnare(180,3.5,.5,350,.28,1200,.18,6.7,'triangle',.5),
+  '909 Snare Snappy (synth)':dSnare(185,3.2,.45,350,.25,2000,.26,5.2,'triangle',.65)
 };
 DRUMS.push(...Object.keys(DRUM_PATCH));
 DRUMS.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; drumSel.appendChild(o); });

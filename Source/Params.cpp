@@ -34,7 +34,7 @@ const Def defs[] = {
     { subW,  "subW",  "Sub Wave",    CHOICE, 0, 0, 0, "square|sine|triangle" },
     { subL,  "subL",  "Sub Level",   F, 0, 1, 0, nullptr },
     { nzL,   "nzL",   "Noise",       F, 0, 1, 0, nullptr },
-    { hpf,   "hpf",   "HPF Freq",    LOG, 20, 1500, 20, nullptr },
+    { hpf,   "hpf",   "HPF Freq",    LOG, 20, 12000, 20, nullptr },
     { hpfM,  "hpfM",  "HPF Mode",    CHOICE, 0, 0, 0, "Std|Boost|Flat|240 Hz|720 Hz" },
     { fc,    "fc",    "VCF Freq",    LOG, 40, 16000, 380, nullptr },
     { fq,    "fq",    "VCF Res",     F, .1f, 20, 4, nullptr },
