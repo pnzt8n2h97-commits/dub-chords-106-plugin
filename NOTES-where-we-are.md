@@ -6,6 +6,7 @@
   resampled to the host rate with WindowedSinc in the background. The plugin page does not need drum-samples.js.
 - Verified with test/dvtest (DrumVoiceTest target, compares to web renders, scratch scripts web.mjs): synth voices within ~1 dB (claps/cymbals up to 2-3 dB in single noisy 10 ms windows), samples within 0.3 dB, kit pads incl. pan/tune/decay match.
 - Web index.html: drumProg(), balance pan, P.drum='Voice / Kit' for voice drums/kits - committed locally, NOT deployed yet.
+- OPEN (user, 11-12): pad PAN law (old browser panner: -3 dB jump off centre; new balance: centre unchanged, far side fades). User said "come back to this"; web deploy of it on hold.
 - Gaps: when a song reopens, the page's Drums tab/kit view doesn't show the saved drum (the plugin still plays it). Backup of the previous AU: ~/Desktop/dub-chords-plugin-backup-2026-11-12-before-drum-port.
 
 **START HERE (2026-11-12, after Drum view + Kit view): BOTH VIEWS BUILT in the web app (uncommitted, not pushed). User has not tried them yet.**
