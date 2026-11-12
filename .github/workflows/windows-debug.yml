@@ -1,0 +1,40 @@
+name: Windows crash hunt
+on: workflow_dispatch
+jobs:
+  debug:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: git clone --depth 1 --branch 8.0.12 https://github.com/juce-framework/JUCE.git JUCE
+      - shell: pwsh
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.1901.177 -OutputDirectory "$env:RUNNER_TEMP\nuget"
+      - run: cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="${{ runner.temp }}\nuget"
+      - run: cmake --build build --config RelWithDebInfo --target DubChords_VST3 --parallel
+      - name: pluginval, then crash dump analysis
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force C:\dumps | Out-Null
+          $k='HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\pluginval.exe'
+          New-Item -Force $k | Out-Null; Set-ItemProperty $k DumpFolder 'C:\dumps'; Set-ItemProperty $k DumpType 2 -Type DWord
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile pv.zip
+          Expand-Archive pv.zip -DestinationPath pv
+          $p = "build/DubChords_artefacts/RelWithDebInfo/VST3/Dub Chords 106.vst3"
+          "===== NO GUI =====" | Tee-Object -Append log.txt
+          .\pv\pluginval.exe --strictness-level 5 --skip-gui-tests --validate $p 2>&1 | Tee-Object -Append log.txt
+          "exit: $LASTEXITCODE" | Tee-Object -Append log.txt
+          "===== WITH GUI =====" | Tee-Object -Append log.txt
+          .\pv\pluginval.exe --strictness-level 5 --validate $p 2>&1 | Tee-Object -Append log.txt
+          "exit: $LASTEXITCODE" | Tee-Object -Append log.txt
+          Start-Sleep 10
+          $cdb = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe" -ErrorAction SilentlyContinue
+          foreach ($d in Get-ChildItem C:\dumps\*.dmp) {
+            "===== DUMP $($d.Name) =====" | Tee-Object -Append log.txt
+            if ($cdb) { & $cdb.FullName -z $d.FullName -y "build/DubChords_artefacts/RelWithDebInfo/VST3/Dub Chords 106.vst3/Contents/x86_64-win;srv*C:\sym*https://msdl.microsoft.com/download/symbols" -c ".ecxr; kn 40; q" 2>&1 | Tee-Object -Append log.txt }
+            else { "no cdb" | Tee-Object -Append log.txt }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crash-log
+          path: log.txt
