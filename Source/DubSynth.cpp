@@ -113,14 +113,19 @@ bool DubSynth::drumHit (int midi, double accOct, double amp)
     {
         const auto& pt = drums::patch (d - 1 - drums::kCount);
         const int m = pt.base + (pt.key ? juce::jlimit (-24, 24, midi - 60) : 0);
-        auto* v = allocate();
-        v->start (m, m + pt.sweep, set, sr, ++serial, frame, amp * pt.lvl, true, 0, accOct);
-        v->key = -1;
-        Sched* slot = nullptr;
-        for (auto& q : sched) if (q.voice < 0) { slot = &q; break; }
-        if (! slot) { slot = &sched[0]; for (auto& q : sched) if (q.left < slot->left) slot = &q; --schedCount; }
-        slot->voice = (int) (v - voices.data()); slot->serial = v->serial; slot->left = std::max (1L, (long) std::lround (pt.hold * sr)); ++schedCount;
-        enforceCap();
+        const int nb = pt.nb > 0 ? pt.nb : 1;
+        for (int k = 0; k < nb; ++k)             // a clap is one short note per burst; every other drum is a single note
+        {
+            const double at = pt.nb > 0 ? pt.b[k].at : 0.0, hold = pt.nb > 0 ? pt.b[k].hold : pt.hold, lv = pt.nb > 0 ? pt.lvl * pt.b[k].lvl : pt.lvl;
+            auto* v = allocate();
+            v->start (m, m + pt.sweep, set, sr, ++serial, frame, amp * lv, true, (long) std::lround (at * sr), accOct);
+            v->key = -1;
+            Sched* slot = nullptr;
+            for (auto& q : sched) if (q.voice < 0) { slot = &q; break; }
+            if (! slot) { slot = &sched[0]; for (auto& q : sched) if (q.left < slot->left) slot = &q; --schedCount; }
+            slot->voice = (int) (v - voices.data()); slot->serial = v->serial; slot->left = std::max (1L, (long) std::lround ((at + hold) * sr)); ++schedCount;
+            enforceCap();
+        }
         notesStarted.fetch_add (1);
         return true;
     }

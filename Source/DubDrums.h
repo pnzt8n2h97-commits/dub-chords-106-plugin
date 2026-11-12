@@ -25,15 +25,19 @@ inline const char* const kPatchNames[] = { "808 Kick (synth)","808 Kick Long (sy
     "808 Low Tom (synth)","808 Mid Tom (synth)","808 High Tom (synth)","808 Low Conga (synth)","808 Mid Conga (synth)","808 High Conga (synth)",
     "909 Low Tom (synth)","909 Mid Tom (synth)","909 High Tom (synth)","Bongo Low (synth)","Bongo High (synth)","808 Clave (synth)",
     "808 Maracas (synth)","808 Closed Hat (synth)","808 Open Hat (synth)","909 Closed Hat (synth)","909 Open Hat (synth)","Tambourine (synth)",
-    "808 Snare (synth)","909 Snare (synth)","909 Snare Snappy (synth)" };
+    "808 Snare (synth)","909 Snare (synth)","909 Snare Snappy (synth)",
+    "808 Clap (synth)","808 Clap Short (synth)","808 Clap Long (synth)","909 Clap (synth)","909 Clap Short (synth)","909 Clap Long (synth)" };
 constexpr int kPatchCount = (int) (sizeof (kPatchNames) / sizeof (kPatchNames[0]));
-struct Patch { int base; bool key; double sweep, hold, lvl; };
+struct Burst { double at, hold, lvl; };
+struct Patch { int base; bool key; double sweep, hold, lvl; int nb = 0; Burst b[4] {}; };      // nb > 0: a clap, one short note per burst
 inline Patch mkPatch (double fEnd, double fStart, double dec, double lvl, bool key)
 { return { (int) std::lround (69.0 + 12.0 * std::log2 (fEnd / 440.0)), key, 12.0 * std::log2 (fStart / fEnd), dec + .05, lvl * 2.05 }; }
 // noise percussion: no pitch, held 3 x dec (web dHiss);  snare: settled tone f1, starting `sweep` semitones high (web dSnare). lvl is the raw factor (no x2.05).
 inline Patch hiss (double dec, double lvl) { return { 60, false, 0.0, dec * 3 + .05, lvl }; }
 inline Patch snare (double f1, double sweep, double dec, double lvl)
 { return { (int) std::lround (69.0 + 12.0 * std::log2 (f1 / 440.0)), false, sweep, dec * 3 + .05, lvl }; }
+inline Patch clap (double tail, double lvl)      // web dClap: three quick bursts (0, 11, 22 ms), then the tail
+{ Patch p { 60, false, 0.0, 0.0, lvl }; p.nb = 4; p.b[0] = { 0, .005, .55 }; p.b[1] = { .011, .005, .55 }; p.b[2] = { .022, .005, .55 }; p.b[3] = { .033, tail * 3, 1.25 }; return p; }
 inline const Patch& patch (int i)
 {
     static const Patch t[kPatchCount] = {
@@ -43,7 +47,8 @@ inline const Patch& patch (int i)
         mkPatch (95, 150, .4 * 1.725, 1, true), mkPatch (135, 200, .33 * 1.725, 1, true), mkPatch (190, 280, .27 * 1.725, 1, true),
         mkPatch (300, 320, .13 * 1.725, 1, true), mkPatch (450, 480, .09 * 1.725, 1, true), mkPatch (2500, 2500, .025 * 1.725, 1, true),
         hiss (.03, 3), hiss (.045, 1.8), hiss (.32, 1.8), hiss (.05, 1.6), hiss (.35, 1.35), hiss (.12, 2.5),
-        snare (238, 0, .16, 7), snare (180, 3.5, .18, 6.7), snare (185, 3.2, .26, 5.2) };
+        snare (238, 0, .16, 7), snare (180, 3.5, .18, 6.7), snare (185, 3.2, .26, 5.2),
+        clap (.18, 3.6), clap (.09, 3.6), clap (.38, 3.6), clap (.22, 3.9), clap (.11, 3.9), clap (.45, 3.9) };
     return t[i];
 }
 inline juce::String choiceList() { juce::String s ("Off"); for (auto* n : kNames) s << "|" << n; for (auto* n : kPatchNames) s << "|" << n; return s; }

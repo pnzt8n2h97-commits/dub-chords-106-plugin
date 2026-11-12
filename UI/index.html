@@ -1827,6 +1827,10 @@ function dHiss(hpf,dec,lvl,atk){ return {base:60,key:false,sweep:0,hold:dec*3+.0
 // snare: two sines (f1, and f2 an octave up) + noise through the HPF, one envelope; the tone starts `sweep` semitones high
 function dSnare(f1,sweep,w1,f2,w2,hpf,dec,lvl,wave,nz){ const pt=dPitch(f1);
   return {base:pt.base,key:false,sweep,hold:dec*3+.05,lvl,p:{o1w:wave,o2w:wave,o1d:pt.o1d,o2d:pt.o1d,o2o:1,o1l:w1,o2l:w2,nzL:nz,hpf,aD:+(dec*3/4).toFixed(4),porta:.03}}; }
+// clap: three quick noise bursts (0, 11, 22 ms) then the tail, each one its own short synth note (`bursts`: at s, hold s, level);
+// the HPF + the filter make the band the old drum had as a band-pass
+function dClap(hpf,fc,fq,tail,lvl){ return {base:60,key:false,sweep:0,hold:0,lvl,bursts:[{at:0,hold:.005,lvl:.55},{at:.011,hold:.005,lvl:.55},{at:.022,hold:.005,lvl:.55},{at:.033,hold:tail*3,lvl:1.25}],
+  p:{o1l:0,o2l:0,nzL:1,hpf,fc,fq,aA:.001,aD:+(tail*3/4).toFixed(4),aR:.01}}; }
 const DRUM_PATCH={
   '808 Kick (synth)':dTone(49,72,.06,1.1,1),
   '808 Kick Long (synth)':dTone(45,66,.06,2.6,1),
@@ -1851,11 +1855,17 @@ const DRUM_PATCH={
   'Tambourine (synth)':dHiss(8000,.12,2.5),
   '808 Snare (synth)':dSnare(238,0,.55,476,.3,1800,.16,7,'sine',.55),
   '909 Snare (synth)':dSnare(180,3.5,.5,350,.28,1200,.18,6.7,'triangle',.5),
-  '909 Snare Snappy (synth)':dSnare(185,3.2,.45,350,.25,2000,.26,5.2,'triangle',.65)
+  '909 Snare Snappy (synth)':dSnare(185,3.2,.45,350,.25,2000,.26,5.2,'triangle',.65),
+  '808 Clap (synth)':dClap(800,4000,1.2,.18,3.6),
+  '808 Clap Short (synth)':dClap(800,4000,1.2,.09,3.6),
+  '808 Clap Long (synth)':dClap(800,4000,1.2,.38,3.6),
+  '909 Clap (synth)':dClap(900,4400,1.2,.22,3.9),
+  '909 Clap Short (synth)':dClap(900,4400,1.2,.11,3.9),
+  '909 Clap Long (synth)':dClap(900,4400,1.2,.45,3.9)
 };
 DRUMS.push(...Object.keys(DRUM_PATCH));
 DRUMS.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; drumSel.appendChild(o); });
-let drumPatch=null;
+let drumPatch=null, drumBurst=null;
 function drumBus(){ if(!nodes.drum){ nodes.drum=ctx.createGain(); nodes.drum.gain.value=1; nodes.drum.connect(nodes.synth); } return nodes.drum; }
 function dEnv(g,t,peak,dec,atk){ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+(atk||.001)); g.gain.setTargetAtTime(0,t+(atk||.001),dec/4); }
 function dOsc(type,f,t,end,dst){ const o=ctx.createOscillator(); o.type=type; o.frequency.setValueAtTime(f,t); o.connect(dst); o.start(t); o.stop(end); return o; }
@@ -2387,7 +2397,10 @@ var lastNoteStart=-1;      // audio time of the newest note started (synth or dr
 function makeVoice(midi,t0,scale,isRoot,fromMidi,accOct,gateAt,lfoStart){
   if(t0>lastNoteStart)lastNoteStart=t0;
   if(drumPatch){ if(!isRoot)return {isReleased:()=>true,release(){},kill(){}};      // DRUMS (synth patch): one note, pitch gliding down, let go after `hold`
-    const dp=drumPatch; midi=dp.base+(dp.key?clamp(midi-60,-24,24):0); fromMidi=midi+dp.sweep; gateAt=t0+dp.hold; scale*=dp.lvl; }
+    const dp=drumPatch;
+    if(dp.bursts&&!drumBurst){ dp.bursts.forEach(b=>{ drumBurst=b; try{ makeVoice(midi,t0+b.at,scale,true,null,0,null,null); }finally{ drumBurst=null; } }); return {isReleased:()=>true,release(){},kill(){}}; }   // a clap: one short note per burst
+    midi=dp.base+(dp.key?clamp(midi-60,-24,24):0); fromMidi=midi+dp.sweep;
+    if(drumBurst){ gateAt=t0+drumBurst.hold; scale*=dp.lvl*drumBurst.lvl; } else { gateAt=t0+dp.hold; scale*=dp.lvl; } }
   if(drumVoice){ if(isRoot)drumHit(drumVoice,midi,t0,.9*noteVel/110); return {isReleased:()=>true,release(){},kill(){}}; }   // DRUMS tab: a one-shot, no synth voice
   if(ccTpl==='vci400'&&midiAccessMain)vciEv.push({m:midi,t0,t1:gateAt?gateAt+.04:t0+.12});     // the VCI-400 light show follows every note the engine starts
   const f=makeVCF();
