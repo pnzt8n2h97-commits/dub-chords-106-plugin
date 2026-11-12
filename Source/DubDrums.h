@@ -51,14 +51,15 @@ inline const Patch& patch (int i)
         clap (.18, 3.6), clap (.09, 3.6), clap (.38, 3.6), clap (.22, 3.9), clap (.11, 3.9), clap (.45, 3.9) };
     return t[i];
 }
-inline juce::String choiceList() { juce::String s ("Off"); for (auto* n : kNames) s << "|" << n; for (auto* n : kPatchNames) s << "|" << n; return s; }
+constexpr int kVoiceKit = kCount + kPatchCount + 1;     // last choice: play the Voice drum / kit the page sent (DrumVoice.h)
+inline juce::String choiceList() { juce::String s ("Off"); for (auto* n : kNames) s << "|" << n; for (auto* n : kPatchNames) s << "|" << n; s << "|Voice / Kit"; return s; }
 
 // WebAudio AudioParam automation, evaluated per sample (times in seconds from the hit's start)
 struct Auto
 {
     enum Kind { Set, Lin, Exp, Target };
     struct Ev { Kind k; double v, t, tau; };
-    std::array<Ev, 12> ev {}; int n = 0;
+    std::array<Ev, 20> ev {}; int n = 0;      // 20 events: a clap of up to 8 bursts (Drum view) needs 19
     double cur = 0; int next = 0;
     enum Mode { Hold, Ramp, ExpRamp, Approach } mode = Hold;
     double r0 = 0, rt0 = 0, r1 = 0, rt1 = 1, tgt = 0, coef = 0, sr = 48000;

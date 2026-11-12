@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drum View mock</title>
+<style>
+/* colours and panel styling copied from the Juno view (index.html #junoRow) */
+:root{--fg:#f4f4ef;--dim:#b8bbbf;--line:#7a7d82;--cap:#ececE6;--or:#e8672a;--ye:#f2b632;--re:#d6372f;--bl:#2f7fc1;--bg:#1d1f22}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:600 12px/1.2 -apple-system,"Helvetica Neue",Arial,sans-serif;padding:24px}
+.wrap{max-width:1360px;margin:0 auto}
+.note{color:var(--dim);font-weight:500;font-size:13px;margin:0 0 14px;line-height:1.5}
+.note b{color:var(--fg)}
+.jstripe{height:5px;border-radius:2px;background:linear-gradient(90deg,var(--or) 0 25%,var(--ye) 25% 50%,var(--re) 50% 75%,var(--bl) 75%);margin-bottom:-2px}
+.jpanel{display:flex;flex-wrap:wrap;align-items:flex-start;background:linear-gradient(#3c3e42,#303236);border:1px solid #000;border-radius:5px;padding:16px 8px 14px;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 8px #0008;margin-bottom:14px}
+.top{align-items:center;gap:14px;padding:12px 14px}
+.title{font:italic 900 22px/1 -apple-system,"Helvetica Neue",Arial;letter-spacing:.12em;color:var(--fg)}
+.title small{display:block;font:700 9px/1.6 inherit;font-style:normal;letter-spacing:.3em;color:var(--dim)}
+select{background:#1b1c1f;color:var(--fg);border:1px solid #000;border-radius:4px;padding:7px 8px;font:700 13px inherit;min-width:230px}
+.btn{background:linear-gradient(#4a4c51,#393b3f);color:var(--fg);border:1px solid #000;border-radius:4px;padding:8px 12px;font:800 11px inherit;letter-spacing:.08em;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff22}
+.btn::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#3a1512;margin-right:7px;box-shadow:0 0 0 1px #000;vertical-align:-1px}
+.btn.on::before{background:#ff4a3c;box-shadow:0 0 0 1px #000,0 0 8px #ff4a3c}
+.sp{flex:1}
+.sec{padding:0 12px;border-left:1px solid var(--line)}
+.sec:first-child{border-left:0}
+.sec h2{margin:0 0 12px;font-size:10.5px;letter-spacing:.24em;color:var(--fg);white-space:nowrap}
+.sec h2 i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:8px;vertical-align:2px}
+.knobs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.k{display:flex;flex-direction:column;align-items:center;width:52px;user-select:none}
+.k canvas{cursor:ns-resize;touch-action:none}
+.k .v{font-size:10px;color:var(--dim);margin-top:2px;font-variant-numeric:tabular-nums;height:12px}
+.k .l{font-size:9.5px;letter-spacing:.06em;margin-top:3px;text-align:center;white-space:nowrap}
+.big .k{width:78px}
+.btns{display:flex;flex-direction:column;gap:5px;margin-right:6px}
+.btns .btn{padding:6px 8px;font-size:10.5px}
+.row2{display:flex;gap:14px;flex-wrap:wrap}.row2 .panel{flex-basis:380px}
+.panel{flex:1 1 300px;min-width:0}
+.panel.dimmed{opacity:.32;filter:saturate(.3)}
+.panel.dimmed h2::after{content:"  not used by this drum";letter-spacing:.06em;color:var(--dim);font-weight:600}
+.osc{display:flex;gap:6px;align-items:flex-end;padding:8px 0;border-top:1px solid #ffffff12}
+.osc:first-of-type{border-top:0;padding-top:0}
+.osc .tag{width:22px;font-size:10px;color:var(--dim);align-self:center}
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--dim);font-size:11px;font-weight:500;margin-top:6px}
+@media (max-width:700px){body{padding:12px}.big .k{width:62px}.sec{border-left:0;padding:8px 6px}.osc{flex-wrap:wrap}.btns{flex-direction:row;width:100%}.osc .tag{width:100%}.big .knobs{gap:4px}.big .k{width:30%}}
+</style></head><body><div class="wrap">
+<p class="note"><b>Drum View design mock.</b> Not wired to sound. The knobs turn when you drag them up or down. The colours, panel gradient, four-colour stripe and LED buttons all come from the Juno view.
+The example is <b>909 Snare (voice)</b>, so METAL, CLICK and SAMPLE are dimmed because this drum doesn't use them.</p>
+
+<div class="jstripe"></div>
+<div class="jpanel top">
+  <div class="title">DRUM VIEW<small>ROLAND-STYLE DRUM VOICE</small></div>
+  <select><option>909 Snare (voice)</option></select>
+  <button class="btn">◀</button><button class="btn">▶</button>
+  <div class="sp"></div>
+  <button class="btn">RESET TO PRESET</button>
+  <button class="btn on">DRUM VIEW</button>
+</div>
+
+<div class="jpanel big">
+  <div class="sec"><h2><i style="background:var(--or)"></i>MACROS · AUTOMATABLE IN THE DAW</h2>
+    <div class="knobs" id="macros"></div></div>
+</div>
+
+<div class="row2">
+  <div class="jpanel panel"><div class="sec" style="width:100%"><h2><i style="background:var(--or)"></i>TONE</h2>
+    <div id="tone"></div>
+    <div class="knobs" style="margin-top:8px" id="toneG"></div></div></div>
+
+  <div class="jpanel panel"><div class="sec" style="width:100%"><h2><i style="background:var(--ye)"></i>NOISE</h2>
+    <div id="noise"></div></div></div>
+</div>
+<div class="row2">
+  <div class="jpanel panel dimmed"><div class="sec" style="width:100%"><h2><i style="background:var(--re)"></i>METAL</h2>
+    <div class="osc"><div class="btns"><button class="btn on">808 × 6</button><button class="btn">COWBELL</button></div><div class="knobs" id="metal"></div></div></div></div>
+  <div class="jpanel panel dimmed"><div class="sec" style="width:100%"><h2><i style="background:var(--bl)"></i>CLICK</h2>
+    <div class="knobs" id="click"></div></div></div>
+  <div class="jpanel panel dimmed"><div class="sec" style="width:100%"><h2><i style="background:#9aa0a6"></i>SAMPLE</h2>
+    <div class="osc"><select style="min-width:140px;align-self:center"><option>—</option></select><div class="knobs" id="sample"></div></div></div></div>
+</div>
+<div class="legend"><span>● LED button = choice (like the Juno's wave / chorus buttons)</span><span>Dimmed panel = the drum doesn't use it; turning a knob there switches it on</span><span>Coloured bar = section colour from the Juno stripe</span></div>
+</div>
+<script>
+function knob(parent,label,val,fmt,col,size){
+  size=size||40; const d=document.createElement('div'); d.className='k';
+  const c=document.createElement('canvas'), dpr=devicePixelRatio||1; c.width=c.height=size*dpr; c.style.width=c.style.height=size+'px';
+  const v=document.createElement('div'); v.className='v'; const l=document.createElement('div'); l.className='l'; l.textContent=label;
+  d.append(c,v,l); parent.appendChild(d); let n=val;
+  const draw=()=>{ const g=c.getContext('2d'), r=size/2; g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,size,size);
+    const a0=Math.PI*.75, a=a0+n*Math.PI*1.5;
+    g.lineWidth=3; g.strokeStyle='#17181a'; g.beginPath(); g.arc(r,r,r-3,a0,a0+Math.PI*1.5); g.stroke();
+    g.strokeStyle=col; g.beginPath(); g.arc(r,r,r-3,a0,a); g.stroke();
+    const gr=g.createLinearGradient(0,0,0,size); gr.addColorStop(0,'#55585e'); gr.addColorStop(1,'#26282b');
+    g.fillStyle=gr; g.beginPath(); g.arc(r,r,r-7,0,7); g.fill(); g.lineWidth=1; g.strokeStyle='#000'; g.stroke();
+    g.strokeStyle='#ececE6'; g.lineWidth=2.5; g.lineCap='round'; g.beginPath(); g.moveTo(r+Math.cos(a)*(r*.25),r+Math.sin(a)*(r*.25)); g.lineTo(r+Math.cos(a)*(r-9),r+Math.sin(a)*(r-9)); g.stroke();
+    v.textContent=fmt(n); };
+  let y0,n0; c.onpointerdown=e=>{ y0=e.clientY; n0=n; c.setPointerCapture(e.pointerId); };
+  c.onpointermove=e=>{ if(y0==null)return; n=Math.max(0,Math.min(1,n0+(y0-e.clientY)/180)); draw(); };
+  c.onpointerup=()=>{ y0=null; }; draw(); }
+const hz=(a,b)=>n=>{ const f=a*Math.pow(b/a,n); return f>=1000?(f/1000).toFixed(1)+'k':Math.round(f)+''; };
+const ms=(a,b)=>n=>{ const t=a*Math.pow(b/a,n); return t>=1?t.toFixed(2)+'s':Math.round(t*1000)+'ms'; };
+const pct=n=>Math.round(n*100)+'';
+const M=document.getElementById('macros');
+[['TUNE',.5,n=>((n-.5)*48).toFixed(0)+' st'],['DECAY',.5,n=>'×'+Math.pow(4,(n-.5)*2).toFixed(2)],['TONE',.5,n=>((n-.5)*4).toFixed(1)+' oct'],
+ ['SNAP',.5,n=>'×'+Math.pow(4,(n-.5)*2).toFixed(2)],['DRIVE',0,n=>(n*4).toFixed(1)],['LEVEL',.75,n=>(20*Math.log10(n/.75+1e-6)).toFixed(1)+' dB']]
+ .forEach(([l,v,f])=>knob(M,l,v,f,'#e8672a',62));
+const T=document.getElementById('tone');
+[['1',['TRI','SINE','SQR'],0,[.45,.42,.2,.5,.6]],['2',['TRI','SINE','SQR'],0,[.6,.55,.2,.4,.35]],['3',['TRI','SINE','SQR'],-1,[.5,.5,0,.3,0]]].forEach(([nm,w,on,v])=>{
+  const r=document.createElement('div'); r.className='osc'; r.innerHTML='<div class="tag">OSC '+nm+'</div>'; const b=document.createElement('div'); b.className='btns';
+  w.forEach((x,i)=>{ const bt=document.createElement('button'); bt.className='btn'+(i===on?' on':''); bt.textContent=x; b.appendChild(bt); }); r.appendChild(b);
+  const k=document.createElement('div'); k.className='knobs'; r.appendChild(k); T.appendChild(r);
+  knob(k,'PITCH',v[0],hz(30,3000),'#e8672a'); knob(k,'START',v[1],hz(30,3000),'#e8672a'); knob(k,'SWEEP',v[2],ms(.001,.5),'#e8672a'); knob(k,'DECAY',v[3],ms(.005,3),'#e8672a'); knob(k,'LEVEL',v[4],pct,'#e8672a'); });
+const TG=document.getElementById('toneG'); knob(TG,'DRIVE',0,n=>(n*4).toFixed(1),'#e8672a'); knob(TG,'HPF',0,hz(20,2000),'#e8672a');
+const N=document.getElementById('noise');
+[['A',0,[.62,.5,.42,.45]],['B',2,[.8,.35,.38,.2]]].forEach(([nm,on,v])=>{
+  const r=document.createElement('div'); r.className='osc'; r.innerHTML='<div class="tag">'+nm+'</div>'; const b=document.createElement('div'); b.className='btns';
+  ['OFF','LP','BP'].forEach((x,i)=>{ const bt=document.createElement('button'); bt.className='btn'+(i===on?' on':''); bt.textContent=x; b.appendChild(bt); }); r.appendChild(b);
+  const k=document.createElement('div'); k.className='knobs'; r.appendChild(k); N.appendChild(r);
+  knob(k,'HPF',v[0],hz(20,12000),'#f2b632'); knob(k,'FILTER',v[1],hz(200,16000),'#f2b632'); knob(k,'Q',.2,n=>(.5+n*10).toFixed(1),'#f2b632'); knob(k,'DECAY',v[2],ms(.005,3),'#f2b632'); knob(k,'LEVEL',v[3],pct,'#f2b632'); });
+{ const r=document.createElement('div'); r.className='osc'; r.innerHTML='<div class="tag">CLAP</div>'; const k=document.createElement('div'); k.className='knobs'; r.appendChild(k); N.appendChild(r);
+  knob(k,'BURSTS',0,n=>1+Math.round(n*5)+'','#f2b632'); knob(k,'SPACING',.3,ms(.003,.04),'#f2b632'); }
+const ME=document.getElementById('metal'); knob(ME,'PITCH',.5,n=>'×'+Math.pow(2,(n-.5)*2).toFixed(2),'#d6372f'); knob(ME,'BPF',.6,hz(1000,16000),'#d6372f'); knob(ME,'Q',.2,n=>(.5+n*10).toFixed(1),'#d6372f'); knob(ME,'HPF',.6,hz(1000,16000),'#d6372f'); knob(ME,'DECAY',.3,ms(.01,4),'#d6372f'); knob(ME,'LEVEL',.5,pct,'#d6372f');
+const CL=document.getElementById('click'); knob(CL,'PULSE',.4,pct,'#2f7fc1'); knob(CL,'PITCH',.5,hz(100,4000),'#2f7fc1'); knob(CL,'TICK',.3,pct,'#2f7fc1');
+const SA=document.getElementById('sample'); knob(SA,'TUNE',.5,n=>((n-.5)*48).toFixed(0)+' st','#9aa0a6'); knob(SA,'DECAY',.7,ms(.05,6),'#9aa0a6'); knob(SA,'HPF',0,hz(20,12000),'#9aa0a6'); knob(SA,'LPF',1,hz(200,20000),'#9aa0a6'); knob(SA,'LEVEL',.6,pct,'#9aa0a6');
+</script></body></html>

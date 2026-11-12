@@ -39,6 +39,8 @@ public:
     juce::String exportPatchJson (const juce::String& name) const;
     juce::String importPatchJson (const juce::String& text);     // returns the loaded patch's name, or empty on failure
     juce::String patchGroove, patchSeq, patchView;
+    juce::String drumProgJson;      // the Voice drum / kit the page sent (DrumVoice.h); saved with the song
+    void setDrumProgJson (const juce::String& j) { drumProgJson = j; synth.setDrumProgram (dvoice::parseProgram (j)); }
     void rebuildPatterns();
     void setPatternsFromUi (const juce::String& groove, const juce::String& seq) { patchGroove = groove; patchSeq = seq; rebuildPatterns(); }
     int patternVersion() const { return patVersion.load(); }
@@ -81,5 +83,5 @@ private:
     std::vector<float> preBuf[2];                 // pre-delay lines, 0.5 s like the app's createDelay(.5)
     int preW = 0, preMask = 0;                          // reverb send (rMix)
     double freeTime = 0;                          // seconds since prepare: flanger free-run clock
-    std::vector<float> mono, dl, dr, rl, rr;
+    std::vector<float> mono, side, dl, dr, rl, rr;      // side: (L - R) / 2 of panned drum pads, added after the chorus
 };

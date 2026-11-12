@@ -84,7 +84,7 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     sr = sampleRate;
     chunk = juce::jmax (64, samplesPerBlock);
-    for (auto* v : { &mono, &dl, &dr, &rl, &rr }) v->assign ((size_t) chunk, 0.0f);
+    for (auto* v : { &mono, &side, &dl, &dr, &rl, &rr }) v->assign ((size_t) chunk, 0.0f);
     refs.read (settings);
     uiQ.reserve (256); uiEcho.reserve (256);
     synth.prepare (sampleRate, settings);
@@ -122,6 +122,7 @@ void DubChordsProcessor::updateFx (double tempo)
 void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool synced)
 {
     chorus.process (mono.data(), L, R, n);
+    for (int i = 0; i < n; ++i) { L[i] += side[(size_t) i]; R[i] -= side[(size_t) i]; }     // panned drum pads
 
     static constexpr double kBeats[7] = { 0, 1, 2, 4, 8, 16, 32 };   // Free, 1/4 ... 8 bars
     const int sync = settings.i (flSync);
@@ -200,10 +201,10 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         {
             const auto m = *it;
             const int at = juce::jlimit (pos, end, m.samplePosition);
-            if (at > pos) { synth.render (mono.data() + (pos - start), at - pos); pos = at; }
+            if (at > pos) { synth.render (mono.data() + (pos - start), side.data() + (pos - start), at - pos); pos = at; }
             synth.handleMidi (m.getMessage());
         }
-        if (end > pos) synth.render (mono.data() + (pos - start), end - pos);
+        if (end > pos) synth.render (mono.data() + (pos - start), side.data() + (pos - start), end - pos);
         const double ppqHere = ppq + start / sr * bpm / 60.0;
         renderFx (l + start, r + start, len, ppqHere, synced);
         looper.process (l + start, r + start, len, ppqHere, bpm, barBeats, synced);
@@ -310,6 +311,7 @@ void DubChordsProcessor::getStateInformation (juce::MemoryBlock& dest)
     state.setProperty ("patchGroove", patchGroove, nullptr);
     state.setProperty ("patchSeq", patchSeq, nullptr);
     state.setProperty ("patchView", patchView, nullptr);
+    state.setProperty ("drumProg", drumProgJson, nullptr);
     state.setProperty ("stateVersion", 1, nullptr);   // bump when the saved layout changes; older versions load by param ID
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
 }
@@ -326,6 +328,7 @@ void DubChordsProcessor::setStateInformation (const void* data, int size)
             patchGroove = state.getProperty ("patchGroove").toString();
             patchSeq = state.getProperty ("patchSeq").toString();
             patchView = state.getProperty ("patchView").toString();
+            setDrumProgJson (state.getProperty ("drumProg").toString());
             rebuildPatterns();
             apvts.replaceState (state);
             justRestored = true;

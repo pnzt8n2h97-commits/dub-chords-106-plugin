@@ -4,6 +4,7 @@
 // (index.html L2128, L2262-2263, press/release L2279-2309).
 #include "DubVoice.h"
 #include "DubDrums.h"
+#include "DrumVoice.h"
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <array>
 
@@ -35,7 +36,9 @@ public:
     void prepare (double sampleRate, const DubParams::Settings& s);
     void setSettings (const DubParams::Settings& s);
     void handleMidi (const juce::MidiMessage& m);
-    void render (float* out, int numSamples);
+    void render (float* out, float* side, int numSamples);     // out = mono (written), side = (L - R) / 2 of panned drum pads (written)
+    // the Voice drum / kit the page sent (message thread); picked up by the audio thread at the next render
+    void setDrumProgram (std::unique_ptr<dvoice::Program> p) { const juce::SpinLock::ScopedLockType l (progLock); progPending = std::move (p); progNew = true; }
     // host transport at the start of the next render() span; the step clock advances sample by sample from there
     void setTransport (double ppq, double bpm, bool playing, double barBeats);
     // where the sequencer is in its pattern (steps, fractional; -1 when it is not running) and the absolute step count: read by the UI to light the playhead and to step-record
@@ -57,6 +60,10 @@ private:
     std::array<DubVoice, kPool> voices;
     GlobalMod mod;
     drums::Engine drumEng;                  // DRUMS tab: one-shots instead of synth voices while the "drum" param is set
+    dvoice::Engine voiceEng;                // ... and the Voice drums / kits ("Voice / Kit")
+    std::unique_ptr<dvoice::Program> prog, progPending; bool progNew = false; juce::SpinLock progLock;
+    bool drumKitAll() const { return set.i (DubParams::drum) == drums::kVoiceKit && prog && prog->kit; }   // a kit plays every note of a chord (web: isRoot || DRUM_KITS)
+    float* sideOut = nullptr;
     bool drumHit (int midi, double accOct, double amp);  // true when a drum was played (the caller then starts no voices)
     ModFrame frame;
     DubParams::Settings set;
@@ -109,7 +116,7 @@ private:
     bool nextStep (Clock& c, double stepLen, double swing, bool straight, long& n, double& t) const;
     void startNotes (const int* notes, int n, double amp, double accOct, bool rootAll, bool strumOn, double gateSamples, const int* from, int fromN);
     void resync (Clock& c, double stepLen);
-    void renderSpan (float* out, int n);
+    void renderSpan (float* out, float* side, int n);
     void arpSustainOff();
     int scaleNoteAt (int idx) const;
     int degreeFor (int midi) const;

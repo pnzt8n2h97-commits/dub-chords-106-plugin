@@ -63,3 +63,29 @@ The plugin gets a C++ port of the same voice; the web app is built first and is 
   Tone / Noise / Metal / Click panels below, unused panels dimmed); toggles back to the normal view. Copy the Juno view pattern when building step 3.
   Picking a Voice drum may open Drum view automatically; picking an old drum leaves the view alone.
 - The "(synth)" drums made today (kicks/toms/congas/bongos/clave, maracas/hats/tambourine, snares, claps) are kept; the user likes them.
+
+## Step 2 DONE (2026-11-12, web index.html, uncommitted)
+voiceHit() + DRUM_VOICE table (33 presets, plain data) + drumMacro {tune,decay,tone,snap,drive,level} (neutral defaults; no UI yet) right after drumHit().
+Voice drums = "<old name> (voice)" in an optgroup "Voice" at the end of the drum list. Small deviation from the spec: up to 2+ NOISE slots per drum
+(909 Snare, Crash, Tambourine, hats need them) and each TONE osc has its own HPF (rimshots); otherwise as specified.
+Verified: tools/drum_voice_compare.mjs (node, headless Chrome, dry render in a fresh OfflineAudioContext per hit, seeded Math.random reset before each hit)
+-> all 33 identical to the old drums (max diff 0.00 dB per 10 ms window, same zero-crossings), also toms at other keys. Each macro changes the sound.
+Next: step 3 (Drum view: macro row + Tone/Noise/Metal/Click panels, copy the Juno view toggle). Plugin port = step 4.
+
+## Added 2026-11-12 (user asked): cymbal SAMPLES + KITS (web only, uncommitted; plugin does not have them yet)
+- SAMPLE path in voiceHit (buffer -> HPF -> LPF -> amp env; Tune = playback rate). DRUM_SAMPLES = 10 CC0 freesound cymbals (HQ previews, 6 s mono mp3, base64 in index.html,
+  credits in the comment above it; ids 761434 696239 93907 171489 117003 844857 493688 696210 696226 315630; licence "Creative Commons 0" checked on each page).
+  Presets "Ride ... (sample)" / "Crash ... (sample)" in an optgroup "Cymbal samples", levels set to ~-15 dB peak (old 909 Ride -16).
+- KITS (reverses the earlier "kit mode later"): DRUM_KITS, 12 slots repeating every octave: C Kick, C# Rim, D Snare, D# Clap, E LoTom, F MidTom, F# CH, G HiTom,
+  G# Perc, A Crash, A# OH, B Ride. 7 kits (808, 808 Long, 909, 909 Hard, 909 + Real Cymbals, Dub, Percussion). Optgroup "Kits (each key a drum)". With Chords on only the root plays.
+- index.html now ~1.2 MB (samples). For the plugin port (step 4): samples need to be in the C++ side too (embed as binary data).
+- Real HI-HATS (CC0 freesound, 10: open 93912 93913 696258, closed 93909 93908 317093 112491, pedal 93910 93911 614391), in "Cymbal & hat samples", levels ~-17 dB peak.
+  Choke group 'hat' (v.choke): a new hat hit fades the ringing one in ~6 ms. Kits "909 + Real Cymbals" and "Dub" now use real closed/pedal(G#)/open hats. index.html ~1.55 MB.
+- DEMO 'Full drums · house 4/4' (in DEMOS before the drum demos): 909 + Real Cymbals Kit, 4 bars 1/16 124 BPM swing 54, vol .45 (stacked hits peaked +5.7 dB dry at vol 1).
+  Kits now play every note of a step (makeVoice: isRoot||DRUM_KITS[drumVoice]); samples decode right after the AudioContext is created (ensureAudio).
+- Ride removed from the house demo (user: sounds awful). TODO when the user checks sounds: tame 'Ride Zildjian 20 (sample)' (kit slot B in 909 + Real Cymbals Kit).
+- 8 more kits (15 total): Electro, Minimal Techno, Garage, Trap, Lo-fi, Real Hats 808, Latin, Steppers Dub. All slots validated.
+- OPEN (user asked how to adjust single sounds in a kit): proposed for Drum view step 3: tap a key -> edit that slot (level/tune/decay/tone + swap drum), saved as per-kit slot overrides; global macros still on top.
+- DESIGN (2026-11-12): mocks UI/drum-view-mock.html (approved 'not bad') and UI/kit-view-mock.html (Juno look, pads = one octave, selected-pad editor: swap drum, Level/Tune/Decay/Tone/Pan/Vel sens, mute/solo, choke, EDIT SOUND -> Drum view; edits = kit copy, SAVE AS NEW KIT).
+  User decision: Drum view and Kit view are TWO SEPARATE BUTTONS. Open: keep Pan + Vel sens on pads? (unanswered).
+- 2026-11-12: user: pads keep PAN and VEL SENS. Next session builds Drum view + Kit view.

@@ -32,17 +32,26 @@ juce_add_plugin(DubChords
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
 juce_add_binary_data(DubUIData HEADER_NAME DubUIData.h NAMESPACE DubUIData SOURCES UI/index.html)
+file(GLOB DUB_SAMPLE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/Resources/drum-samples/*.mp3)
+juce_add_binary_data(DubSamples HEADER_NAME DubSamples.h NAMESPACE DubSamples SOURCES ${DUB_SAMPLE_FILES})   # CC0 cymbals + hats (DrumVoice.h)
 
 target_sources(DubChords PRIVATE
     Source/PluginProcessor.cpp Source/PluginProcessor.h
     Source/Params.cpp Source/Params.h
     Source/DubVoice.cpp Source/DubVoice.h
     Source/DubSynth.cpp Source/DubSynth.h Source/DubSeq.cpp
-    Source/HostLooper.h Source/DubDrums.h Source/WebAudioDsp.h Source/DubOsc.h Source/JunoLadder.h Source/DubEnvelopes.h Source/GlobalMod.h
+    Source/HostLooper.h Source/DubDrums.h Source/DrumVoice.h Source/WebAudioDsp.h Source/DubOsc.h Source/JunoLadder.h Source/DubEnvelopes.h Source/GlobalMod.h
     Source/JunoChorus.h Source/DubFlanger.h Source/DubDelay.h Source/IrReverb.h Source/MasterBus.h)
 target_compile_definitions(DubChords PUBLIC
-    JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_VST3_CAN_REPLACE_VST2=0
     $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1>)
 target_link_libraries(DubChords PRIVATE
     DubUIData
+    DubSamples
     juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+# offline check of the drum voice against the web app (test/dvtest; not part of the plugin)
+juce_add_console_app(DrumVoiceTest PRODUCT_NAME "DrumVoiceTest")
+target_sources(DrumVoiceTest PRIVATE test/dvtest/main.cpp)
+target_compile_definitions(DrumVoiceTest PRIVATE JUCE_USE_MP3AUDIOFORMAT=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(DrumVoiceTest PRIVATE DubSamples juce::juce_audio_formats juce::juce_gui_basics juce::juce_recommended_config_flags)

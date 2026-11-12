@@ -7,7 +7,7 @@ void DubSynth::prepare (double sampleRate, const Settings& s)
     sr = sampleRate;
     set = s;
     mod.prepare (sr, s);
-    drumEng.prepare (sr);
+    drumEng.prepare (sr); voiceEng.prepare (sr);
     for (auto& v : voices) { v.playing = v.counted = false; v.note = -1; }
     for (int n = 0; n < 128; ++n) { active[n] = pending[n] = false; activeCount[n] = 0; }
     heldCount = 0; sustainOn = false; lastChordN = 0;
@@ -129,8 +129,22 @@ bool DubSynth::drumHit (int midi, double accOct, double amp)
         notesStarted.fetch_add (1);
         return true;
     }
-    const double nv = accOct > .3 ? 118 : accOct < -.01 ? 56 : 100;
-    drumEng.trigger (d, midi, .9 * nv / 110.0);
+    const double nv = accOct > .3 ? 118 : accOct < -.01 ? 56 : 100, vel = .9 * nv / 110.0;
+    if (d == drums::kVoiceKit)          // web drumHit -> voiceHit / kitHit
+    {
+        if (! prog) return true;
+        const dvoice::Macro m { set[dmTune], set[dmDecay], set[dmTone], set[dmSnap], set[dmDrive], set[dmLevel] };
+        if (prog->kit)
+        {
+            const auto& p = prog->pads[((midi % 12) + 12) % 12];
+            if (! p.has || ! p.on) return true;
+            voiceEng.trigger (p.v, 60, std::max (0.0, .9 + (vel - .9) * p.vs), m, &p);     // a pad plays at its stock tuning; vel sens 1 = as played
+        }
+        else voiceEng.trigger (prog->one, midi, vel, m, nullptr);
+        notesStarted.fetch_add (1);
+        return true;
+    }
+    drumEng.trigger (d, midi, vel);
     notesStarted.fetch_add (1);
     return true;
 }
@@ -141,6 +155,7 @@ void DubSynth::trigger (int note)
     const int n = chordNotes (note, notes);
     notesStarted.fetch_add (1);
     const double level = DubVoice::kPeak / std::sqrt ((double) n);       // .55 / sqrt(n) per voice (trigger L2273)
+    if (drumKitAll()) { for (int k = 0; k < n; ++k) drumHit (notes[k], 0, level); return; }
     if (drumHit (notes[0], 0, level)) return;     // no voices, so the key is not 'active' (a release does nothing)
     const double strumSamples = set[strum] * .001 * sr;
     activeCount[note] = n;
@@ -234,8 +249,9 @@ void DubSynth::enforceCap()
     }
 }
 
-void DubSynth::renderSpan (float* out, int numSamples)
+void DubSynth::renderSpan (float* out, float* side, int numSamples)
 {
+    std::fill (side, side + numSamples, 0.0f);
     const int hpfMode = set.i (hpfM);
     for (int i = 0; i < numSamples; ++i)
     {
@@ -254,4 +270,5 @@ void DubSynth::renderSpan (float* out, int numSamples)
         out[i] = (float) s;
     }
     drumEng.render (out, numSamples);
+    voiceEng.render (out, side, numSamples);
 }

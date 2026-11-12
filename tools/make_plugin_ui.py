@@ -46,7 +46,7 @@ HOOKS = r'''
     if(id==='scale'||id==='rootKey'){ try{ refreshKeys(); seqDraw(); }catch(e){} }
   }); }
   J.addEventListener('param',e=>{ known[e.id]=true; applyIn(e.id,e.value); });
-  J.addEventListener('initDone',()=>{ window.__LIVE=true; lastG=JSON.stringify(arp.pat); lastS=JSON.stringify(seqState()); try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
+  J.addEventListener('initDone',()=>{ window.__LIVE=true; lastDM=JSON.stringify(drumMacro); lastG=JSON.stringify(arp.pat); lastS=JSON.stringify(seqState()); try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
   J.addEventListener('pattern',e=>{ inbound(()=>{
     try{ if(e.groove){ const g=cleanGroove(JSON.parse(e.groove)); if(g){ arp.pat=g; arp.hit=0; drawSteps(); lastG=JSON.stringify(arp.pat); } } }catch(x){}
     try{ if(e.seq){ seqApply(JSON.parse(e.seq)); lastS=JSON.stringify(seqState()); } }catch(x){}
@@ -105,9 +105,18 @@ HOOKS = r'''
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l)}); };
   lpSay('Press play in GarageBand, then LOOP: it records from the next bar line and repeats; + LAYER adds more.');
+  // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
+  const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
+  let lastDP=null, lastDM='';
+  Object.keys(DMK).forEach(id=>{ setters[id]=v=>{ const k=DMK[id]; v=+v; if(Math.abs(drumMacro[k]-v)<1e-4)return;     // the echo of our own change: leave the knob alone
+    drumMacro[k]=v; lastDM=JSON.stringify(drumMacro); try{ if(dvw.mode)dvRender(); }catch(x){} }; });
   // patterns edited on the page go to the plugin
   setInterval(()=>{ if(!window.__LIVE)return; const g=JSON.stringify(arp.pat), s=JSON.stringify(seqState());
-    if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); } },250);
+    if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); }
+    const dm=JSON.stringify(drumMacro); if(dm!==lastDM){ lastDM=dm; Object.keys(DMK).forEach(id=>J.emitEvent('setParam',{id,value:drumMacro[DMK[id]]})); }
+    let dp=''; try{ dp=JSON.stringify(drumProg()); }catch(x){}
+    if(lastDP===null)lastDP=dp;       // the first look: what the song already has stays (the page does not restore its Drums tab yet)
+    else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp}); } },250);
   J.emitEvent('ready',{});
 })();
 '''

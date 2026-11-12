@@ -99,8 +99,9 @@ bool DubSynth::nextStep (Clock& c, double stepLen, double swing, bool straight, 
     }
 }
 
-void DubSynth::render (float* out, int num)
+void DubSynth::render (float* out, float* side, int num)
 {
+    { const juce::SpinLock::ScopedTryLockType l (progLock); if (l.isLocked() && progNew) { std::swap (prog, progPending); progNew = false; } }   // the old one is freed by the next setDrumProgram (message thread)
     const double inc = bpmNow / 60.0 / sr;
     int done = 0;
     while (done < num)
@@ -126,7 +127,7 @@ void DubSynth::render (float* out, int num)
         const long seg = o < 0 ? num - done : std::min ((long) (num - done), o);
         if (seg > 0)
         {
-            renderSpan (out + done, (int) seg);
+            renderSpan (out + done, side + done, (int) seg);
             ppqNow += seg * inc; done += (int) seg;
             continue;
         }
@@ -160,7 +161,7 @@ void DubSynth::render (float* out, int num)
 void DubSynth::startNotes (const int* notes, int n, double amp, double accOct, bool rootAll, bool strumOn, double gateSamples, const int* from, int fromN)
 {
     if (n > 0) notesStarted.fetch_add (1);
-    if (n > 0 && set.i (drum) > 0) { for (int idx = 0; idx < n; ++idx) if (rootAll || idx == 0) drumHit (notes[idx], accOct, amp); return; }   // web: isRoot = chordMode ? idx === 0 : true
+    if (n > 0 && set.i (drum) > 0) { for (int idx = 0; idx < n; ++idx) if (rootAll || idx == 0 || drumKitAll()) drumHit (notes[idx], accOct, amp); return; }   // web: isRoot = chordMode ? idx === 0 : true
     const double strumSamples = strumOn ? set[strum] * .001 * sr : 0.0;
     for (int idx = 0; idx < n; ++idx)
     {

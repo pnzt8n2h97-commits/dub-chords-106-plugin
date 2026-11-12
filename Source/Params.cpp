@@ -104,6 +104,12 @@ const Def defs[] = {
     { arpGate,  "arpGate",  "Arp Gate",    F, .05f, 1, .5f, nullptr },
     { arpSwing, "arpSwing", "Arp Swing",   F, 50, 75, 50, nullptr },
     { drum,     "drum",     "Drum",        CHOICE, 0, 0, 0, kDrumChoices.toRawUTF8() },
+    { dmTune,  "dmTune",  "Drum Tune",  F, -24, 24, 0, nullptr },
+    { dmDecay, "dmDecay", "Drum Decay", LOG, .25f, 4, 1, nullptr },
+    { dmTone,  "dmTone",  "Drum Tone",  F, -2, 2, 0, nullptr },
+    { dmSnap,  "dmSnap",  "Drum Snap",  LOG, .25f, 4, 1, nullptr },
+    { dmDrive, "dmDrive", "Drum Drive", F, 0, 4, 0, nullptr },
+    { dmLevel, "dmLevel", "Drum Level", F, 0, 2, 1, nullptr },
 };
 static_assert (sizeof (defs) / sizeof (defs[0]) == Count, "one Def per Id");
 
@@ -124,7 +130,7 @@ Unit unitOf (const juce::String& k)
         { "hpf", U_HZ }, { "fc", U_HZ }, { "fkey", U_PCT }, { "fA", U_SEC }, { "fD", U_SEC }, { "fS", U_PCT }, { "fR", U_SEC },
         { "aA", U_SEC }, { "aD", U_SEC }, { "aS", U_PCT }, { "aR", U_SEC },
         { "lfoR", U_HZ }, { "lfoDel", U_SEC }, { "vib", U_CENT }, { "lfoD", U_CENT },
-        { "tune", U_CENT }, { "bendDco", U_SEMI }, { "bendVcf", U_PCT }, { "modVib", U_PCT }, { "modVcf", U_PCT },
+        { "tune", U_CENT }, { "bendDco", U_SEMI }, { "dmTune", U_SEMI }, { "bendVcf", U_PCT }, { "modVib", U_PCT }, { "modVcf", U_PCT },
         { "porta", U_SEC }, { "vol", U_PCT },
         { "chMix", U_PCT }, { "flRate", U_HZ }, { "flDepth", U_PCT }, { "flFb", U_PCT }, { "flMix", U_PCT },
         { "dFb", U_PCT }, { "dTone", U_HZ }, { "dMix", U_PCT }, { "dWidth", U_PCT },
@@ -174,7 +180,8 @@ const char* groupOf (const juce::String& k)
         { "vol", "Master" }, { "boost", "Master" },
         { "chordOn", "Chords" }, { "scale", "Chords" }, { "rootKey", "Chords" }, { "cSize", "Chords" }, { "chType", "Chords" }, { "strum", "Chords" },
         { "seqOn", "Arp / Seq" }, { "arpOn", "Arp / Seq" }, { "arpPlay", "Arp / Seq" }, { "arpStyle", "Arp / Seq" }, { "arpDir", "Arp / Seq" },
-        { "arpRate", "Arp / Seq" }, { "arpRange", "Arp / Seq" }, { "arpHold", "Arp / Seq" }, { "arpGate", "Arp / Seq" }, { "arpSwing", "Arp / Seq" }, { "drum", "Drums" } };
+        { "arpRate", "Arp / Seq" }, { "arpRange", "Arp / Seq" }, { "arpHold", "Arp / Seq" }, { "arpGate", "Arp / Seq" }, { "arpSwing", "Arp / Seq" }, { "drum", "Drums" },
+        { "dmTune", "Drums" }, { "dmDecay", "Drums" }, { "dmTone", "Drums" }, { "dmSnap", "Drums" }, { "dmDrive", "Drums" }, { "dmLevel", "Drums" } };
     auto it = m.find (k);
     if (it != m.end()) return it->second;
     if (k.startsWith ("o")) return "Voice";

@@ -297,6 +297,69 @@
   html.big #bigBtn{background:#4a4f58;box-shadow:0 -2px 0 var(--orange) inset}
   /* JUNO VIEW: the panel laid out like a Juno-106 (left to right: controller, LFO, DCO, HPF, VCF, VCA, envelope, chorus), charcoal with white print */
   #junoRow{display:none}
+
+  /* DRUM VIEW / KIT VIEW (Drums tab): the Juno view's look (UI/drum-view-mock.html, UI/kit-view-mock.html in the plugin repo) */
+  #drumViewBtn,#kitViewBtn{display:none}
+  body.drumtab #drumViewBtn,body.drumtab #kitViewBtn{display:inline-block}
+  #drumRow{display:none}
+  body.drumtab.dv #drumRow,body.drumtab.kv #drumRow{display:block}
+  body.drumtab.dv #rowA,body.drumtab.dv #rowB,body.drumtab.kv #rowA,body.drumtab.kv #rowB,body.drumtab.dv #junoRow,body.drumtab.kv #junoRow{display:none!important}
+  #drumRow{--fg:#f4f4ef;--dim:#b8bbbf;--line:#7a7d82;--or:#e8672a;--ye:#f2b632;--re:#d6372f;--bl:#2f7fc1;color:var(--fg);font:600 12px/1.2 -apple-system,"Helvetica Neue",Arial,sans-serif;width:100%;padding-bottom:6px}
+  #drumRow *{box-sizing:border-box}
+  #drumRow .dstripe{height:5px;border-radius:2px;background:linear-gradient(90deg,var(--or) 0 25%,var(--ye) 25% 50%,var(--re) 50% 75%,var(--bl) 75%);margin-bottom:-2px}
+  #drumRow .dp{display:flex;flex-wrap:wrap;align-items:flex-start;background:linear-gradient(#3c3e42,#303236);border:1px solid #000;border-radius:5px;padding:16px 8px 14px;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 8px #0008;margin-bottom:14px}
+  #drumRow .dtop{align-items:center;gap:10px 14px;padding:12px 14px}
+  #drumRow .dtitle{font:italic 900 22px/1 -apple-system,"Helvetica Neue",Arial;letter-spacing:.12em}
+  #drumRow .dtitle small{display:block;font:700 9px/1.6 -apple-system,"Helvetica Neue",Arial;font-style:normal;letter-spacing:.3em;color:var(--dim)}
+  #drumRow select{background:#1b1c1f;color:var(--fg);border:1px solid #000;border-radius:4px;padding:7px 8px;font:700 13px -apple-system,"Helvetica Neue",Arial;min-width:230px;max-width:100%}
+  #drumRow .db{background:linear-gradient(#4a4c51,#393b3f);color:var(--fg);border:1px solid #000;border-radius:4px;padding:8px 12px;font:800 11px -apple-system,"Helvetica Neue",Arial;letter-spacing:.08em;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff22;white-space:nowrap}
+  #drumRow .db::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#3a1512;margin-right:7px;box-shadow:0 0 0 1px #000;vertical-align:-1px}
+  #drumRow .db.on::before{background:#ff4a3c;box-shadow:0 0 0 1px #000,0 0 8px #ff4a3c}
+  #drumRow .db.nl::before{display:none}
+  #drumRow .db:disabled{opacity:.4;cursor:default}
+  #drumRow .dsp{flex:1}
+  #drumRow .dsec{padding:0 12px;width:100%}
+  #drumRow .dsec h2{margin:0 0 12px;font-size:10.5px;letter-spacing:.24em;color:var(--fg);white-space:nowrap;text-transform:none}
+  #drumRow .dsec h2 i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:8px;vertical-align:2px}
+  #drumRow .dks{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+  #drumRow .dk{display:flex;flex-direction:column;align-items:center;width:52px;user-select:none;-webkit-user-select:none}
+  #drumRow .dk canvas{cursor:ns-resize;touch-action:none;background:transparent;border:0;border-radius:0}
+  #drumRow .dk .v{font-size:10px;color:var(--dim);margin-top:2px;font-variant-numeric:tabular-nums;height:12px;white-space:nowrap}
+  #drumRow .dk .l{font-size:9.5px;letter-spacing:.06em;margin-top:3px;text-align:center;white-space:nowrap}
+  #drumRow .dbig .dk{width:78px}
+  #drumRow .dbtns{display:flex;flex-direction:column;gap:5px;margin-right:6px}
+  #drumRow .dbtns .db{padding:6px 8px;font-size:10.5px}
+  #drumRow .drow2{display:flex;gap:14px;flex-wrap:wrap}
+  #drumRow .dpanel{flex:1 1 380px;min-width:0}
+  #drumRow .dpanel.dim{opacity:.38;filter:saturate(.3)}
+  #drumRow .dpanel.dim h2::after{content:"  not used by this drum · turn a knob to switch it on";letter-spacing:.06em;color:var(--dim);font-weight:600}
+  #drumRow .dosc{display:flex;gap:6px;align-items:flex-end;padding:8px 0;border-top:1px solid #ffffff12}
+  #drumRow .dosc:first-child{border-top:0;padding-top:0}
+  #drumRow .dosc.off .dks{opacity:.4}
+  #drumRow .dosc .tag{width:40px;font-size:10px;color:var(--dim);align-self:center}
+  #drumRow .dnote{color:var(--dim);font-weight:500;font-size:12px;line-height:1.5;width:100%;padding:0 4px}
+  #drumRow .pads{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;width:100%}
+  #drumRow .pad{position:relative;background:linear-gradient(#ececE6,#cfd0ca);color:#1b1c1f;border:1px solid #000;border-radius:4px;padding:8px 6px 9px;min-height:96px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 -3px 0 #0003;user-select:none;-webkit-user-select:none}
+  #drumRow .pad.blk{background:linear-gradient(#2a2b2e,#18191b);color:var(--fg)}
+  #drumRow .pad .pky{font:900 11px -apple-system,"Helvetica Neue",Arial;letter-spacing:.08em;opacity:.65}
+  #drumRow .pad .psl{font:800 10px -apple-system,"Helvetica Neue",Arial;letter-spacing:.06em;text-transform:uppercase}
+  #drumRow .pad .pdr{font:600 10px/1.25 -apple-system,"Helvetica Neue",Arial;opacity:.75;word-break:break-word}
+  #drumRow .pad .pbar{position:absolute;left:0;right:0;top:0;height:4px;border-radius:4px 4px 0 0}
+  #drumRow .pad .pled{position:absolute;right:6px;top:9px;width:8px;height:8px;border-radius:50%;background:#3a1512;box-shadow:0 0 0 1px #000}
+  #drumRow .pad.sel{outline:3px solid var(--or);outline-offset:1px}
+  #drumRow .pad.sel .pled,#drumRow .pad.hit .pled{background:#ff4a3c;box-shadow:0 0 0 1px #000,0 0 8px #ff4a3c}
+  #drumRow .pad.mute{opacity:.4}
+  #drumRow .pad .ped{position:absolute;right:18px;top:6px;font-size:10px;opacity:.7}
+  #drumRow .slotEd{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;width:100%}
+  #drumRow .who{min-width:220px}
+  #drumRow .who .big{font:italic 900 18px -apple-system,"Helvetica Neue",Arial;letter-spacing:.06em;margin-bottom:8px}
+  #drumRow .who select{width:100%}
+  #drumRow .who .src{font-size:10px;color:var(--dim);margin-top:6px;font-weight:500}
+  #drumRow .vb{display:flex;flex-direction:column;gap:6px}
+  #drumRow .chips{display:flex;gap:6px;flex-wrap:wrap}
+  @media (max-width:700px){#drumRow .dbig .dk{width:62px}#drumRow .dsec{padding:8px 6px}#drumRow .dosc{flex-wrap:wrap}#drumRow .dbtns{flex-direction:row;width:100%}#drumRow .dosc .tag{width:100%}#drumRow .dbig .dks{gap:4px}#drumRow .dbig .dk{width:30%}
+    #drumRow .pads{grid-template-columns:repeat(4,1fr)}#drumRow .pad{min-height:84px}#drumRow .dsec h2{white-space:normal;line-height:1.6}#drumRow select{min-width:0;width:100%}}
+  .phone #drumRow .pads{grid-template-columns:repeat(4,1fr)}
   body.juno #rowA,body.juno #rowB{display:none}
   body.juno #rowC .sec[data-t="Voice"],body.juno #rowC .sec[data-t="Tune"],body.juno #rowC .sec[data-t="Bender"],body.juno #rowC .sec[data-t="Mod wheel"],body.juno #rowC .sec[data-t="Out"]{display:none}
   body.juno #junoRow{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:14px;padding:0 0 18px;--fg:#f4f4ef;--dim:#b8bbbf;--line:#7a7d82;--cap:#ececE6;border-bottom:0}
@@ -517,6 +580,8 @@
       <button id="rndScaleBtn">RANDOM SCALE</button>
       <button id="junoView" class="led" title="Hear this patch the way a Juno-106 could play it: one oscillator (saw + pulse), one envelope; delay and reverb stay as they are">JUNO VIEW</button>
       <button id="dmView" class="led" title="Hear this patch the way a Behringer DeepMind 6 / 12 could play it: two oscillators (saw + pulse), separate filter and amp envelopes, no sub oscillator">DEEPMIND VIEW</button>
+      <button id="drumViewBtn" class="led" title="Shape the Voice drum: macros on top, then its Tone / Noise / Metal / Click / Sample paths">DRUM VIEW</button>
+      <button id="kitViewBtn" class="led" title="A kit pad by pad: each key a drum; level, tune, decay, tone, pan and velocity per pad">KIT VIEW</button>
     </div>
     <div class="tg">
       <div><div class="tabs"><button id="tabPre" class="tab on">Presets</button><button id="tabJuno" class="tab">Juno 106</button><button id="tabDub" class="tab">Dub Stabs</button><button id="tabPad" class="tab">Dub Pads</button><button id="tabBass" class="tab">Bass</button><button id="tabKeys" class="tab">Keys</button><button id="tabMotion" class="tab">Motion</button><button id="tabDrums" class="tab">Drums</button><button id="tabUser" class="tab">User</button></div>
@@ -537,7 +602,7 @@
   </div>
 
   <div id="junoNote" style="display:none"></div>
-  <div id="grid" class="sections"><div class="srow" id="junoRow"></div><div class="srow" id="rowA"></div><div class="srow" id="rowB"></div><div class="srow" id="rowC"></div></div>
+  <div id="grid" class="sections"><div class="srow" id="junoRow"></div><div id="drumRow"></div><div class="srow" id="rowA"></div><div class="srow" id="rowB"></div><div class="srow" id="rowC"></div></div>
   <div class="recbar" id="recBarBox">
     <button id="recBtn" class="recb" title="Record from the next bar line: a WAV that loops cleanly and a MIDI file of the notes">&#9679; REC 16 BARS</button>
     <select id="recLen" class="recsel" title="How many bars to record"><option value="4">4 bars</option><option value="8">8 bars</option><option value="16" selected>16 bars</option><option value="32">32 bars</option></select>
@@ -1487,7 +1552,7 @@ const tabUser=document.getElementById('tabUser'), userPane=document.getElementBy
 function showTab(which){   // 'pre' | 'juno' | 'user' | 'dub' | 'pad' | 'bass'
   tabPre.classList.toggle('on',which==='pre'); tabJuno.classList.toggle('on',which==='juno'); tabUser.classList.toggle('on',which==='user'); tabDub.classList.toggle('on',which==='dub'); tabPad.classList.toggle('on',which==='pad'); tabBass.classList.toggle('on',which==='bass'); tabKeys.classList.toggle('on',which==='keys'); tabMotion.classList.toggle('on',which==='mot'); tabDrums.classList.toggle('on',which==='drum'); if(which!=='drum')drumSet(null);
   presetSel.style.display=which==='pre'?'':'none'; junoSel.style.display=which==='juno'?'':'none'; userPane.style.display=which==='user'?'':'none'; userPane2.style.display=which==='user'?'':'none'; dubSel.style.display=which==='dub'?'':'none'; padSel.style.display=which==='pad'?'':'none'; bassSel.style.display=which==='bass'?'':'none'; keysSel.style.display=which==='keys'?'':'none'; motSel.style.display=which==='mot'?'':'none'; drumSel.style.display=which==='drum'?'':'none';
-  bassChords(which==='bass');
+  bassChords(which==='bass'); document.body.classList.toggle('drumtab',which==='drum');
 }
 // Bass is played one note at a time: the BASS tab turns Chords off, and the tab you leave to gets your Chords setting back
 let chordsBeforeBass=null;
@@ -1698,6 +1763,8 @@ const DUB_BASSES={
 // (Volume is not touched: patches never overwrite it.) Covers the Bass tab, the Juno "Bass" group and Exclusive · Quake Bass.
 (()=>{ const up=(p,base)=>{ p.boost=Math.max(p.boost||0,12); p.dMix=Math.max(p.dMix??base.dMix??0,.14); p.rMix=Math.max(p.rMix??base.rMix??0,.12); p.rSize=Math.max(p.rSize??base.rSize??0,1.8); };
   Object.values(DUB_BASSES).forEach(p=>up(p,JUNO_BASE)); Object.values(JUNO_BANK['Bass']||{}).forEach(p=>up(p,JUNO_BASE)); up(PRESETS['Exclusive · Quake Bass'],DEFAULTS); })();
+// SNAPPY: the bass sound of the 'Bass 05' demo (square one octave down, resonant filter snapping shut in 0.2 s), +4 dB; added after the +12 dB pass above on purpose
+DUB_BASSES['Snappy']={"lfoW":"sine","lfoR":0.4,"lfoDel":0,"vib":0,"lfoD":0,"pw":0.3,"pwMod":0,"o1w":"square","o1o":-1,"o1d":0,"o1l":0.87,"o2w":"square","o2o":-1,"o2d":0,"o2l":0,"o3w":"triangle","o3o":-2,"o3d":0,"o3l":0,"subW":"square","subL":0,"nzL":0,"hpf":20,"hpfM":"Std","fc":368.27912930814,"fq":3,"fkey":0.4,"famt":2.2,"fA":0.004,"fD":0.2,"fS":0.1,"fR":0.2,"aA":0.004,"aD":0.35,"aS":0.9,"aR":0.1,"vcaMode":"Env","chMode":"Off","chMix":0.5,"chDepth":1,"chRate":1,"dMode":"Stereo","div":"1/8","divR":"= L","dFb":0.25,"dHp":180,"dTone":1800,"dMix":0.07,"dSpread":0,"dWidth":0.6,"rSize":1.5,"rDamp":2500,"rPre":0,"rMix":0.3,"flMode":"Phaser","flSync":"1 bar","flRate":0.3,"flDepth":0.8,"flFb":0.45,"flMix":0,"vmode":"Poly 1","porta":0,"tune":0,"bendDco":2,"bendVcf":0,"modVib":0,"modVcf":0,"strum":0,"vol":0.7,"boost":4};
 const DUB_KEYS={
   'Rhodes Mk I':{o1w:'sine',o2w:'triangle',o3w:'sawtooth',o1o:0,o2o:1,o3o:1,o1d:-3,o2d:3,o3d:0,o1l:0.689,o2l:0.258,o3l:0.052,nzL:0.017,subW:'sine',subL:0.0,hpf:60,fc:792,fq:1.6,fkey:0.6,famt:2.6,fA:0.002,fD:0.14,fS:0.06,fR:0.3,aA:0.003,aD:1.6,aS:0.04,aR:0.35,lfoW:'triangle',lfoR:0.35,lfoD:0,vib:0,lfoDel:0,pwMod:0,chMode:'I',chMix:0.6,dMode:'Stereo',div:'1/8',divR:'Dotted 1/8',dFb:0.4,dTone:2600,dMix:0.1,dWidth:0.8,rSize:2.2,rDamp:4000,rMix:0.1,strum:0},
   'Rhodes Suitcase':{o1w:'sine',o2w:'triangle',o3w:'sawtooth',o1o:0,o2o:1,o3o:1,o1d:-3,o2d:3,o3d:0,o1l:0.658,o2l:0.288,o3l:0.066,nzL:0.016,subW:'sine',subL:0.0,hpf:60,fc:1008,fq:1.6,fkey:0.6,famt:2.8,fA:0.002,fD:0.14,fS:0.06,fR:0.3,aA:0.003,aD:1.6,aS:0.04,aR:0.35,lfoW:'triangle',lfoR:4.6,lfoD:260,vib:0,lfoDel:0,pwMod:0,chMode:'I+II',chMix:0.7,dMode:'Stereo',div:'1/8',divR:'Dotted 1/8',dFb:0.4,dTone:2600,dMix:0.1,dWidth:0.8,rSize:2.2,rDamp:4000,rMix:0.14,strum:0},
@@ -1801,7 +1868,7 @@ tabMotion.onclick=()=>{ tabPick('mot'); tabMotion.blur(); };
 // (C3 = the stock tuning). An accent step hits harder. The patch turns chorus and delay off and keeps a touch of reverb; turn them back up for dub.
 const drumSel=document.getElementById('drumSel'), tabDrums=document.getElementById('tabDrums');
 let drumVoice=null;     // the drum sound in use, or null for the normal synth
-function drumSet(name){ drumPatch=DRUM_PATCH[name]||null; drumVoice=drumPatch?null:(name||null); P.drum=name||'Off'; }      // P.drum: the AU / VST plugin plays its own drums from this (its 'drum' parameter); unused on the web
+function drumSet(name){ drumPatch=DRUM_PATCH[name]||null; drumVoice=drumPatch?null:(name||null); P.drum=!name?'Off':DRUM_VOICE[name]||DRUM_KITS[name]?'Voice / Kit':name; }      // (showTab calls this with null while the page loads, before DRUM_VOICE exists)      // P.drum: the AU / VST plugin plays its own drums from this (its 'drum' parameter); unused on the web
 const DRUMS=['808 Kick','808 Kick (Long)','808 Snare','808 Clap','808 Rimshot','808 Closed Hat','808 Open Hat','808 Cymbal','808 Cowbell','808 Clave','808 Maracas',
   '808 Low Tom','808 Mid Tom','808 High Tom','808 Low Conga','808 Mid Conga','808 High Conga',
   '909 Kick','909 Kick (Hard)','909 Snare','909 Snare (Snappy)','909 Clap','909 Rimshot','909 Closed Hat','909 Open Hat','909 Crash','909 Ride',
@@ -1809,7 +1876,7 @@ const DRUMS=['808 Kick','808 Kick (Long)','808 Snare','808 Clap','808 Rimshot','
 
 drumSel.onchange=()=>{ fxFlush(); const dp=DRUM_PATCH[drumSel.value];
   if(dp){ applyParams(Object.assign({},JUNO_BASE,DRUM_BASE,dp.p)); drumSet(drumSel.value); }
-  else{ applyParams(Object.assign({},JUNO_BASE,{chMode:'Off',dMix:0,rMix:.06,strum:0,porta:0})); drumSet(drumSel.value); } drumSel.blur(); };
+  else{ applyParams(Object.assign({},JUNO_BASE,{chMode:'Off',dMix:0,rMix:.06,strum:0,porta:0})); drumSet(drumSel.value); } drumSel.blur(); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(drumSel.value))dvLoadSamples(); drumViewsSync(); };
 tabDrums.onclick=()=>{ tabPick('drum'); tabDrums.blur(); };
 // ---- DRUMS as synth patches: the drum is the synth itself (a sine DCO, its pitch gliding down, the amp envelope as the decay), so every knob shapes it.
 // Picking one loads its knobs; a hit is one synth note on the chord's root. Per drum, two things are fixed in the table, not on knobs: how far
@@ -1876,6 +1943,8 @@ function dGain(dst){ const g=ctx.createGain(); g.gain.value=0; g.connect(dst); r
 const METAL=[205.3,304.4,369.6,522.7,540,800];
 function dMetal(t,end,dst,mult){ METAL.forEach(f=>dOsc('square',f*(mult||1),t,end,dst)); }
 function drumHit(name,midi,t,vel){
+  if(DRUM_KITS[name])return kitHit(name,midi,t,vel);      // kit: the key picks the drum (pad), which then plays at its stock tuning + the pad's trims
+  if(DRUM_VOICE[name])return voiceHit(dvGet(name),midi,t,vel);
   const out=drumBus(), L=ctx.createGain(); L.gain.value=vel*(/Clap/.test(name)?2.6:/Hat|Ride/.test(name)?2:/Kick \(Hard/.test(name)?.75:1); L.connect(out);
   const tune=Math.pow(2,clamp(midi-60,-24,24)/12);
   // kick: a sine whose pitch falls fMax -> fMid in s1 seconds, then settles to fEnd by s2; dec = time to fade to -60 dB (an exponential tail, like the
@@ -1933,6 +2002,406 @@ function drumHit(name,midi,t,vel){
   }
   setTimeout(()=>{ try{L.disconnect()}catch(e){} },(t-ctx.currentTime+5)*1000);
 }
+
+// CYMBAL SAMPLES: all Creative Commons 0 (public domain) from freesound.org, HQ previews, trimmed to 6 s, mono mp3. id = freesound sound id.
+// Ride Zildjian 20: freesound.org/s/761434 (curesforbrokenhearts); Ride Meinl Dry: freesound.org/s/696239 (ankealtd); Ride K Istanbul: freesound.org/s/93907 (pjcohen); Ride Pingy: freesound.org/s/171489 (xIceCoffeex); Ride Studio: freesound.org/s/117003 (CBeeching); Ride Dark Soft: freesound.org/s/844857 (mth00); Ride Crisp: freesound.org/s/493688 (DreStortion); Crash Meinl 16: freesound.org/s/696210 (ankealtd); Crash Meinl 18: freesound.org/s/696226 (ankealtd); Crash Zildjian: freesound.org/s/315630 (ceich93)
+// HI-HATS (also CC0, freesound): Open Hat Skiba: freesound.org/s/93912 (pjcohen); Open Hat Sizzle: freesound.org/s/93913 (pjcohen); Open Hat Meinl Foot: freesound.org/s/696258 (ankealtd); Closed Hat Skiba Edge: freesound.org/s/93909 (pjcohen); Closed Hat Skiba Tip: freesound.org/s/93908 (pjcohen); Closed Hat Gretsch: freesound.org/s/317093 (shpira); Closed Hat Bonham: freesound.org/s/112491 (cdiupe); Pedal Hat Skiba: freesound.org/s/93910 (pjcohen); Pedal Splash Skiba: freesound.org/s/93911 (pjcohen); Pedal Hat Neumann: freesound.org/s/614391 (jannevse)
+const DRUM_SAMPLES_URL='drum-samples.js';      // the 20 samples (~1 MB base64) live in their own file, fetched the first time a sample drum or kit is picked
+const DRUM_SAMPLE_IDS=['761434','696239','93907','171489','117003','844857','493688','93912','93913','696258','93909','93908','317093','112491','93910','93911','614391','696210','696226','315630'];
+// ---- DRUM VOICE (Roland-style, DRUM_VOICE_SPEC.md): one parametric voice, four parallel paths summed, each with its own filters + envelope.
+//   TONE  : oscillators (wave, pitch env start -> mid at t1 -> end at t2, own HPF, own amp env), then optional tanh drive
+//   NOISE : white noise -> HPF -> LP/BP filter -> amp env (optional burst: n hits `sp` s apart, each decaying to `floor`, then the tail)
+//   METAL : 6 squares (808 ratios x mult) or 2 (cowbell 540+800) -> BPF -> HPF -> amp env (optional second stage)
+//   CLICK : square pulse through a 3 kHz LP + a high-passed noise tick
+// Amp env: 0 -> peak (linear, `atk` s) -> exponential fall with time constant `tau` (s; -60 dB at ~6.9 tau).
+// Every preset is plain data so the plugin can carry the same table. The 33 presets rebuild the old fixed recipes number for number.
+// Macros (all neutral at default, Drum view will set them): tune (semitones), decay (x), tone (octaves on every filter), snap (x noise+click), drive (+), level (x).
+const drumMacro={tune:0,decay:1,tone:0,snap:1,drive:0,level:1};
+const METAL_SETS={'808':METAL,'cow':[540,800]};
+const dvV=o=>Object.assign({level:1,key:false,drive:0,tone:[],noise:[],metal:null,click:null},o);
+const dvKick=(fMax,fMid,s1,fEnd,s2,dec,click,drive,lvl)=>dvV({level:lvl||1,drive:drive||0,tone:[{w:'sine',p:[fMax,fMid,s1,fEnd,s2],lvl:1,atk:.0015,tau:dec/6.9,hpf:0}],
+  click:click?{pulse:click*.5,phz:fMax*4,ptau:.001,tick:drive?click*.6:0,ttau:.003}:null});
+const dvT=(f0,f1,sw,dec,lvl,w,hpf)=>({w:w||'sine',p:[f0,f1,sw,0,0],lvl,atk:.001,tau:dec/4,hpf:hpf||0});
+const dvN=(type,f,q,dec,lvl,atk)=>type==='highpass'?{hpf:f,f2:'off',f2hz:0,f2q:.7,lvl,atk:atk||.001,tau:dec/4}:{hpf:0,f2:type,f2hz:f,f2q:q,lvl,atk:atk||.001,tau:dec/4};
+const dvClap=(f,tail)=>({hpf:0,f2:'bandpass',f2hz:f,f2q:1.4,lvl:1,atk:.001,tau:tail/4,burst:{n:3,sp:.011,tau:.003,floor:.05,tail:.85}});
+const dvHat=(dec,lvl,hp,bright)=>({metal:{set:'808',mult:1,bpf:bright,bq:.9,hpf:hp,lvl:lvl*.35,atk:.001,tau:dec/4},noise:[{hpf:hp+1500,f2:'off',f2hz:0,f2q:.7,lvl:lvl*.12,atk:.001,tau:dec*.8/4}]});
+const DRUM_VOICE={
+  '808 Kick (voice)':        dvKick(72,52,.012,49,.09,1.1,.12),
+  '808 Kick Long (voice)':   dvKick(66,47,.012,45,.1,2.6,.1),
+  '808 Snare (voice)':       dvV({tone:[dvT(238,238,0,.11,.55),dvT(476,476,0,.07,.3)],noise:[dvN('highpass',1800,.7,.16,.5)]}),
+  '808 Clap (voice)':        dvV({level:2.6,noise:[dvClap(1000,.18)]}),
+  '808 Rimshot (voice)':     dvV({tone:[dvT(1667,1667,0,.012,.45,'sine',400),dvT(455,455,0,.012,.45,'sine',400)]}),
+  '808 Closed Hat (voice)':  dvV(Object.assign({level:2},dvHat(.045,1,7000,10000))),
+  '808 Open Hat (voice)':    dvV(Object.assign({level:2},dvHat(.32,.9,7000,10000))),
+  '808 Cymbal (voice)':      dvV(dvHat(1.1,.8,3500,7000)),
+  '808 Cowbell (voice)':     dvV({metal:{set:'cow',mult:1,bpf:2640,bq:1,hpf:0,lvl:.9,atk:.001,tau:.008,s2:{lvl:.25/.9,at:.03,tau:.08}}}),
+  '808 Clave (voice)':       dvV({tone:[dvT(2500,2500,0,.025,.8)]}),
+  '808 Maracas (voice)':     dvV({noise:[dvN('highpass',6000,.7,.03,.7,.004)]}),
+  '808 Low Tom (voice)':     dvV({key:true,tone:[dvT(90,80,.1,.45,.9)],noise:[dvN('lowpass',500,.7,.05,.05)]}),
+  '808 Mid Tom (voice)':     dvV({key:true,tone:[dvT(135,120,.1,.35,.85)],noise:[dvN('lowpass',700,.7,.05,.05)]}),
+  '808 High Tom (voice)':    dvV({key:true,tone:[dvT(185,165,.1,.28,.8)],noise:[dvN('lowpass',900,.7,.05,.05)]}),
+  '808 Low Conga (voice)':   dvV({key:true,tone:[dvT(175,165,.02,.22,.85)]}),
+  '808 Mid Conga (voice)':   dvV({key:true,tone:[dvT(260,250,.02,.18,.8)]}),
+  '808 High Conga (voice)':  dvV({key:true,tone:[dvT(380,370,.02,.14,.75)]}),
+  '909 Kick (voice)':        dvKick(240,90,.012,52,.11,.65,.4,1.4),
+  '909 Kick Hard (voice)':   dvKick(300,100,.01,55,.09,.5,.6,2.6,.75),
+  '909 Snare (voice)':       dvV({tone:[dvT(220,180,.03,.09,.6,'triangle'),dvT(370,330,.03,.06,.3,'triangle')],noise:[dvN('highpass',1200,.7,.18,.45),dvN('bandpass',5000,.8,.12,.2)]}),
+  '909 Snare Snappy (voice)':dvV({tone:[dvT(230,185,.03,.08,.5,'triangle'),dvT(380,335,.03,.05,.25,'triangle')],noise:[dvN('highpass',2000,.7,.26,.7)]}),
+  '909 Clap (voice)':        dvV({level:2.6,noise:[dvClap(1200,.22)]}),
+  '909 Rimshot (voice)':     dvV({tone:[dvT(1700,1700,0,.01,.38,'triangle',600),dvT(480,480,0,.01,.38,'square',600),dvT(220,220,0,.01,.38,'triangle',600)]}),
+  '909 Closed Hat (voice)':  dvV(Object.assign({level:2},dvHat(.05,.9,9000,12000))),
+  '909 Open Hat (voice)':    dvV(Object.assign({level:2},dvHat(.35,.8,8500,11000))),
+  '909 Crash (voice)':       (()=>{ const h=dvHat(1.5,.8,4500,8000); h.noise.push(dvN('highpass',5000,.7,1.2,.15)); return dvV(h); })(),
+  '909 Ride (voice)':        dvV({level:2,metal:{set:'808',mult:1.5,bpf:8000,bq:2,hpf:5000,lvl:.25,atk:.001,tau:1.4/4},tone:[dvT(4400,4400,0,.6,.04,'triangle')]}),
+  '909 Low Tom (voice)':     dvV({key:true,tone:[dvT(150,95,.12,.4,.9)],noise:[dvN('lowpass',1200,.7,.06,.08)]}),
+  '909 Mid Tom (voice)':     dvV({key:true,tone:[dvT(200,135,.12,.33,.85)],noise:[dvN('lowpass',1500,.7,.06,.08)]}),
+  '909 High Tom (voice)':    dvV({key:true,tone:[dvT(280,190,.12,.27,.8)],noise:[dvN('lowpass',1800,.7,.06,.08)]}),
+  'Bongo Low (voice)':       dvV({key:true,tone:[dvT(320,300,.015,.13,.85)],noise:[dvN('bandpass',1800,2,.02,.08)]}),
+  'Bongo High (voice)':      dvV({key:true,tone:[dvT(480,450,.015,.09,.8)],noise:[dvN('bandpass',2500,2,.015,.08)]}),
+  'Tambourine (voice)':      (()=>{ const h=dvHat(.1,.4,6000,9000); h.noise.unshift(dvN('highpass',7000,.7,.12,.5)); return dvV(h); })()
+};
+function voiceHit(v,midi,t,vel,o){
+  let m=drumMacro, out=drumBus();
+  if(o){ m={tune:m.tune+(o.tune||0),decay:m.decay*(o.decay||1),tone:m.tone+(o.tone||0),snap:m.snap,drive:m.drive,level:m.level*(o.lvl==null?1:o.lvl)};      // a kit pad's own trims on top of the macros
+    if(o.pan){ const pn=clamp(o.pan,-1,1), mg=ctx.createChannelMerger(2), gl=ctx.createGain(), gr=ctx.createGain(), sp=ctx.createGain();      // balance: the far side fades, the near side stays
+      gl.gain.value=pn>0?1-pn:1; gr.gain.value=pn<0?1+pn:1; sp.connect(gl); sp.connect(gr); gl.connect(mg,0,0); gr.connect(mg,0,1); mg.connect(out); out=sp;
+      setTimeout(()=>{ try{ sp.disconnect(); mg.disconnect(); }catch(e){} },(t-ctx.currentTime+9)*1000); } }
+  const L=ctx.createGain(); L.gain.value=vel*v.level*m.level; L.connect(out);
+  const fm=Math.pow(2,m.tune/12)*(v.key?Math.pow(2,clamp(midi-60,-24,24)/12):1), br=Math.pow(2,m.tone), ds=m.decay;
+  const F=f=>clamp(f*br,20,20000);
+  // amp envelope; returns when it has died away (-100 dB)
+  const env=(g,peak,atk,tau,s2)=>{ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+atk);
+    if(s2){ g.gain.setTargetAtTime(peak*s2.lvl,t+atk,tau*ds); g.gain.setTargetAtTime(0,t+s2.at,s2.tau*ds); return t+s2.at+s2.tau*ds*12; }
+    g.gain.setTargetAtTime(0,t+atk,tau*ds); return t+atk+tau*ds*12; };
+  const until=(atk,tau,s2)=>t+Math.min(8,(s2?s2.at+s2.tau*ds*12:atk+tau*ds*12))+.01;
+  let last=t;
+  // TONE
+  const dr=v.drive+m.drive; let tdst=L;
+  if(v.tone.length&&dr>0){ const ws=ctx.createWaveShaper(), c=new Float32Array(1025); for(let i=0;i<1025;i++){ const x=i/512-1; c[i]=Math.tanh(x*dr)/Math.tanh(dr); } ws.curve=c; ws.connect(L); tdst=ws; }
+  v.tone.forEach(o=>{ const g=dGain(tdst), end=until(o.atk,o.tau), src=o.hpf?dFilt('highpass',F(o.hpf),.7,g):g;
+    const osc=dOsc(o.w,o.p[0]*fm,t,end,src), p=o.p;
+    if(p[1]&&p[1]!==p[0])osc.frequency.exponentialRampToValueAtTime(p[1]*fm,t+p[2]);
+    if(p[3])osc.frequency.exponentialRampToValueAtTime(p[3]*fm,t+p[4]);
+    env(g,o.lvl,o.atk,o.tau); last=Math.max(last,end); });
+  // NOISE
+  v.noise.forEach(n=>{ const g=dGain(L), lv=n.lvl*m.snap; let dst=g;
+    if(n.f2&&n.f2!=='off')dst=dFilt(n.f2,F(n.f2hz),n.f2q,dst);
+    if(n.hpf)dst=dFilt('highpass',F(n.hpf),.7,dst);
+    let end;
+    if(n.burst){ const b=n.burst, t0=t+b.n*b.sp; g.gain.setValueAtTime(0,t);
+      for(let i=0;i<b.n;i++){ g.gain.setValueAtTime(lv,t+i*b.sp); g.gain.setTargetAtTime(lv*b.floor,t+i*b.sp+.001,b.tau); }
+      g.gain.setValueAtTime(lv*b.tail,t0); g.gain.setTargetAtTime(0,t0+.001,n.tau*ds); end=Math.min(t+8,t0+n.tau*ds*12)+.01; }
+    else{ env(g,lv,n.atk,n.tau); end=until(n.atk,n.tau); }
+    dNoise(t,end,dst); last=Math.max(last,end); });
+  // METAL
+  if(v.metal){ const mt=v.metal, g=dGain(L), end=until(mt.atk,mt.tau,mt.s2);
+    const pre=mt.hpf?dFilt('highpass',F(mt.hpf),.7,g):g, bp=dFilt('bandpass',F(mt.bpf),mt.bq,pre);
+    METAL_SETS[mt.set].forEach(f=>dOsc('square',f*mt.mult*Math.pow(2,m.tune/12),t,end,bp));
+    env(g,mt.lvl,mt.atk,mt.tau,mt.s2); last=Math.max(last,end); }
+  // CHOKE: a hit in a choke group (the real hi-hats) silences the one of that group still ringing, like closing the hats
+  const choke=o&&o.choke!==undefined?o.choke:v.choke;
+  if(choke){ const prev=dvChoke[choke]; if(prev){ try{ prev.gain.cancelScheduledValues(t); prev.gain.setTargetAtTime(0,t,.006); }catch(e){} } dvChoke[choke]=L; }
+  // SAMPLE: a recorded one-shot (cymbals) -> HPF -> LPF -> amp env; Tune = playback speed, Decay/Tone/Level as for the other paths
+  if(v.sample){ const s=v.sample, buf=dvSampleBuf(s.id);
+    if(buf){ const g=dGain(L), lp=dFilt('lowpass',F(s.lpf||20000),.7,g), dst=s.hpf?dFilt('highpass',F(s.hpf),.7,lp):lp;
+      const src=ctx.createBufferSource(), end=Math.min(t+buf.duration,until(s.atk,s.tau)); src.buffer=buf; src.playbackRate.value=fm*(s.rate||1);
+      src.connect(dst); src.start(t); src.stop(end); env(g,s.lvl,s.atk,s.tau); last=Math.max(last,end); } }
+  // CLICK
+  if(v.click){ const c=v.click;
+    if(c.pulse){ const p=dGain(L); dOsc('square',c.phz*Math.pow(2,m.tune/12),t,t+.01,dFilt('lowpass',F(3000),.7,p)); env(p,c.pulse*m.snap,.001,c.ptau); }
+    if(c.tick){ const n=dGain(L); dNoise(t,t+.04,dFilt('highpass',F(2500),.7,n)); env(n,c.tick*m.snap,.001,c.ttau); } }
+  setTimeout(()=>{ try{L.disconnect()}catch(e){} },(last-ctx.currentTime+1)*1000);
+}
+// sample presets (DRUM_SAMPLES further down): the voice with only its SAMPLE path; tau 1.5 s lets the recording ring, Decay macro shortens it
+const dvS=(id,lvl,o)=>dvV(Object.assign({sample:{id,lvl,atk:.001,tau:1.5,hpf:0,lpf:0,rate:1}},o||{}));
+const DRUM_SAMPLE_PRESETS={
+  'Ride Zildjian 20 (sample)':dvS('761434',0.79), 'Ride Meinl Dry (sample)':dvS('696239',0.76), 'Ride K Istanbul (sample)':dvS('93907',0.47),
+  'Ride Pingy (sample)':dvS('171489',1.04), 'Ride Studio (sample)':dvS('117003',1.24), 'Ride Dark Soft (sample)':dvS('844857',0.87), 'Ride Crisp (sample)':dvS('493688',0.78),
+  'Open Hat Skiba (sample)':dvS('93912',0.54,{choke:'hat'}), 'Open Hat Sizzle (sample)':dvS('93913',0.54,{choke:'hat'}), 'Open Hat Meinl Foot (sample)':dvS('696258',0.6,{choke:'hat'}), 'Closed Hat Skiba Edge (sample)':dvS('93909',0.66,{choke:'hat'}), 'Closed Hat Skiba Tip (sample)':dvS('93908',1.08,{choke:'hat'}), 'Closed Hat Gretsch (sample)':dvS('317093',0.48,{choke:'hat'}), 'Closed Hat Bonham (sample)':dvS('112491',0.58,{choke:'hat'}), 'Pedal Hat Skiba (sample)':dvS('93910',0.66,{choke:'hat'}), 'Pedal Splash Skiba (sample)':dvS('93911',0.58,{choke:'hat'}), 'Pedal Hat Neumann (sample)':dvS('614391',0.37,{choke:'hat'}),
+  'Crash Meinl 16 (sample)':dvS('696210',1.22), 'Crash Meinl 18 (sample)':dvS('696226',0.97), 'Crash Zildjian (sample)':dvS('315630',0.72)
+};
+Object.assign(DRUM_VOICE,DRUM_SAMPLE_PRESETS);
+const dvBufs={}, dvChoke={}; let dvDecoding=null;
+// the sample file is fetched once (a <script> tag, so it also works from file:// in the Mac app); a page that already carries window.DRUM_SAMPLES (the plugin) skips the fetch
+function dvFetchSamples(){ if(window.DRUM_SAMPLES)return Promise.resolve(window.DRUM_SAMPLES);
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=DRUM_SAMPLES_URL; sc.onload=()=>res(window.DRUM_SAMPLES||{}); sc.onerror=()=>{ dvDecoding=null; sc.remove(); res({}); }; document.head.appendChild(sc); }); }
+function dvLoadSamples(){ if(dvDecoding||!ctx)return dvDecoding; dvDecoding=dvFetchSamples().then(S=>Promise.all(Object.keys(S).map(id=>{
+  const b=Uint8Array.from(atob(S[id]),c=>c.charCodeAt(0)).buffer;
+  return new Promise(r=>ctx.decodeAudioData(b,x=>{ dvBufs[id]=x; r(); },()=>r())); }))); return dvDecoding; }
+const dvUsesSamples=name=>{ const k=DRUM_KITS[name]; return k?k.some(n=>DRUM_SAMPLE_PRESETS[n])||kitHasSample(name):!!DRUM_SAMPLE_PRESETS[name]; };
+function dvSampleBuf(id){ if(!dvBufs[id])dvLoadSamples(); return dvBufs[id]||null; }     // the very first hit before decoding finishes is silent
+// KITS: every key plays a different drum; the layout repeats each octave (C kick, D snare, F# closed hat, A# open hat ... like the GM drum map's first octave)
+const KIT_SLOTS=['Kick','Rimshot','Snare','Clap','Low Tom','Mid Tom','Closed Hat','High Tom','Perc','Crash','Open Hat','Ride'];
+const DRUM_KITS={
+  '808 Kit':['808 Kick (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat (voice)','808 High Tom (voice)','808 Cowbell (voice)','808 Cymbal (voice)','808 Open Hat (voice)','808 Cymbal (voice)'],
+  '808 Long Kit':['808 Kick Long (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Clap (voice)','808 Low Conga (voice)','808 Mid Conga (voice)','808 Closed Hat (voice)','808 High Conga (voice)','808 Clave (voice)','808 Cymbal (voice)','808 Open Hat (voice)','808 Maracas (voice)'],
+  '909 Kit':['909 Kick (voice)','909 Rimshot (voice)','909 Snare (voice)','909 Clap (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','909 Closed Hat (voice)','909 High Tom (voice)','Tambourine (voice)','909 Crash (voice)','909 Open Hat (voice)','909 Ride (voice)'],
+  '909 Hard Kit':['909 Kick Hard (voice)','909 Rimshot (voice)','909 Snare Snappy (voice)','909 Clap (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','909 Closed Hat (voice)','909 High Tom (voice)','Tambourine (voice)','Crash Meinl 16 (sample)','909 Open Hat (voice)','Ride Meinl Dry (sample)'],
+  '909 + Real Cymbals Kit':['909 Kick (voice)','909 Rimshot (voice)','909 Snare (voice)','909 Clap (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','Closed Hat Skiba Tip (sample)','909 High Tom (voice)','Pedal Hat Skiba (sample)','Crash Meinl 18 (sample)','Open Hat Skiba (sample)','Ride Zildjian 20 (sample)'],
+  'Dub Kit':['808 Kick Long (voice)','808 Rimshot (voice)','909 Snare (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','Closed Hat Gretsch (sample)','808 High Tom (voice)','Pedal Hat Neumann (sample)','Crash Zildjian (sample)','Open Hat Sizzle (sample)','Ride K Istanbul (sample)'],
+  'Electro Kit':['808 Kick (voice)','808 Clave (voice)','808 Snare (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat (voice)','808 High Tom (voice)','808 Cowbell (voice)','808 Cymbal (voice)','808 Open Hat (voice)','Ride Meinl Dry (sample)'],
+  'Minimal Techno Kit':['909 Kick Hard (voice)','909 Rimshot (voice)','909 Rimshot (voice)','909 Clap (voice)','808 Low Conga (voice)','808 Mid Conga (voice)','909 Closed Hat (voice)','808 High Conga (voice)','808 Clave (voice)','Crash Meinl 16 (sample)','909 Open Hat (voice)','Ride Crisp (sample)'],
+  'Garage Kit':['909 Kick (voice)','808 Rimshot (voice)','909 Snare Snappy (voice)','909 Clap (voice)','Bongo Low (voice)','Bongo High (voice)','Closed Hat Skiba Edge (sample)','808 High Conga (voice)','Tambourine (voice)','Crash Meinl 16 (sample)','Open Hat Meinl Foot (sample)','Ride Meinl Dry (sample)'],
+  'Trap Kit':['808 Kick Long (voice)','909 Rimshot (voice)','909 Snare Snappy (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','909 Closed Hat (voice)','808 High Tom (voice)','808 Maracas (voice)','909 Crash (voice)','808 Open Hat (voice)','Ride Crisp (sample)'],
+  'Lo-fi Kit':['808 Kick Long (voice)','808 Rimshot (voice)','909 Snare (voice)','808 Clap (voice)','808 Low Conga (voice)','808 Mid Conga (voice)','Closed Hat Bonham (sample)','808 High Conga (voice)','Pedal Hat Skiba (sample)','Crash Zildjian (sample)','Open Hat Sizzle (sample)','Ride Dark Soft (sample)'],
+  'Real Hats 808 Kit':['808 Kick (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','Closed Hat Skiba Tip (sample)','808 High Tom (voice)','Pedal Hat Skiba (sample)','Crash Meinl 18 (sample)','Open Hat Skiba (sample)','Ride Meinl Dry (sample)'],
+  'Latin Kit':['808 Low Conga (voice)','808 Clave (voice)','808 Mid Conga (voice)','808 Maracas (voice)','Bongo Low (voice)','Bongo High (voice)','Tambourine (voice)','808 High Conga (voice)','808 Cowbell (voice)','Crash Meinl 16 (sample)','Open Hat Meinl Foot (sample)','Ride Pingy (sample)'],
+  'Steppers Dub Kit':['808 Kick Long (voice)','808 Rimshot (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','Closed Hat Gretsch (sample)','808 High Tom (voice)','Pedal Splash Skiba (sample)','Crash Zildjian (sample)','Open Hat Sizzle (sample)','Ride K Istanbul (sample)'],
+  'Percussion Kit':['808 Low Conga (voice)','808 Clave (voice)','808 Mid Conga (voice)','808 Maracas (voice)','Bongo Low (voice)','Bongo High (voice)','Tambourine (voice)','808 High Conga (voice)','808 Cowbell (voice)','Ride Pingy (sample)','808 Open Hat (voice)','Ride Crisp (sample)']
+};
+function kitDrum(kit,midi){ return DRUM_KITS[kit][((midi%12)+12)%12]; }
+// ---- edits made in DRUM VIEW / KIT VIEW (saved in this browser; the presets and kits in the tables above are never changed) ----
+const DV_EDIT_KEY='dubChords106.drumEdits', KIT_EDIT_KEY='dubChords106.kitEdits', KIT_USER_KEY='dubChords106.userKits';
+const dvClone=o=>JSON.parse(JSON.stringify(o));
+const dvJget=k=>{ try{ const o=JSON.parse(localStorage.getItem(k)); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } };
+const dvJput=(k,o)=>{ try{ Object.keys(o).length?localStorage.setItem(k,JSON.stringify(o)):localStorage.removeItem(k); }catch(e){} if(typeof syncSoon==='function')syncSoon(); };
+const dvEdits=dvJget(DV_EDIT_KEY);      // drum name -> its edited voice (Drum view on a drum)
+const kitEdits=dvJget(KIT_EDIT_KEY);    // kit name -> its 12 edited pads (Kit view); RESET KIT drops them
+const userKits=dvJget(KIT_USER_KEY);    // SAVE AS NEW KIT: name -> 12 pads
+Object.keys(userKits).forEach(n=>{ if(!Array.isArray(userKits[n])||userKits[n].length!==12||DRUM_KITS[n])delete userKits[n]; else DRUM_KITS[n]=userKits[n].map(p=>p.drum); });
+function dvGet(name){ return dvEdits[name]||DRUM_VOICE[name]; }
+// a pad: which drum, its trims (level x, tune st, decay x, tone oct, pan -1..1, velocity sensitivity 0..1), mute / solo, choke group ('' none, 'hat'),
+// and `voice` = this kit's own copy of the sound once EDIT SOUND has changed it
+const padNew=drum=>({drum,lvl:1,tune:0,decay:1,tone:0,pan:0,vs:1,mute:false,solo:false,voice:null});
+function kitPads(kit){ const ed=kitEdits[kit]; if(ed)return ed;
+  return (userKits[kit]||DRUM_KITS[kit].map(padNew)).map(p=>Object.assign(padNew(p.drum),p)); }
+// what the AU / VST plays for the drum in use (its page sends this as 'drumProg'; unused on the web): one Voice drum, or a kit's 12 pads, as plain data
+function drumProg(){ const n=drumVoice; if(!n)return null;
+  if(DRUM_KITS[n]){ const pads=kitPads(n), solo=pads.some(p=>p.solo);
+    return {kit:true,pads:pads.map(p=>{ const v=p.voice||DRUM_VOICE[p.drum]; return {v,lvl:p.lvl,tune:p.tune,decay:p.decay,tone:p.tone,pan:p.pan,vs:p.vs,on:!p.mute&&(!solo||p.solo),choke:p.choke!==undefined?p.choke:(v&&v.choke||'')}; })}; }
+  return DRUM_VOICE[n]?{kit:false,v:dvGet(n)}:null; }
+function kitHasSample(kit){ return !!DRUM_KITS[kit]&&kitPads(kit).some(p=>DRUM_SAMPLE_PRESETS[p.drum]||p.voice&&p.voice.sample); }
+function kitHit(kit,midi,t,vel){
+  const i=((midi%12)+12)%12, pads=kitPads(kit), p=pads[i];
+  if(p.mute||(!p.solo&&pads.some(q=>q.solo)))return;
+  const v=p.voice||DRUM_VOICE[p.drum]; if(!v)return;
+  const o={lvl:p.lvl,tune:p.tune,decay:p.decay,tone:p.tone,pan:p.pan}; if(p.choke!==undefined)o.choke=p.choke;
+  voiceHit(v,60,t,Math.max(0,.9+(vel-.9)*p.vs),o);       // velocity sensitivity: 1 = as played, 0 = every hit at the normal strength
+  if(typeof kvFlash==='function')kvFlash(kit,i,t);
+}
+// the Voice drums, the cymbal samples and the kits: their own groups at the END of the drum list (old drums and "(synth)" drums untouched)
+[['Voice',Object.keys(DRUM_VOICE).filter(n=>!DRUM_SAMPLE_PRESETS[n])],['Cymbal & hat samples',Object.keys(DRUM_SAMPLE_PRESETS)],['Kits (each key a drum)',Object.keys(DRUM_KITS).filter(n=>!userKits[n])],['My kits',Object.keys(userKits)]].forEach(([lb,names])=>{
+  const g=document.createElement('optgroup'); g.label=lb; if(lb==='My kits')g.id='myKitsGrp'; names.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; g.appendChild(o); }); drumSel.appendChild(g); });
+
+// ---------- DRUM VIEW + KIT VIEW (two buttons in the Drums tab, like JUNO VIEW / DEEPMIND VIEW) ----------
+// DRUM VIEW shapes one Voice drum: 6 macros on top (Tune, Decay, Tone, Snap, Drive, Level: the only ones the plugin will expose to the DAW), then the
+// TONE / NOISE / METAL / CLICK / SAMPLE paths of voiceHit; a path the drum doesn't use is dimmed and a knob turned there switches it on.
+// Edits go to a copy (dvEdits, or a kit pad's own `voice`); the preset itself never changes, RESET TO PRESET drops the copy.
+// KIT VIEW: the 12 pads of the kit (one octave, repeating), a pad's trims + mute / solo / choke, EDIT SOUND -> Drum view on that pad, SAVE AS NEW KIT.
+const drumRow=document.getElementById('drumRow'), drumViewBtn=document.getElementById('drumViewBtn'), kitViewBtn=document.getElementById('kitViewBtn');
+const dvw={mode:null,pad:null,sel:0};      // mode: 'drum' | 'kit' | null; pad: {kit,slot} while Drum view edits a kit pad; sel: the selected pad in Kit view
+const DV_ALL=Object.keys(DRUM_VOICE), KIT_KEYS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], KIT_BLK=[1,3,6,8,10];
+const SAMPLE_NAME={}; Object.keys(DRUM_SAMPLE_PRESETS).forEach(n=>{ SAMPLE_NAME[DRUM_SAMPLE_PRESETS[n].sample.id]=n.replace(' (sample)',''); });
+function dvMode(m){
+  if(m&&juno.on)document.getElementById('junoView').click(); if(m&&dm.on)document.getElementById('dmView').click();
+  if(m!=='drum'&&m!=='kit')m=null; dvw.mode=m; if(m!=='drum'&&m!==null)dvw.pad=null;
+  document.body.classList.toggle('dv',m==='drum'); document.body.classList.toggle('kv',m==='kit');
+  drumViewBtn.classList.toggle('on',m==='drum'); kitViewBtn.classList.toggle('on',m==='kit');
+  if(m){ if(ctx&&(DRUM_KITS[drumSel.value]?kitHasSample(drumSel.value):true))dvLoadSamples(); dvRender(); if(PHONE)setTimeout(()=>drumRow.scrollIntoView({block:'start'}),50); }
+  else drumRow.innerHTML='';
+  try{ mainFit(); }catch(e){}
+}
+drumViewBtn.onclick=()=>{ dvw.pad=null; dvMode(dvw.mode==='drum'?null:'drum'); drumViewBtn.blur(); };
+kitViewBtn.onclick=()=>{ dvMode(dvw.mode==='kit'?null:'kit'); kitViewBtn.blur(); };
+function drumViewsSync(){ if(!dvw.mode)return; if(dvw.pad&&dvw.pad.kit!==drumSel.value)dvw.pad=null; dvRender(); }
+// ---- a knob (drag up / down; double-click = back to the preset value). spec: get() -> value, set(value), lo, hi, log, fmt, def
+function dvKnob(parent,label,col,size,sp){
+  size=size||40; const d=document.createElement('div'); d.className='dk';
+  const c=document.createElement('canvas'), dpr=devicePixelRatio||1; c.width=c.height=size*dpr; c.style.width=c.style.height=size+'px';
+  const v=document.createElement('div'); v.className='v'; const l=document.createElement('div'); l.className='l'; l.textContent=label;
+  d.append(c,v,l); parent.appendChild(d);
+  const toN=x=>clamp(sp.log?Math.log(Math.max(x,sp.lo)/sp.lo)/Math.log(sp.hi/sp.lo):(x-sp.lo)/(sp.hi-sp.lo),0,1);
+  const fromN=n=>sp.log?sp.lo*Math.pow(sp.hi/sp.lo,n):sp.lo+n*(sp.hi-sp.lo);
+  const draw=()=>{ const x=sp.get(), n=toN(x), g=c.getContext('2d'), r=size/2; g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,size,size);
+    const a0=Math.PI*.75, a=a0+n*Math.PI*1.5;
+    g.lineWidth=3; g.strokeStyle='#17181a'; g.beginPath(); g.arc(r,r,r-3,a0,a0+Math.PI*1.5); g.stroke();
+    g.strokeStyle=col; g.beginPath(); g.arc(r,r,r-3,a0,a); g.stroke();
+    const gr=g.createLinearGradient(0,0,0,size); gr.addColorStop(0,'#55585e'); gr.addColorStop(1,'#26282b');
+    g.fillStyle=gr; g.beginPath(); g.arc(r,r,r-7,0,7); g.fill(); g.lineWidth=1; g.strokeStyle='#000'; g.stroke();
+    g.strokeStyle='#ececE6'; g.lineWidth=2.5; g.lineCap='round'; g.beginPath(); g.moveTo(r+Math.cos(a)*(r*.25),r+Math.sin(a)*(r*.25)); g.lineTo(r+Math.cos(a)*(r-9),r+Math.sin(a)*(r-9)); g.stroke();
+    v.textContent=sp.fmt(x); };
+  let y0=null,n0=0,moved=false;
+  c.onpointerdown=e=>{ y0=e.clientY; n0=toN(sp.get()); moved=false; c.setPointerCapture(e.pointerId); e.preventDefault(); };
+  c.onpointermove=e=>{ if(y0==null)return; const n=clamp(n0+(y0-e.clientY)/(e.shiftKey?600:180),0,1); moved=true; sp.set(fromN(n)); draw(); };
+  c.onpointerup=c.onpointercancel=()=>{ if(y0==null)return; y0=null; if(moved&&sp.after)sp.after(); };
+  c.ondblclick=()=>{ if(sp.def!=null){ sp.set(sp.def); draw(); if(sp.after)sp.after(); } };
+  draw(); return d;
+}
+const fHz=f=>!f?'off':f>=1000?(f/1000).toFixed(f>=10000?0:1)+'k':Math.round(f)+'';
+const fT=t=>t>=1?t.toFixed(2)+'s':Math.round(t*1000)+'ms';
+const fX=x=>'×'+x.toFixed(2), fPct=x=>Math.round(x*100)+'', fSt=x=>(x>0?'+':'')+x.toFixed(0)+' st', fOct=x=>(x>0?'+':'')+x.toFixed(1)+' oct';
+const fDb=x=>x<=.001?'-inf':(x>=1?'+':'')+(20*Math.log10(x)).toFixed(1)+' dB';
+const fPan=x=>Math.abs(x)<.02?'C':(x<0?'L':'R')+Math.round(Math.abs(x)*100);
+// ---- the sound the Drum view is editing (a drum, or a kit pad) and its writable copy
+function kitEditPads(kit){ if(!kitEdits[kit])kitEdits[kit]=dvClone(kitPads(kit)); return kitEdits[kit]; }
+function dvTarget(){
+  if(dvw.pad){ const p=kitPads(dvw.pad.kit)[dvw.pad.slot]; return {name:p.drum,v:p.voice||DRUM_VOICE[p.drum],edited:!!p.voice}; }
+  const n=drumSel.value; return DRUM_VOICE[n]?{name:n,v:dvGet(n),edited:!!dvEdits[n]}:null; }
+function dvW(){ if(dvw.pad){ const p=kitEditPads(dvw.pad.kit)[dvw.pad.slot]; if(!p.voice)p.voice=dvClone(DRUM_VOICE[p.drum]); return p.voice; }
+  const n=drumSel.value; if(!dvEdits[n])dvEdits[n]=dvClone(DRUM_VOICE[n]); return dvEdits[n]; }
+let dvSaveT=0; function dvSave(){ clearTimeout(dvSaveT); dvSaveT=setTimeout(()=>{ dvJput(DV_EDIT_KEY,dvEdits); dvJput(KIT_EDIT_KEY,kitEdits); },250); }
+function dvAudition(){ if(!ctx){ try{ ensureAudio(); }catch(e){ return; } } const t=ctx.currentTime+.03, T=dvTarget(); if(!T)return;
+  if(dvw.pad){ kitHit(dvw.pad.kit,60+dvw.pad.slot,t,.9); return; } voiceHit(T.v,60,t,.9); }
+const dvRerender=()=>{ dvRender(); dvAudition(); };
+// knob spec on a part of the edited voice: part(v, create) returns the object (creating it when a knob is turned on an unused path)
+function vk(parent,label,col,part,key,o){ const T=dvTarget();
+  return dvKnob(parent,label,col,o.size,{lo:o.lo,hi:o.hi,log:o.log,fmt:o.fmt,
+    def:(()=>{ const P=part(dvw.pad?(DRUM_VOICE[T.name]):DRUM_VOICE[T.name],false); return P?(o.get?o.get(P):P[key]):null; })(),
+    get:()=>{ const P=part(dvTarget().v,false); return P?(o.get?o.get(P):P[key]):(o.dflt!=null?o.dflt:o.lo); },
+    set:x=>{ const v=dvW(), had=!!part(v,false), P=part(v,true); if(!had)dvw.created=true; if(o.set)o.set(P,x); else P[key]=x; dvSave(); },
+    after:()=>{ if(dvw.created){ dvw.created=false; dvRerender(); } else dvAudition(); }}); }
+function dvBtns(parent,list,cur,pick){ const b=document.createElement('div'); b.className='dbtns';
+  list.forEach(([lab,val])=>{ const x=document.createElement('button'); x.className='db'+(val===cur?' on':''); x.textContent=lab; x.onclick=()=>{ pick(val); x.blur(); }; b.appendChild(x); });
+  parent.appendChild(b); return b; }
+function dvEl(tag,cls,html,parent){ const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; if(parent)parent.appendChild(e); return e; }
+function dvPanel(parent,title,col,dim){ const p=dvEl('div','dp dpanel'+(dim?' dim':''),null,parent), s=dvEl('div','dsec','<h2><i style="background:'+col+'"></i>'+title+'</h2>',p); return s; }
+function dvMacros(parent,title){ const p=dvEl('div','dp dbig',null,parent), s=dvEl('div','dsec','<h2><i style="background:var(--or)"></i>'+title+'</h2>',p), k=dvEl('div','dks',null,s), M=drumMacro;
+  [['TUNE','tune',-24,24,0,fSt,0],['DECAY','decay',.25,4,1,fX,1],['TONE','tone',-2,2,0,fOct,0],['SNAP','snap',.25,4,1,fX,1],['DRIVE','drive',0,4,0,x=>x.toFixed(1),0],['LEVEL','level',0,2,0,fDb,1]]
+    .forEach(([l,key,lo,hi,lg,fmt,def])=>dvKnob(k,l,'#e8672a',62,{lo,hi,log:!!lg,fmt,def,get:()=>M[key],set:x=>{ M[key]=key==='tune'?Math.round(x):x; },after:dvAudition})); }
+function dvTop(parent,title,sub){ dvEl('div','dstripe',null,parent); const t=dvEl('div','dp dtop',null,parent); dvEl('div','dtitle',title+'<small>'+sub+'</small>',t); return t; }
+function dvSelect(parent,names,cur,ph,onpick,groups){ const sel=dvEl('select',null,null,parent);
+  if(ph){ const o=dvEl('option',null,null,sel); o.textContent=ph; o.value=''; }
+  (groups||[['',names]]).forEach(([lb,ns])=>{ const g=lb?dvEl('optgroup',null,null,sel):sel; if(lb)g.label=lb; ns.forEach(n=>{ const o=dvEl('option',null,null,g); o.textContent=n; }); });
+  sel.value=cur&&names.concat(...(groups||[]).map(x=>x[1])).includes(cur)?cur:''; sel.onchange=()=>{ if(sel.value)onpick(sel.value); sel.blur(); }; return sel; }
+function dvStep(list,cur,d,pick){ const i=list.indexOf(cur); pick(list[((i<0?0:i+d)+list.length)%list.length]); }
+function dvRender(){ drumRow.innerHTML=''; if(dvw.mode==='drum')drumViewRender(); else if(dvw.mode==='kit')kitViewRender(); }
+const DV_GROUPS=()=>[['Voice',DV_ALL.filter(n=>!DRUM_SAMPLE_PRESETS[n])],['Cymbal & hat samples',Object.keys(DRUM_SAMPLE_PRESETS)]];
+function drumViewRender(){
+  const T=dvTarget(), pad=dvw.pad;
+  const top=dvTop(drumRow,'DRUM VIEW',pad?'KIT PAD · '+pad.kit.toUpperCase()+' · '+KIT_KEYS[pad.slot]+' '+KIT_SLOTS[pad.slot].toUpperCase():'ROLAND-STYLE DRUM VOICE');
+  const pick=n=>{ if(pad){ const p=kitEditPads(pad.kit)[pad.slot]; p.drum=n; p.voice=null; dvSave(); dvRerender(); } else { drumSel.value=n; drumSel.onchange(); dvAudition(); } };
+  dvSelect(top,[],T&&T.name,T?null:'— pick a Voice drum —',pick,DV_GROUPS());
+  const prev=dvEl('button','db nl','&#9664;',top), next=dvEl('button','db nl','&#9654;',top);
+  prev.onclick=()=>dvStep(DV_ALL,T&&T.name,-1,pick); next.onclick=()=>dvStep(DV_ALL,T&&T.name,1,pick);
+  dvEl('div','dsp',null,top);
+  const rs=dvEl('button','db nl','RESET TO PRESET',top); rs.disabled=!T||!T.edited;
+  rs.onclick=()=>{ if(pad){ kitEditPads(pad.kit)[pad.slot].voice=null; } else delete dvEdits[T.name]; dvSave(); dvRerender(); };
+  if(pad){ const bk=dvEl('button','db nl','◀ BACK TO KIT',top); bk.onclick=()=>{ dvw.sel=pad.slot; dvMode('kit'); }; }
+  const off=dvEl('button','db on','DRUM VIEW',top); off.onclick=()=>dvMode(null);
+  dvMacros(drumRow,'MACROS · WHOLE DRUM · AUTOMATABLE IN THE DAW (PLUGIN)');
+  if(!T){ dvEl('div','dnote','The drum picked in the Drums tab is not a Voice drum (an old fixed drum or a "(synth)" patch), so it has no Drum view. Pick a Voice drum above or in the Drums list; picking a kit? use KIT VIEW.',drumRow); return; }
+  const v=T.v, r1=dvEl('div','drow2',null,drumRow), r2=dvEl('div','drow2',null,drumRow), O='#e8672a', Y='#f2b632', R='#d6372f', B='#2f7fc1', G='#9aa0a6';
+  // TONE: up to 3 oscillators
+  const ts=dvPanel(r1,'TONE','var(--or)',!v.tone.length), tw=dvEl('div',null,null,ts);
+  for(let i=0;i<3;i++){ const o=v.tone[i], row=dvEl('div','dosc'+(o?'':' off'),'<div class="tag">OSC '+(i+1)+'</div>',tw);
+    if(i>v.tone.length){ row.style.display='none'; continue; }
+    dvBtns(row,[['OFF',''],['SINE','sine'],['TRI','triangle'],['SQR','square']],o?o.w:'',w=>{ const V=dvW();
+      if(!w){ V.tone.splice(i,1); } else if(V.tone[i])V.tone[i].w=w; else V.tone.push({w,p:[200,200,0,0,0],lvl:.5,atk:.001,tau:.05,hpf:0}); dvSave(); dvRerender(); });
+    const k=dvEl('div','dks',null,row), part=(V,mk)=>V.tone[i]||(mk?(V.tone[i]={w:'sine',p:[200,200,0,0,0],lvl:.5,atk:.001,tau:.05,hpf:0}):null);
+    const end=P=>P.p[3]||P.p[1]||P.p[0];
+    vk(k,'START',O,part,null,{lo:20,hi:5000,log:1,fmt:fHz,dflt:200,get:P=>P.p[0],set:(P,x)=>{ if(!P.p[1])P.p[1]=P.p[0]; P.p[0]=x; }});
+    vk(k,'PITCH',O,part,null,{lo:20,hi:5000,log:1,fmt:fHz,dflt:200,get:end,set:(P,x)=>{ if(P.p[3]){ const r=x/P.p[3]; P.p[3]=x; P.p[1]*=r; } else P.p[1]=x; }});
+    vk(k,'SWEEP',O,part,null,{lo:.001,hi:.5,log:1,fmt:fT,dflt:.001,get:P=>P.p[3]?P.p[4]:(P.p[2]||.001),set:(P,x)=>{ if(P.p[3]){ P.p[2]*=x/P.p[4]; P.p[4]=x; } else P.p[2]=x; }});
+    vk(k,'DECAY',O,part,null,{lo:.005,hi:4,log:1,fmt:fT,dflt:.3,get:P=>P.tau*6.9,set:(P,x)=>{ P.tau=x/6.9; }});
+    vk(k,'LEVEL',O,part,'lvl',{lo:0,hi:1.5,fmt:fPct,dflt:0});
+    vk(k,'HPF',O,part,null,{lo:20,hi:5000,log:1,fmt:fHz,dflt:20,get:P=>P.hpf||20,set:(P,x)=>{ P.hpf=x<=21?0:x; }}); }
+  const tg=dvEl('div','dks',null,ts); tg.style.marginTop='8px';
+  vk(tg,'DRIVE',O,V=>V,'drive',{lo:0,hi:4,fmt:x=>x.toFixed(1)});
+  // NOISE: two slots (A, B) + the clap burst on A
+  const ns=dvPanel(r1,'NOISE','var(--ye)',!v.noise.length), nw=dvEl('div',null,null,ns);
+  const nNew=()=>({hpf:2000,f2:'off',f2hz:4000,f2q:.7,lvl:.4,atk:.001,tau:.03,burst:null});
+  for(let i=0;i<2;i++){ const n=v.noise[i], row=dvEl('div','dosc'+(n?'':' off'),'<div class="tag">'+'AB'[i]+'</div>',nw);
+    if(i>v.noise.length){ row.style.display='none'; continue; }
+    const mode=!n?'':n.f2&&n.f2!=='off'?n.f2:'highpass';
+    dvBtns(row,[['OFF',''],['HP','highpass'],['LP','lowpass'],['BP','bandpass']],mode,f=>{ const V=dvW();
+      if(!f)V.noise.splice(i,1); else { const N=V.noise[i]||(V.noise[i]=nNew()); if(f==='highpass'){ N.f2='off'; if(!N.hpf)N.hpf=2000; } else { N.f2=f; N.f2hz=N.f2hz||2000; N.f2q=N.f2q||.7; } }
+      dvSave(); dvRerender(); });
+    const k=dvEl('div','dks',null,row), part=(V,mk)=>V.noise[i]||(mk?(V.noise[i]=nNew()):null);
+    vk(k,'HPF',Y,part,null,{lo:20,hi:12000,log:1,fmt:fHz,dflt:20,get:P=>P.hpf||20,set:(P,x)=>{ P.hpf=x<=21?0:x; }});
+    vk(k,'FILTER',Y,part,'f2hz',{lo:200,hi:16000,log:1,fmt:fHz,dflt:4000,get:P=>P.f2hz||4000});
+    vk(k,'Q',Y,part,'f2q',{lo:.5,hi:10,log:1,fmt:x=>x.toFixed(1),dflt:.7});
+    vk(k,'DECAY',Y,part,null,{lo:.005,hi:4,log:1,fmt:fT,dflt:.2,get:P=>P.tau*6.9,set:(P,x)=>{ P.tau=x/6.9; }});
+    vk(k,'LEVEL',Y,part,'lvl',{lo:0,hi:1.5,fmt:fPct,dflt:0}); }
+  { const row=dvEl('div','dosc'+(v.noise[0]&&v.noise[0].burst?'':' off'),'<div class="tag">CLAP</div>',nw), k=dvEl('div','dks',null,row), part=(V,mk)=>V.noise[0]||(mk?(V.noise[0]=nNew()):null);
+    vk(k,'BURSTS',Y,part,null,{lo:1,hi:6,fmt:x=>Math.round(x)+'',dflt:1,get:P=>P.burst?P.burst.n:1,set:(P,x)=>{ const n=Math.round(x); if(n<=1)P.burst=null; else { if(!P.burst){ P.burst={n,sp:.011,tau:.003,floor:.05,tail:.85}; dvw.created=true; } P.burst.n=n; } }});
+    vk(k,'SPACING',Y,part,null,{lo:.003,hi:.04,log:1,fmt:fT,dflt:.011,get:P=>P.burst?P.burst.sp:.011,set:(P,x)=>{ if(P.burst)P.burst.sp=x; }}); }
+  // METAL: the 808's six squares or the cowbell pair
+  const mNew=()=>({set:'808',mult:1,bpf:10000,bq:.9,hpf:7000,lvl:.3,atk:.001,tau:.05});
+  const ms=dvPanel(r2,'METAL','var(--re)',!v.metal), mr=dvEl('div','dosc',null,ms);
+  dvBtns(mr,[['OFF',''],['808 × 6','808'],['COWBELL','cow']],v.metal?v.metal.set:'',x=>{ const V=dvW(); if(!x)V.metal=null; else { if(!V.metal)V.metal=mNew(); V.metal.set=x; } dvSave(); dvRerender(); });
+  { const k=dvEl('div','dks',null,mr), part=(V,mk)=>V.metal||(mk?(V.metal=mNew()):null);
+    vk(k,'PITCH',R,part,'mult',{lo:.25,hi:4,log:1,fmt:fX,dflt:1});
+    vk(k,'BPF',R,part,'bpf',{lo:500,hi:16000,log:1,fmt:fHz,dflt:10000});
+    vk(k,'Q',R,part,'bq',{lo:.5,hi:10,log:1,fmt:x=>x.toFixed(1),dflt:.9});
+    vk(k,'HPF',R,part,null,{lo:20,hi:16000,log:1,fmt:fHz,dflt:20,get:P=>P.hpf||20,set:(P,x)=>{ P.hpf=x<=21?0:x; }});
+    vk(k,'DECAY',R,part,null,{lo:.01,hi:6,log:1,fmt:fT,dflt:.3,get:P=>P.tau*6.9,set:(P,x)=>{ P.tau=x/6.9; }});
+    vk(k,'LEVEL',R,part,'lvl',{lo:0,hi:1,fmt:fPct,dflt:0}); }
+  // CLICK
+  const cNew=()=>({pulse:0,phz:400,ptau:.001,tick:0,ttau:.003});
+  const cs=dvPanel(r2,'CLICK','var(--bl)',!v.click||!(v.click.pulse||v.click.tick)), ck=dvEl('div','dks',null,cs), cp=(V,mk)=>V.click||(mk?(V.click=cNew()):null);
+  vk(ck,'PULSE',B,cp,'pulse',{lo:0,hi:1,fmt:fPct,dflt:0});
+  vk(ck,'PITCH',B,cp,'phz',{lo:100,hi:4000,log:1,fmt:fHz,dflt:400});
+  vk(ck,'TICK',B,cp,'tick',{lo:0,hi:1,fmt:fPct,dflt:0});
+  // SAMPLE
+  const sNew=id=>({id,lvl:.7,atk:.001,tau:1.5,hpf:0,lpf:0,rate:1});
+  const ss=dvPanel(r2,'SAMPLE',G,!v.sample), sr=dvEl('div','dosc',null,ss);
+  const sid=Object.keys(SAMPLE_NAME), ssel=dvSelect(sr,sid.map(i=>SAMPLE_NAME[i]),v.sample?SAMPLE_NAME[v.sample.id]:'','—',nm=>{ const id=sid.find(i=>SAMPLE_NAME[i]===nm), V=dvW();
+    if(V.sample)V.sample.id=id; else V.sample=sNew(id); dvSave(); dvLoadSamples(); dvRerender(); });
+  ssel.style.minWidth='150px'; ssel.style.alignSelf='center';
+  if(v.sample){ const x=dvEl('button','db nl','✕',sr); x.title='Remove the sample'; x.onclick=()=>{ dvW().sample=null; dvSave(); dvRerender(); }; }
+  { const k=dvEl('div','dks',null,sr), part=(V,mk)=>V.sample||(mk?(V.sample=sNew(sid[0])):null);
+    vk(k,'TUNE',G,part,null,{lo:-24,hi:24,fmt:fSt,dflt:0,get:P=>12*Math.log2(P.rate||1),set:(P,x)=>{ P.rate=Math.pow(2,Math.round(x)/12); }});
+    vk(k,'DECAY',G,part,null,{lo:.05,hi:12,log:1,fmt:fT,dflt:10,get:P=>P.tau*6.9,set:(P,x)=>{ P.tau=x/6.9; }});
+    vk(k,'HPF',G,part,null,{lo:20,hi:12000,log:1,fmt:fHz,dflt:20,get:P=>P.hpf||20,set:(P,x)=>{ P.hpf=x<=21?0:x; }});
+    vk(k,'LPF',G,part,null,{lo:200,hi:20000,log:1,fmt:x=>x>=19900?'off':fHz(x),dflt:20000,get:P=>P.lpf||20000,set:(P,x)=>{ P.lpf=x>=19900?0:x; }});
+    vk(k,'LEVEL',G,part,'lvl',{lo:0,hi:1.5,fmt:fPct,dflt:0}); }
+  // whole-drum level of this voice
+  const lv=dvEl('div','dnote','Double-click a knob: back to the preset. Shift-drag: fine. Edits are a copy; the preset stays as it is'+(pad?' (this pad only: the kit keeps the rest).':'.'),drumRow);
+}
+// ---- KIT VIEW
+function padColor(v){ return !v?'#555':v.sample?'#9aa0a6':v.metal?'#d6372f':v.tone.length?'#e8672a':'#f2b632'; }
+function padEdited(p){ return !!(p.voice||p.lvl!==1||p.tune||p.decay!==1||p.tone||p.pan||p.vs!==1||p.mute||p.solo||p.choke!==undefined); }
+function kitViewRender(){
+  const kit=DRUM_KITS[drumSel.value]?drumSel.value:null, mine=kit&&!!userKits[kit];
+  const top=dvTop(drumRow,'KIT VIEW','EACH KEY A DRUM · REPEATS EVERY OCTAVE');
+  const kits=Object.keys(DRUM_KITS), pick=n=>{ drumSel.value=n; drumSel.onchange(); };
+  dvSelect(top,[],kit,kit?null:'— pick a kit —',pick,[['Kits',kits.filter(n=>!userKits[n])],['My kits',Object.keys(userKits)]]);
+  const prev=dvEl('button','db nl','&#9664;',top), next=dvEl('button','db nl','&#9654;',top);
+  prev.onclick=()=>dvStep(kits,kit,-1,pick); next.onclick=()=>dvStep(kits,kit,1,pick);
+  dvEl('div','dsp',null,top);
+  const sv=dvEl('button','db nl','SAVE AS NEW KIT',top), rs=dvEl('button','db nl','RESET KIT',top); sv.disabled=!kit; rs.disabled=!kit||!kitEdits[kit];
+  sv.onclick=()=>{ let n=prompt('Name for the new kit',kit.replace(/ Kit$/,'')+' (mine) Kit'); if(!n)return; n=n.trim().slice(0,40); if(!n)return;
+    if(DRUM_KITS[n]&&!userKits[n]){ alert('"'+n+'" is a built-in kit: pick another name.'); return; }
+    userKits[n]=dvClone(kitPads(kit)); DRUM_KITS[n]=userKits[n].map(p=>p.drum); delete kitEdits[n];
+    if(!userKits[kit]||n!==kit)delete kitEdits[kit];     // the edits now live in the new kit; the kit you started from goes back to how it was
+    const g=document.getElementById('myKitsGrp'); if(![...g.children].some(o=>o.textContent===n)){ const o=document.createElement('option'); o.textContent=n; g.appendChild(o); }
+    dvJput(KIT_USER_KEY,userKits); dvJput(KIT_EDIT_KEY,kitEdits); pick(n); };
+  rs.onclick=()=>{ delete kitEdits[kit]; dvSave(); dvRender(); };
+  if(mine){ const del=dvEl('button','db nl','DELETE KIT',top); del.onclick=()=>{ if(!confirm('Delete your kit "'+kit+'"?'))return;
+    delete userKits[kit]; delete kitEdits[kit]; delete DRUM_KITS[kit]; [...document.getElementById('myKitsGrp').children].forEach(o=>{ if(o.textContent===kit)o.remove(); });
+    dvJput(KIT_USER_KEY,userKits); dvJput(KIT_EDIT_KEY,kitEdits); pick('909 Kit'); }; }
+  const off=dvEl('button','db on','KIT VIEW',top); off.onclick=()=>dvMode(null);
+  dvMacros(drumRow,'KIT MACROS · WHOLE KIT · AUTOMATABLE IN THE DAW (PLUGIN)');
+  if(!kit){ dvEl('div','dnote','The drum picked in the Drums tab is a single drum, not a kit. Pick a kit above (each key plays a different drum).',drumRow); return; }
+  const pads=kitPads(kit), sel=dvw.sel=clamp(dvw.sel|0,0,11), anySolo=pads.some(p=>p.solo);
+  const pp=dvEl('div','dp',null,drumRow), ps=dvEl('div','dsec','<h2><i style="background:var(--ye)"></i>PADS · CLICK TO HEAR + EDIT</h2>',pp), grid=dvEl('div','pads',null,ps);
+  pads.forEach((p,i)=>{ const v=p.voice||DRUM_VOICE[p.drum];
+    const d=dvEl('div','pad'+(KIT_BLK.includes(i)?' blk':'')+(i===sel?' sel':'')+(p.mute||anySolo&&!p.solo?' mute':''),
+      '<div class="pbar" style="background:'+padColor(v)+'"></div><div class="pled"></div>'+(padEdited(p)?'<div class="ped" title="edited">✎</div>':'')+'<div class="pky">'+KIT_KEYS[i]+'</div><div><div class="psl">'+KIT_SLOTS[i]+'</div><div class="pdr"></div></div>',grid);
+    d.querySelector('.pdr').textContent=p.drum.replace(/ \((voice|sample)\)/,'')+(p.voice?' *':'');
+    d.dataset.i=i; d.onclick=()=>{ dvw.sel=i; dvRender(); if(!ctx)try{ ensureAudio(); }catch(e){} if(ctx)kitHit(kit,60+i,ctx.currentTime+.03,.9); }; });
+  // selected pad
+  const p=pads[sel], v=p.voice||DRUM_VOICE[p.drum];
+  const ep=dvEl('div','dp',null,drumRow), es=dvEl('div','dsec','<h2><i style="background:var(--re)"></i>SELECTED PAD · THIS KIT ONLY</h2>',ep), ed=dvEl('div','slotEd',null,es);
+  const who=dvEl('div','who','<div class="big"></div>',ed); who.firstChild.textContent=KIT_KEYS[sel]+'  '+KIT_SLOTS[sel].toUpperCase();
+  const W=()=>kitEditPads(kit)[sel], save=()=>{ dvSave(); }, hear=()=>{ if(!ctx)return; kitHit(kit,60+sel,ctx.currentTime+.03,.9); };
+  dvSelect(who,[],p.drum,null,n=>{ const q=W(); q.drum=n; q.voice=null; save(); dvRender(); hear(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); },DV_GROUPS());
+  dvEl('div','src',p.voice?'Edited sound (this kit\'s copy of '+p.drum+')':v&&v.sample?'Sample · CC0 (freesound.org)':'Drum voice preset',who);
+  const k=dvEl('div','dks',null,ed), C='#d6372f', pk=(l,key,lo,hi,lg,fmt,def)=>dvKnob(k,l,C,48,{lo,hi,log:!!lg,fmt,def,get:()=>kitPads(kit)[sel][key],set:x=>{ W()[key]=key==='tune'?Math.round(x):x; save(); },after:()=>{ hear(); dvRefreshPad(kit,sel); }});
+  pk('LEVEL','lvl',0,2,0,fDb,1); pk('TUNE','tune',-24,24,0,fSt,0); pk('DECAY','decay',.25,4,1,fX,1); pk('TONE','tone',-2,2,0,fOct,0); pk('PAN','pan',-1,1,0,fPan,0); pk('VEL SENS','vs',0,1,0,x=>Math.round(x*100)+'%',1);
+  const vb=dvEl('div','vb',null,ed), c1=dvEl('div','chips',null,vb), c2=dvEl('div','chips',null,vb);
+  const tb=(par,lab,on,fn)=>{ const b=dvEl('button','db'+(on?' on':''),lab,par); b.onclick=()=>{ fn(); save(); dvRender(); }; return b; };
+  tb(c1,'MUTE',p.mute,()=>{ W().mute=!p.mute; }); tb(c1,'SOLO',p.solo,()=>{ W().solo=!p.solo; });
+  const chk=p.choke!==undefined?p.choke:(v&&v.choke||''); tb(c2,'CHOKE: HATS',!!chk,()=>{ W().choke=chk?'':'hat'; });
+  const es2=dvEl('button','db nl','EDIT SOUND ▸',c2); es2.onclick=()=>{ dvw.pad={kit,slot:sel}; dvMode('drum'); };
+  if(padEdited(p)){ const rp=dvEl('button','db nl','RESET PAD',c2); rp.onclick=()=>{ const base=(userKits[kit]||DRUM_KITS[kit].map(padNew))[sel]; kitEditPads(kit)[sel]=Object.assign(padNew(base.drum),dvClone(base)); save(); dvRender(); }; }
+  dvEl('div','dnote','Pad edits are this kit\'s copy: the drum presets stay as they are. SAVE AS NEW KIT keeps them under a new name; RESET KIT drops them.',drumRow);
+}
+function dvRefreshPad(kit,i){ const d=drumRow.querySelector('.pad[data-i="'+i+'"]'); if(!d)return; const p=kitPads(kit)[i];
+  if(padEdited(p)&&!d.querySelector('.ped')){ const e=document.createElement('div'); e.className='ped'; e.textContent='✎'; d.appendChild(e); } }
+// a pad's LED flashes when it plays (keys, MIDI or the sequencer), timed to the hit
+function kvFlash(kit,i,t){ if(dvw.mode!=='kit'||kit!==drumSel.value)return; const ms=Math.max(0,(t-ctx.currentTime)*1000);
+  setTimeout(()=>{ const d=drumRow.querySelector('.pad[data-i="'+i+'"]'); if(!d)return; d.classList.add('hit'); setTimeout(()=>d.classList.remove('hit'),110); },ms); }
 
 // "Basic stab" in the Presets tab is the first dub stab
 const FIRST_STAB=DUB_STABS[Object.keys(DUB_STABS)[0]];
@@ -2050,7 +2519,7 @@ function refreshKeys(){
 function ensureAudio(){
   if(ctx){ if(ctx.state==='suspended')ctx.resume(); return; }
   try{ if(navigator.audioSession)navigator.audioSession.type='playback'; }catch(e){}   // iOS 17+: sound even with the silent switch on
-  ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}); setTimeout(()=>{ try{ dvLoadSamples(); }catch(e){} },0);      // decode the cymbal / hat samples now, so the first hit is not silent
   ctx.onstatechange=()=>{ if(ctx.state!=='running'&&ctx.state!=='closed')document.addEventListener('pointerdown',()=>{ try{ctx.resume()}catch(e){} },{once:true,capture:true}); };   // phone call, lock screen, tab switch
   const n=nodes;
   n.master=ctx.createGain(); n.master.gain.value=masterGain();
@@ -2401,7 +2870,7 @@ function makeVoice(midi,t0,scale,isRoot,fromMidi,accOct,gateAt,lfoStart){
     if(dp.bursts&&!drumBurst){ dp.bursts.forEach(b=>{ drumBurst=b; try{ makeVoice(midi,t0+b.at,scale,true,null,0,null,null); }finally{ drumBurst=null; } }); return {isReleased:()=>true,release(){},kill(){}}; }   // a clap: one short note per burst
     midi=dp.base+(dp.key?clamp(midi-60,-24,24):0); fromMidi=midi+dp.sweep;
     if(drumBurst){ gateAt=t0+drumBurst.hold; scale*=dp.lvl*drumBurst.lvl; } else { gateAt=t0+dp.hold; scale*=dp.lvl; } }
-  if(drumVoice){ if(isRoot)drumHit(drumVoice,midi,t0,.9*noteVel/110); return {isReleased:()=>true,release(){},kill(){}}; }   // DRUMS tab: a one-shot, no synth voice
+  if(drumVoice){ if(isRoot||DRUM_KITS[drumVoice])drumHit(drumVoice,midi,t0,.9*noteVel/110); return {isReleased:()=>true,release(){},kill(){}}; }   // DRUMS tab: a one-shot, no synth voice
   if(ccTpl==='vci400'&&midiAccessMain)vciEv.push({m:midi,t0,t1:gateAt?gateAt+.04:t0+.12});     // the VCI-400 light show follows every note the engine starts
   const f=makeVCF();
   const hp=voiceHPF(f.input);                 // the 106's HPF, before this voice's filter
@@ -3017,7 +3486,7 @@ function updNote(msg){ userNote.textContent=msg||(canPersist?'':'Storage is bloc
 function persistUser(){ try{ localStorage.setItem(USER_KEY,JSON.stringify(userPatches)); canPersist=true; }catch(e){ canPersist=false; } updNote(); syncSoon(); }
 // ---- backup of everything (patches, sequencer pattern, MIDI map, recording length): one JSON file. The Mac app keeps it in iCloud Drive by itself; on the web / phone it is the download and import buttons ----
 var SYNC_STAMP='dubChords106.syncStamp', syncReady=false, syncTimer=null;
-const syncKeys=()=>[SEQ_KEY,MAP_KEY,REC_LEN_KEY];   // a function: these constants are defined further down the script
+const syncKeys=()=>[SEQ_KEY,MAP_KEY,REC_LEN_KEY,DV_EDIT_KEY,KIT_EDIT_KEY,KIT_USER_KEY];   // a function: these constants are defined further down the script
 function syncBundle(){
   const extra={}; syncKeys().forEach(k=>{ try{ const v=localStorage.getItem(k); if(v!==null)extra[k]=v; }catch(e){} });
   return {app:'dub-chords-106',version:2,saved:Date.now(),patches:userPatches,extra};
@@ -4444,8 +4913,27 @@ const DEMOS={
   // Groove 04: a saved user patch and its 16-step pattern (1/8 steps, C major), loaded exactly as saved.
   'Groove 04':{preset:null,chords:false,params:()=>Object.assign({"scale":"Major","rootKey":"C","cSize":"7th","chType":"Minor 7","lfoW":"sine","lfoR":0.3,"lfoDel":0,"vib":0,"lfoD":0,"pw":0.45,"pwMod":0,"o1w":"sawtooth","o1o":0,"o1d":0,"o1l":0.9,"o2w":"square","o2o":0,"o2d":0,"o2l":0.25,"o3w":"square","o3o":-1,"o3d":0,"o3l":0,"subW":"square","subL":0.15,"nzL":0,"hpf":20,"hpfM":"Flat","fc":1828.3656339877798,"fq":7.4,"fkey":0.5,"famt":2.2,"fA":0.002,"fD":0.2,"fS":0.15,"fR":0.06,"aA":0.002,"aD":0.25,"aS":0.45,"aR":0.06,"vcaMode":"Env","chMode":"I","chMix":0.6,"chDepth":0.8,"chRate":1,"dMode":"Ping-pong","div":"Dotted 1/8","divR":"= L","bpm":124,"dFb":0.37,"dHp":300,"dTone":4000,"dMix":0.63,"dSpread":0,"dWidth":0.5,"rSize":4.8,"rDamp":5000,"rPre":0.02,"rMix":1,"flMode":"Phaser","flSync":"1 bar","flRate":0.3,"flDepth":0.8,"flFb":0.45,"flMix":0,"vmode":"Poly 1","porta":0,"tune":0,"bendDco":2,"bendVcf":0,"modVib":0,"modVcf":0,"strum":0,"vol":1,"boost":4,"scOn":"Off","scPat":"Four on floor","scTarget":"Everything","scDepth":0.7,"scAtk":0.004,"scRel":0.25,"arpDir":"Up","arpRate":"1/16","arpRange":"1 oct","arpOn":"Off","arpHold":"Off","arpPlay":"Arp","arpStyle":"Smart","arpGate":0.5,"arpSwing":50,"arpDens":0.5,"chordOn":false},{boost:GROOVE_BOOST}),
     seq:()=>({"steps":[{"s":1,"d":9},{"s":1,"d":5,"n":[60]},{"s":1,"d":5,"n":[62]},{"s":1,"d":7},{"s":1,"d":3},{"s":1,"d":3},{"s":1,"d":5},{"s":1,"d":3},{"s":1,"d":4},{"s":1,"d":4},{"s":1,"d":6},{"s":1,"d":4},{"s":1,"d":5},{"s":1,"d":5},{"s":1,"d":7},{"s":1,"d":5}],"len":16,"rate":"1/8","gate":0.28,"swing":51,"oct":0})},
-  'Bass 05':{preset:null,chords:false,params:()=>Object.assign({"scale":"Major","rootKey":"C","cSize":"7th","chType":"Minor 7","lfoW":"sine","lfoR":0.4,"lfoDel":0,"vib":0,"lfoD":0,"pw":0.3,"pwMod":0,"o1w":"square","o1o":-1,"o1d":0,"o1l":0.87,"o2w":"square","o2o":-1,"o2d":0,"o2l":0,"o3w":"triangle","o3o":-2,"o3d":0,"o3l":0,"subW":"square","subL":0,"nzL":0,"hpf":20,"hpfM":"Std","fc":368.27912930814,"fq":3,"fkey":0.4,"famt":2.2,"fA":0.004,"fD":0.2,"fS":0.1,"fR":0.2,"aA":0.004,"aD":0.35,"aS":0.9,"aR":0.1,"vcaMode":"Env","chMode":"Off","chMix":0.5,"chDepth":1,"chRate":1,"dMode":"Stereo","div":"1/8","divR":"= L","bpm":124,"dFb":0.25,"dHp":180,"dTone":1800,"dMix":0.07,"dSpread":0,"dWidth":0.6,"rSize":1.5,"rDamp":2500,"rPre":0,"rMix":0.3,"flMode":"Phaser","flSync":"1 bar","flRate":0.3,"flDepth":0.8,"flFb":0.45,"flMix":0,"vmode":"Poly 1","porta":0,"tune":0,"bendDco":2,"bendVcf":0,"modVib":0,"modVcf":0,"strum":0,"vol":0.7,"boost":0,"scOn":"Off","scPat":"Four on floor","scTarget":"Everything","scDepth":0.7,"scAtk":0.004,"scRel":0.25,"arpDir":"Up","arpRate":"1/16","arpRange":"1 oct","arpOn":"Off","arpHold":"Off","arpPlay":"Arp","arpStyle":"Smart","arpGate":0.5,"arpSwing":50,"arpDens":0.5,"chordOn":false}),
+  'Bass 05':{preset:null,chords:false,params:()=>Object.assign({"scale":"Major","rootKey":"C","cSize":"7th","chType":"Minor 7","lfoW":"sine","lfoR":0.4,"lfoDel":0,"vib":0,"lfoD":0,"pw":0.3,"pwMod":0,"o1w":"square","o1o":-1,"o1d":0,"o1l":0.87,"o2w":"square","o2o":-1,"o2d":0,"o2l":0,"o3w":"triangle","o3o":-2,"o3d":0,"o3l":0,"subW":"square","subL":0,"nzL":0,"hpf":20,"hpfM":"Std","fc":368.27912930814,"fq":3,"fkey":0.4,"famt":2.2,"fA":0.004,"fD":0.2,"fS":0.1,"fR":0.2,"aA":0.004,"aD":0.35,"aS":0.9,"aR":0.1,"vcaMode":"Env","chMode":"Off","chMix":0.5,"chDepth":1,"chRate":1,"dMode":"Stereo","div":"1/8","divR":"= L","bpm":124,"dFb":0.25,"dHp":180,"dTone":1800,"dMix":0.07,"dSpread":0,"dWidth":0.6,"rSize":1.5,"rDamp":2500,"rPre":0,"rMix":0.3,"flMode":"Phaser","flSync":"1 bar","flRate":0.3,"flDepth":0.8,"flFb":0.45,"flMix":0,"vmode":"Poly 1","porta":0,"tune":0,"bendDco":2,"bendVcf":0,"modVib":0,"modVcf":0,"strum":0,"vol":0.7,"boost":4,"scOn":"Off","scPat":"Four on floor","scTarget":"Everything","scDepth":0.7,"scAtk":0.004,"scRel":0.25,"arpDir":"Up","arpRate":"1/16","arpRange":"1 oct","arpOn":"Off","arpHold":"Off","arpPlay":"Arp","arpStyle":"Smart","arpGate":0.5,"arpSwing":50,"arpDens":0.5,"chordOn":false}),
     seq:()=>({"steps":[{"s":1,"d":5},{"s":0,"d":0,"n":[60]},{"s":0,"d":3},{"s":0,"d":0},{"s":1,"d":5},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":3},{"s":0,"d":3},{"s":0,"d":0},{"s":1,"d":3},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":3},{"s":0,"d":0},{"s":1,"d":-3},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-3},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":0},{"s":0,"d":0},{"s":1,"d":-1},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-1},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0}],"len":64,"rate":"1/16","gate":1,"swing":51,"oct":0})},
+  // FULL DRUMS: a 4-bar 4/4 house beat on the "909 + Real Cymbals Kit" (each note = a drum: 36 kick, 37 rim, 38 snare, 39 clap, 40/41/43 toms,
+  // 42 closed hat, 44 pedal hat, 45 crash, 46 open hat, 47 ride). Kick on every beat, clap on 2 and 4, open hat on every offbeat (choked by the
+  // closed 16ths), rim ghosts (no ride); bar 4 ends with a clap/snare build. Crash on the first beat of the loop.
+  'Full drums · house 4/4':{preset:null,chords:false,drum:'909 + Real Cymbals Kit',
+    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:.06,vol:.45,strum:0,porta:0}),
+    seq:()=>{ const steps=Array.from({length:64},()=>({s:0,d:0})), at={};
+      const put=(bar,ks,m)=>ks.forEach(k=>{ const i=bar*16+k-1; (at[i]=at[i]||new Set()).add(m); });
+      for(let b=0;b<4;b++){
+        put(b,[1,5,9,13],36);                    // four on the floor
+        put(b,[5,13],39);                        // clap on 2 and 4
+        put(b,[3,7,11,15],46);                   // open hat on the offbeat
+        put(b,[2,4,6,8,10,12,14,16],42);         // closed 16ths in between (they also choke the open hat)
+      }
+      put(1,[8,15],37); put(2,[4,12],37);        // rim ghosts
+      put(3,[14,15,16],38); put(3,[16],39);      // build into the loop
+      put(0,[1],45);                             // crash on the one
+      const acc=new Set([0,16,32,48,4,12,20,28,36,44,52,60,63]);
+      Object.keys(at).forEach(i=>{ steps[i]={s:acc.has(+i)?2:1,d:0,n:[...at[i]].sort((a,b)=>a-b)}; });
+      return {steps,len:64,rate:'1/16',gate:.5,swing:54,oct:0}; }},
   // DRUM demos: one drum sound and its pattern each (Drums tab), 16ths at 124 BPM, so a beat starts in one click. [steps 1-16 that hit, steps that accent]
   ...Object.fromEntries([
     ['Kick · 909 four on the floor','909 Kick',[1,5,9,13],[],50],
@@ -4652,7 +5140,7 @@ function drawMeter(){
     if(id==='scale'||id==='rootKey'){ try{ refreshKeys(); seqDraw(); }catch(e){} }
   }); }
   J.addEventListener('param',e=>{ known[e.id]=true; applyIn(e.id,e.value); });
-  J.addEventListener('initDone',()=>{ window.__LIVE=true; lastG=JSON.stringify(arp.pat); lastS=JSON.stringify(seqState()); try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
+  J.addEventListener('initDone',()=>{ window.__LIVE=true; lastDM=JSON.stringify(drumMacro); lastG=JSON.stringify(arp.pat); lastS=JSON.stringify(seqState()); try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
   J.addEventListener('pattern',e=>{ inbound(()=>{
     try{ if(e.groove){ const g=cleanGroove(JSON.parse(e.groove)); if(g){ arp.pat=g; arp.hit=0; drawSteps(); lastG=JSON.stringify(arp.pat); } } }catch(x){}
     try{ if(e.seq){ seqApply(JSON.parse(e.seq)); lastS=JSON.stringify(seqState()); } }catch(x){}
@@ -4711,9 +5199,18 @@ function drawMeter(){
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l)}); };
   lpSay('Press play in GarageBand, then LOOP: it records from the next bar line and repeats; + LAYER adds more.');
+  // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
+  const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
+  let lastDP=null, lastDM='';
+  Object.keys(DMK).forEach(id=>{ setters[id]=v=>{ const k=DMK[id]; v=+v; if(Math.abs(drumMacro[k]-v)<1e-4)return;     // the echo of our own change: leave the knob alone
+    drumMacro[k]=v; lastDM=JSON.stringify(drumMacro); try{ if(dvw.mode)dvRender(); }catch(x){} }; });
   // patterns edited on the page go to the plugin
   setInterval(()=>{ if(!window.__LIVE)return; const g=JSON.stringify(arp.pat), s=JSON.stringify(seqState());
-    if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); } },250);
+    if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); }
+    const dm=JSON.stringify(drumMacro); if(dm!==lastDM){ lastDM=dm; Object.keys(DMK).forEach(id=>J.emitEvent('setParam',{id,value:drumMacro[DMK[id]]})); }
+    let dp=''; try{ dp=JSON.stringify(drumProg()); }catch(x){}
+    if(lastDP===null)lastDP=dp;       // the first look: what the song already has stays (the page does not restore its Drums tab yet)
+    else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp}); } },250);
   J.emitEvent('ready',{});
 })();
 </script>

@@ -1,3 +1,34 @@
+**START HERE (2026-11-12 night): DRUM PORT (step 4) DONE in the AU, installed, auval PASS. NOT yet tried in GarageBand by the user. VST3/Windows not built (user: AU only for now).**
+- Source/DrumVoice.h = port of web voiceHit/kitHit. Page sends the drum in use as data ('drumProg' event = web drumProg(): one voice or 12 pads with trims), saved in state ('drumProg').
+  'drum' param got a last choice "Voice / Kit" (drums::kVoiceKit). 6 new automatable params dmTune dmDecay dmTone dmSnap dmDrive dmLevel (group Drums) <-> page drumMacro (make_plugin_ui.py hooks).
+- Pan: web now uses a BALANCE pan (centre = unchanged) so the plugin can do it as mid + side; plugin adds side after the chorus (PluginProcessor renderFx). Kits play every chord note (drumKitAll).
+- Samples: Resources/drum-samples/*.mp3 embedded (DubSamples), decoded by JUCE MP3 (JUCE_USE_MP3AUDIOFORMAT), trimmed by the Lavc tag delay + 529 decoder delay (= Chrome's decode exactly),
+  resampled to the host rate with WindowedSinc in the background. The plugin page does not need drum-samples.js.
+- Verified with test/dvtest (DrumVoiceTest target, compares to web renders, scratch scripts web.mjs): synth voices within ~1 dB (claps/cymbals up to 2-3 dB in single noisy 10 ms windows), samples within 0.3 dB, kit pads incl. pan/tune/decay match.
+- Web index.html: drumProg(), balance pan, P.drum='Voice / Kit' for voice drums/kits - committed locally, NOT deployed yet.
+- Gaps: when a song reopens, the page's Drums tab/kit view doesn't show the saved drum (the plugin still plays it). Backup of the previous AU: ~/Desktop/dub-chords-plugin-backup-2026-11-12-before-drum-port.
+
+**START HERE (2026-11-12, after Drum view + Kit view): BOTH VIEWS BUILT in the web app (uncommitted, not pushed). User has not tried them yet.**
+- Samples moved out: ~/Desktop/dub-chords/drum-samples.js (window.DRUM_SAMPLES, ~1 MB), fetched by a <script> tag on first sample drum/kit (dvLoadSamples). index.html back to ~0.5 MB.
+  sw.js caches it (cache v2); desktop/package.json "sync" copies it too. PLUGIN: make_plugin_ui.py must inline drum-samples.js (page skips the fetch if window.DRUM_SAMPLES exists) - do in step 4.
+- Drums tab shows DRUM VIEW + KIT VIEW buttons (body.drumtab); views live in #drumRow (hide rowA/rowB/junoRow). Code: "DRUM VIEW + KIT VIEW" block after the drum optgroups.
+- Edits never touch presets: dvEdits (Drum view on a drum), kitEdits (pads per kit; RESET KIT), userKits (SAVE AS NEW KIT, "My kits" group, DELETE KIT). localStorage keys
+  dubChords106.drumEdits / .kitEdits / .userKits, included in backup sync (syncKeys). Kits play through kitHit (pad drum/voice copy, lvl/tune/decay/tone/pan/vel sens/mute/solo/choke).
+- Kits use the ORIGINAL presets (not Drum-view edits of a standalone drum); a pad's own sound is changed only via EDIT SOUND (Drum view in pad mode, BACK TO KIT).
+- Verified headless: all 33 voice drums still 0.00 dB vs old, kits via pads identical, no JS errors, desktop + phone screenshots OK, save-as/edit-sound/localStorage work.
+- Not done: playing a key flashes the pad LED but does not select the pad; macros (drumMacro) are global and not saved. Next: user listens/tries; then plugin step 4.
+
+**START HERE (2026-11-12 evening, end of a long session): BUILD DRUM VIEW + KIT VIEW in the web app.**
+Read DRUM_VOICE_SPEC.md to the end (all decisions + what is built). Design mocks (approved): UI/drum-view-mock.html and UI/kit-view-mock.html - copy their look into index.html.
+Decisions: TWO separate buttons DRUM VIEW and KIT VIEW in the Drums tab (like JUNO VIEW / DEEPMIND VIEW). Pads KEEP Pan + Velocity sensitivity (new: the voice needs a per-hit pan + vel-sens).
+Pad edits = per-kit copy (originals untouched), SAVE AS NEW KIT; EDIT SOUND on a pad -> Drum view for that slot. Macros (6) whole kit / whole drum; only they are DAW-automatable later.
+Built today (web index.html, UNCOMMITTED, backup ~/Desktop/dub-chords-index.html.bak-2026-11-12-before-drum-voice): voiceHit + 33 "(voice)" presets (identical to old drums, tools/drum_voice_compare.mjs),
+20 CC0 samples (10 cymbals, 10 hats, base64, ~1.1 MB; index.html 1.55 MB), hat choke, 15 kits, demo "Full drums · house 4/4" (no ride: user disliked it).
+Open questions to ask first: move samples to a separate lazily-loaded file (app back to ~0.5 MB)? (proposed, not answered). Ride Zildjian 20 sample needs taming (user will check sounds).
+Plugin: none of the drum voice/samples/kits yet (step 4). Nothing pushed; hold Windows zips/pushes until the user says.
+
+**START HERE (2026-11-12 late): DRUM VOICE step 2 DONE on the web (see end of DRUM_VOICE_SPEC.md); next = step 3, Drum view.** Not listened to by the user yet; web index.html uncommitted.
+
 **START HERE (2026-11-12 night): DRUM VOICE.** Read DRUM_VOICE_SPEC.md (spec + the user's decisions) and the "Drums as synth patches" notes below. Next step = spec step 2:
 build the parametric Roland-style drum voice in the WEB app first (index.html, backup ~/Desktop/dub-chords-index.html.bak-2026-11-12-before-drum-voice), presets for
 all 33 old drums, verified offline vs the old drums with the headless-Chrome harness (tools/drum_compare.mjs (usage: node tools/drum_compare.mjs <abs index.html> "<setup JS>" ...) is node + CDP on

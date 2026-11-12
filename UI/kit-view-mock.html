@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kit View mock</title>
+<style>
+/* colours and panel styling copied from the Juno view (index.html #junoRow) */
+:root{--fg:#f4f4ef;--dim:#b8bbbf;--line:#7a7d82;--cap:#ececE6;--or:#e8672a;--ye:#f2b632;--re:#d6372f;--bl:#2f7fc1;--bg:#1d1f22}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:600 12px/1.2 -apple-system,"Helvetica Neue",Arial,sans-serif;padding:24px}
+.wrap{max-width:1360px;margin:0 auto}
+.note{color:var(--dim);font-weight:500;font-size:13px;margin:0 0 14px;line-height:1.5}
+.note b{color:var(--fg)}
+.jstripe{height:5px;border-radius:2px;background:linear-gradient(90deg,var(--or) 0 25%,var(--ye) 25% 50%,var(--re) 50% 75%,var(--bl) 75%);margin-bottom:-2px}
+.jpanel{display:flex;flex-wrap:wrap;align-items:flex-start;background:linear-gradient(#3c3e42,#303236);border:1px solid #000;border-radius:5px;padding:16px 8px 14px;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 8px #0008;margin-bottom:14px}
+.top{align-items:center;gap:14px;padding:12px 14px}
+.title{font:italic 900 22px/1 -apple-system,"Helvetica Neue",Arial;letter-spacing:.12em;color:var(--fg)}
+.title small{display:block;font:700 9px/1.6 inherit;font-style:normal;letter-spacing:.3em;color:var(--dim)}
+select{background:#1b1c1f;color:var(--fg);border:1px solid #000;border-radius:4px;padding:7px 8px;font:700 13px inherit;min-width:230px}
+.btn{background:linear-gradient(#4a4c51,#393b3f);color:var(--fg);border:1px solid #000;border-radius:4px;padding:8px 12px;font:800 11px inherit;letter-spacing:.08em;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff22}
+.btn::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#3a1512;margin-right:7px;box-shadow:0 0 0 1px #000;vertical-align:-1px}
+.btn.on::before{background:#ff4a3c;box-shadow:0 0 0 1px #000,0 0 8px #ff4a3c}
+.sp{flex:1}
+.sec{padding:0 12px;border-left:1px solid var(--line)}
+.sec:first-child{border-left:0}
+.sec h2{margin:0 0 12px;font-size:10.5px;letter-spacing:.24em;color:var(--fg);white-space:nowrap}
+.sec h2 i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:8px;vertical-align:2px}
+.knobs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.k{display:flex;flex-direction:column;align-items:center;width:52px;user-select:none}
+.k canvas{cursor:ns-resize;touch-action:none}
+.k .v{font-size:10px;color:var(--dim);margin-top:2px;font-variant-numeric:tabular-nums;height:12px}
+.k .l{font-size:9.5px;letter-spacing:.06em;margin-top:3px;text-align:center;white-space:nowrap}
+.big .k{width:78px}
+.btns{display:flex;flex-direction:column;gap:5px;margin-right:6px}
+.btns .btn{padding:6px 8px;font-size:10.5px}
+.row2{display:flex;gap:14px;flex-wrap:wrap}.row2 .panel{flex-basis:380px}
+.panel{flex:1 1 300px;min-width:0}
+.panel.dimmed{opacity:.32;filter:saturate(.3)}
+.panel.dimmed h2::after{content:"  not used by this drum";letter-spacing:.06em;color:var(--dim);font-weight:600}
+.osc{display:flex;gap:6px;align-items:flex-end;padding:8px 0;border-top:1px solid #ffffff12}
+.osc:first-of-type{border-top:0;padding-top:0}
+.osc .tag{width:22px;font-size:10px;color:var(--dim);align-self:center}
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--dim);font-size:11px;font-weight:500;margin-top:6px}
+@media (max-width:700px){body{padding:12px}.big .k{width:62px}.sec{border-left:0;padding:8px 6px}.osc{flex-wrap:wrap}.btns{flex-direction:row;width:100%}.osc .tag{width:100%}.big .knobs{gap:4px}.big .k{width:30%}}
+
+.pads{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;width:100%}
+.pad{position:relative;background:linear-gradient(#ececE6,#cfd0ca);color:#1b1c1f;border:1px solid #000;border-radius:4px;padding:8px 6px 9px;min-height:96px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 -3px 0 #0003}
+.pad.blk{background:linear-gradient(#2a2b2e,#18191b);color:var(--fg)}
+.pad .key{font:900 11px inherit;letter-spacing:.08em;opacity:.65}
+.pad .slot{font:800 10px inherit;letter-spacing:.06em;text-transform:uppercase}
+.pad .dr{font:600 10px/1.25 inherit;opacity:.75;word-break:break-word}
+.pad .bar{position:absolute;left:0;right:0;top:0;height:4px;border-radius:4px 4px 0 0}
+.pad .led{position:absolute;right:6px;top:9px;width:8px;height:8px;border-radius:50%;background:#3a1512;box-shadow:0 0 0 1px #000}
+.pad.sel{outline:3px solid var(--or);outline-offset:1px}
+.pad.sel .led,.pad.hit .led{background:#ff4a3c;box-shadow:0 0 0 1px #000,0 0 8px #ff4a3c}
+.pad.mute{opacity:.4}
+.slotEd{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;width:100%}
+.slotEd .who{min-width:220px}
+.slotEd .who .big{font:italic 900 18px inherit;letter-spacing:.06em;margin-bottom:8px}
+.slotEd .who select{width:100%}
+.slotEd .who .src{font-size:10px;color:var(--dim);margin-top:6px;font-weight:500}
+.vb{display:flex;flex-direction:column;gap:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:700px){.pads{grid-template-columns:repeat(4,1fr)}.pad{min-height:84px}.sec h2{white-space:normal;line-height:1.6}}
+</style></head><body><div class="wrap">
+<p class="note"><b>Kit View design mock.</b> Not wired to sound. Click a pad to select it; in the real thing, playing a key would also select it and flash its LED.
+Selected pad = <b>A# Open Hat</b>. The slot editor changes only this kit's copy of that sound. The original preset stays as it is, and <b>EDIT SOUND</b> opens the full Drum View for that slot.</p>
+
+<div class="jstripe"></div>
+<div class="jpanel top">
+  <div class="title">KIT VIEW<small>EACH KEY A DRUM · REPEATS EVERY OCTAVE</small></div>
+  <select><option>909 + Real Cymbals Kit</option></select>
+  <button class="btn">◀</button><button class="btn">▶</button>
+  <div class="sp"></div>
+  <button class="btn">SAVE AS NEW KIT</button>
+  <button class="btn">RESET KIT</button>
+  <button class="btn on">DRUM VIEW</button>
+</div>
+
+<div class="jpanel big">
+  <div class="sec"><h2><i style="background:var(--or)"></i>KIT MACROS · WHOLE KIT · AUTOMATABLE IN THE DAW</h2>
+    <div class="knobs" id="macros"></div></div>
+</div>
+
+<div class="jpanel"><div class="sec" style="width:100%"><h2><i style="background:var(--ye)"></i>PADS</h2>
+  <div class="pads" id="pads"></div></div></div>
+
+<div class="jpanel"><div class="sec" style="width:100%"><h2><i style="background:var(--re)"></i>SELECTED PAD</h2>
+  <div class="slotEd">
+    <div class="who"><div class="big" id="selName">A#  OPEN HAT</div>
+      <select id="selDrum"></select>
+      <div class="src" id="selSrc">Sample · CC0 freesound 93912 (pjcohen)</div></div>
+    <div class="knobs" id="slotK"></div>
+    <div class="vb"><div class="chips"><button class="btn">MUTE</button><button class="btn">SOLO</button></div>
+      <div class="chips"><button class="btn on">CHOKE: HATS</button><button class="btn">EDIT SOUND ▸</button></div></div>
+  </div></div></div>
+
+<div class="legend"><span>White pads = white keys, dark pads = black keys (C … B, the same in every octave)</span><span>Top colour = sound type: orange tone · yellow noise · red metal · grey sample</span><span>Orange outline = selected pad · faded pad (F) = muted</span></div>
+</div>
+<script>
+function knob(parent,label,val,fmt,col,size){
+  size=size||40; const d=document.createElement('div'); d.className='k';
+  const c=document.createElement('canvas'), dpr=devicePixelRatio||1; c.width=c.height=size*dpr; c.style.width=c.style.height=size+'px';
+  const v=document.createElement('div'); v.className='v'; const l=document.createElement('div'); l.className='l'; l.textContent=label;
+  d.append(c,v,l); parent.appendChild(d); let n=val;
+  const draw=()=>{ const g=c.getContext('2d'), r=size/2; g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,size,size);
+    const a0=Math.PI*.75, a=a0+n*Math.PI*1.5;
+    g.lineWidth=3; g.strokeStyle='#17181a'; g.beginPath(); g.arc(r,r,r-3,a0,a0+Math.PI*1.5); g.stroke();
+    g.strokeStyle=col; g.beginPath(); g.arc(r,r,r-3,a0,a); g.stroke();
+    const gr=g.createLinearGradient(0,0,0,size); gr.addColorStop(0,'#55585e'); gr.addColorStop(1,'#26282b');
+    g.fillStyle=gr; g.beginPath(); g.arc(r,r,r-7,0,7); g.fill(); g.lineWidth=1; g.strokeStyle='#000'; g.stroke();
+    g.strokeStyle='#ececE6'; g.lineWidth=2.5; g.lineCap='round'; g.beginPath(); g.moveTo(r+Math.cos(a)*(r*.25),r+Math.sin(a)*(r*.25)); g.lineTo(r+Math.cos(a)*(r-9),r+Math.sin(a)*(r-9)); g.stroke();
+    v.textContent=fmt(n); };
+  let y0,n0; c.onpointerdown=e=>{ y0=e.clientY; n0=n; c.setPointerCapture(e.pointerId); };
+  c.onpointermove=e=>{ if(y0==null)return; n=Math.max(0,Math.min(1,n0+(y0-e.clientY)/180)); draw(); };
+  c.onpointerup=()=>{ y0=null; }; draw(); }
+
+const hz=(a,b)=>n=>{ const f=a*Math.pow(b/a,n); return f>=1000?(f/1000).toFixed(1)+'k':Math.round(f)+''; };
+const M=document.getElementById('macros');
+[['TUNE',.5,n=>((n-.5)*48).toFixed(0)+' st'],['DECAY',.5,n=>'×'+Math.pow(4,(n-.5)*2).toFixed(2)],['TONE',.5,n=>((n-.5)*4).toFixed(1)+' oct'],
+ ['SNAP',.5,n=>'×'+Math.pow(4,(n-.5)*2).toFixed(2)],['DRIVE',0,n=>(n*4).toFixed(1)],['LEVEL',.75,n=>(20*Math.log10(n/.75+1e-6)).toFixed(1)+' dB']]
+ .forEach(([l,v,f])=>knob(M,l,v,f,'#e8672a',62));
+const KEYS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], BLK=[1,3,6,8,10];
+const SLOT=['Kick','Rim','Snare','Clap','Low Tom','Mid Tom','Closed Hat','High Tom','Pedal Hat','Crash','Open Hat','Ride'];
+const DR=['909 Kick (voice)','909 Rimshot (voice)','909 Snare (voice)','909 Clap (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','Closed Hat Skiba Tip (sample)','909 High Tom (voice)','Pedal Hat Skiba (sample)','Crash Meinl 18 (sample)','Open Hat Skiba (sample)','Ride Zildjian 20 (sample)'];
+const COL=['#e8672a','#e8672a','#f2b632','#f2b632','#e8672a','#e8672a','#9aa0a6','#e8672a','#9aa0a6','#9aa0a6','#9aa0a6','#9aa0a6'];
+const P=document.getElementById('pads'); let sel=10;
+const SK=document.getElementById('slotK'), sd=document.getElementById('selDrum');
+DR.concat(['808 Open Hat (voice)','909 Open Hat (voice)','Open Hat Sizzle (sample)','Open Hat Meinl Foot (sample)']).forEach(n=>{ const o=document.createElement('option'); o.textContent=n; sd.appendChild(o); });
+function slotKnobs(){ SK.innerHTML='';
+  knob(SK,'LEVEL',.75,n=>(20*Math.log10(n/.75+1e-6)).toFixed(1)+' dB','#d6372f',48); knob(SK,'TUNE',.5,n=>((n-.5)*24).toFixed(0)+' st','#d6372f',48);
+  knob(SK,'DECAY',.5,n=>'×'+Math.pow(4,(n-.5)*2).toFixed(2),'#d6372f',48); knob(SK,'TONE',.5,n=>((n-.5)*4).toFixed(1)+' oct','#d6372f',48);
+  knob(SK,'PAN',.5,n=>n<.48?'L'+Math.round((.5-n)*200):n>.52?'R'+Math.round((n-.5)*200):'C','#d6372f',48); knob(SK,'VEL SENS',.6,n=>Math.round(n*100)+'%','#d6372f',48); }
+function draw(){ P.innerHTML=''; KEYS.forEach((k,i)=>{ const d=document.createElement('div'); d.className='pad'+(BLK.includes(i)?' blk':'')+(i===sel?' sel':'')+(i===5?' mute':'');
+  d.innerHTML='<div class="bar" style="background:'+COL[i]+'"></div><div class="led"></div><div class="key">'+k+'</div><div><div class="slot">'+SLOT[i]+'</div><div class="dr">'+DR[i].replace(/ \((voice|sample)\)/,'')+'</div></div>';
+  d.onclick=()=>{ sel=i; draw(); }; P.appendChild(d); });
+  document.getElementById('selName').textContent=KEYS[sel]+'  '+SLOT[sel].toUpperCase(); sd.value=DR[sel];
+  document.getElementById('selSrc').textContent=/sample/.test(DR[sel])?'Sample · CC0 (freesound)':'Drum voice preset'; slotKnobs(); }
+draw();
+</script></body></html>
