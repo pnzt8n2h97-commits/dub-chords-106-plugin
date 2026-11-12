@@ -1801,14 +1801,47 @@ tabMotion.onclick=()=>{ tabPick('mot'); tabMotion.blur(); };
 // (C3 = the stock tuning). An accent step hits harder. The patch turns chorus and delay off and keeps a touch of reverb; turn them back up for dub.
 const drumSel=document.getElementById('drumSel'), tabDrums=document.getElementById('tabDrums');
 let drumVoice=null;     // the drum sound in use, or null for the normal synth
-function drumSet(name){ drumVoice=name||null; P.drum=name||'Off'; }      // P.drum: the AU / VST plugin plays its own drums from this (its 'drum' parameter); unused on the web
+function drumSet(name){ drumPatch=DRUM_PATCH[name]||null; drumVoice=drumPatch?null:(name||null); P.drum=name||'Off'; }      // P.drum: the AU / VST plugin plays its own drums from this (its 'drum' parameter); unused on the web
 const DRUMS=['808 Kick','808 Kick (Long)','808 Snare','808 Clap','808 Rimshot','808 Closed Hat','808 Open Hat','808 Cymbal','808 Cowbell','808 Clave','808 Maracas',
   '808 Low Tom','808 Mid Tom','808 High Tom','808 Low Conga','808 Mid Conga','808 High Conga',
   '909 Kick','909 Kick (Hard)','909 Snare','909 Snare (Snappy)','909 Clap','909 Rimshot','909 Closed Hat','909 Open Hat','909 Crash','909 Ride',
   '909 Low Tom','909 Mid Tom','909 High Tom','Bongo Low','Bongo High','Tambourine'];
-DRUMS.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; drumSel.appendChild(o); });
-drumSel.onchange=()=>{ fxFlush(); applyParams(Object.assign({},JUNO_BASE,{chMode:'Off',dMix:0,rMix:.06,strum:0,porta:0})); drumSet(drumSel.value); drumSel.blur(); };
+
+drumSel.onchange=()=>{ fxFlush(); const dp=DRUM_PATCH[drumSel.value];
+  if(dp){ applyParams(Object.assign({},JUNO_BASE,DRUM_BASE,dp.p)); drumSet(drumSel.value); }
+  else{ applyParams(Object.assign({},JUNO_BASE,{chMode:'Off',dMix:0,rMix:.06,strum:0,porta:0})); drumSet(drumSel.value); } drumSel.blur(); };
 tabDrums.onclick=()=>{ tabPick('drum'); tabDrums.blur(); };
+// ---- DRUMS as synth patches: the drum is the synth itself (a sine DCO, its pitch gliding down, the amp envelope as the decay), so every knob shapes it.
+// Picking one loads its knobs; a hit is one synth note on the chord's root. Per drum, two things are fixed in the table, not on knobs: how far
+// the pitch starts above its settled note (sweep, semitones) and how long the note is held before it lets go (hold, s).
+const DRUM_BASE={o1w:'sine',o1o:0,o2l:0,o3l:0,subL:0,nzL:0,hpf:20,fc:16000,fq:.1,fkey:0,famt:0,fA:.001,fD:.01,fS:1,fR:.05,aA:.001,aS:0,aR:.05,vcaMode:'Env',vmode:'Poly',
+  chMode:'Off',flMix:0,dMix:0,rMix:.06,strum:0,pw:.5,pwMod:0,vib:0,lfoD:0,lfoDel:0};
+const hz2m=f=>69+12*Math.log2(f/440);
+function dPitch(fEnd){ const m=hz2m(fEnd), b=Math.round(m); return {base:b,o1d:Math.round((m-b)*100)}; }
+// kick / tom / conga: a sine settling at fEnd, starting at fStart, gliding over `glide` s; the amp fades to -60 dB in `dec` s
+function dTone(fEnd,fStart,glide,dec,lvl,key){ const pt=dPitch(fEnd);
+  return {base:pt.base,key:!!key,sweep:12*Math.log2(fStart/fEnd),hold:dec+.05,lvl:lvl*2.8,
+    p:{o1d:pt.o1d,o1l:1,porta:glide,aD:+(dec*3/6.9).toFixed(3)}}; }
+const DRUM_PATCH={
+  '808 Kick (synth)':dTone(49,72,.06,1.1,1),
+  '808 Kick Long (synth)':dTone(45,66,.06,2.6,1),
+  '909 Kick (synth)':dTone(52,240,.05,.65,1.3),
+  '808 Low Tom (synth)':dTone(80,90,.1,.45*3/4*6.9/3,1,1),
+  '808 Mid Tom (synth)':dTone(120,135,.1,.35*3/4*6.9/3,1,1),
+  '808 High Tom (synth)':dTone(165,185,.1,.28*3/4*6.9/3,1,1),
+  '808 Low Conga (synth)':dTone(165,175,.02,.22*3/4*6.9/3,1,1),
+  '808 Mid Conga (synth)':dTone(250,260,.02,.18*3/4*6.9/3,1,1),
+  '808 High Conga (synth)':dTone(370,380,.02,.14*3/4*6.9/3,1,1),
+  '909 Low Tom (synth)':dTone(95,150,.12,.4*3/4*6.9/3,1,1),
+  '909 Mid Tom (synth)':dTone(135,200,.12,.33*3/4*6.9/3,1,1),
+  '909 High Tom (synth)':dTone(190,280,.12,.27*3/4*6.9/3,1,1),
+  'Bongo Low (synth)':dTone(300,320,.015,.13*3/4*6.9/3,1,1),
+  'Bongo High (synth)':dTone(450,480,.015,.09*3/4*6.9/3,1,1),
+  '808 Clave (synth)':dTone(2500,2500,.001,.025*3/4*6.9/3,1,1)
+};
+DRUMS.push(...Object.keys(DRUM_PATCH));
+DRUMS.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; drumSel.appendChild(o); });
+let drumPatch=null;
 function drumBus(){ if(!nodes.drum){ nodes.drum=ctx.createGain(); nodes.drum.gain.value=1; nodes.drum.connect(nodes.synth); } return nodes.drum; }
 function dEnv(g,t,peak,dec,atk){ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+(atk||.001)); g.gain.setTargetAtTime(0,t+(atk||.001),dec/4); }
 function dOsc(type,f,t,end,dst){ const o=ctx.createOscillator(); o.type=type; o.frequency.setValueAtTime(f,t); o.connect(dst); o.start(t); o.stop(end); return o; }
@@ -2339,6 +2372,8 @@ const recHook={onNote:null};
 var lastNoteStart=-1;      // audio time of the newest note started (synth or drum): the recorders use it to tell a real tail from music that kept playing
 function makeVoice(midi,t0,scale,isRoot,fromMidi,accOct,gateAt,lfoStart){
   if(t0>lastNoteStart)lastNoteStart=t0;
+  if(drumPatch){ if(!isRoot)return {isReleased:()=>true,release(){},kill(){}};      // DRUMS (synth patch): one note, pitch gliding down, let go after `hold`
+    const dp=drumPatch; midi=dp.base+(dp.key?clamp(midi-60,-24,24):0); fromMidi=midi+dp.sweep; gateAt=t0+dp.hold; scale*=dp.lvl; }
   if(drumVoice){ if(isRoot)drumHit(drumVoice,midi,t0,.9*noteVel/110); return {isReleased:()=>true,release(){},kill(){}}; }   // DRUMS tab: a one-shot, no synth voice
   if(ccTpl==='vci400'&&midiAccessMain)vciEv.push({m:midi,t0,t1:gateAt?gateAt+.04:t0+.12});     // the VCI-400 light show follows every note the engine starts
   const f=makeVCF();

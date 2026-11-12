@@ -2,7 +2,7 @@
 
 using namespace DubParams;
 
-void DubVoice::start (int midi, int fromMidi, const Settings& s, double rate, uint64_t serialNo, const ModFrame& f, double level, bool isRoot, long delaySamples, double accOct)
+void DubVoice::start (int midi, double fromMidi, const Settings& s, double rate, uint64_t serialNo, const ModFrame& f, double level, bool isRoot, long delaySamples, double accOct)
 {
     startDelay = delaySamples;
     sr = rate;

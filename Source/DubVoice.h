@@ -53,7 +53,7 @@ public:
     int key = -1;             // the key that was played (a chord voice's note differs)
     uint64_t serial = 0;      // age: lower = older
 
-    void start (int midi, int fromMidi, const DubParams::Settings& s, double sr, uint64_t serialNo, const ModFrame& f,
+    void start (int midi, double fromMidi, const DubParams::Settings& s, double sr, uint64_t serialNo, const ModFrame& f,
                 double level = kPeak, bool isRoot = true, long delaySamples = 0, double accOct = 0);
     void release (const DubParams::Settings& s);
     void kill();

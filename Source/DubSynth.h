@@ -57,7 +57,7 @@ private:
     std::array<DubVoice, kPool> voices;
     GlobalMod mod;
     drums::Engine drumEng;                  // DRUMS tab: one-shots instead of synth voices while the "drum" param is set
-    bool drumHit (int midi, double accOct);  // true when a drum was played (the caller then starts no voices)
+    bool drumHit (int midi, double accOct, double amp);  // true when a drum was played (the caller then starts no voices)
     ModFrame frame;
     DubParams::Settings set;
     double sr = 48000;

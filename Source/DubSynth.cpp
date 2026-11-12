@@ -106,9 +106,24 @@ int DubSynth::chordNotes (int midi, int* out) const
 }
 
 // web drumHit: one hit per note on the chord's root, velocity .9 * noteVel / 110 (accent 118, ghost 56, else 100)
-bool DubSynth::drumHit (int midi, double accOct)
+bool DubSynth::drumHit (int midi, double accOct, double amp)
 {
     const int d = set.i (drum); if (d <= 0) return false;
+    if (d > drums::kCount && d <= drums::kCount + drums::kPatchCount)      // a synth-patch drum: one voice, the pitch gliding down, let go after its hold
+    {
+        const auto& pt = drums::patch (d - 1 - drums::kCount);
+        const int m = pt.base + (pt.key ? juce::jlimit (-24, 24, midi - 60) : 0);
+        auto* v = allocate();
+        v->start (m, m + pt.sweep, set, sr, ++serial, frame, amp * pt.lvl, true, 0, accOct);
+        v->key = -1;
+        Sched* slot = nullptr;
+        for (auto& q : sched) if (q.voice < 0) { slot = &q; break; }
+        if (! slot) { slot = &sched[0]; for (auto& q : sched) if (q.left < slot->left) slot = &q; --schedCount; }
+        slot->voice = (int) (v - voices.data()); slot->serial = v->serial; slot->left = std::max (1L, (long) std::lround (pt.hold * sr)); ++schedCount;
+        enforceCap();
+        notesStarted.fetch_add (1);
+        return true;
+    }
     const double nv = accOct > .3 ? 118 : accOct < -.01 ? 56 : 100;
     drumEng.trigger (d, midi, .9 * nv / 110.0);
     notesStarted.fetch_add (1);
@@ -120,8 +135,8 @@ void DubSynth::trigger (int note)
     int notes[kMaxChord];
     const int n = chordNotes (note, notes);
     notesStarted.fetch_add (1);
-    if (drumHit (notes[0], 0)) return;     // no voices, so the key is not 'active' (a release does nothing)
     const double level = DubVoice::kPeak / std::sqrt ((double) n);       // .55 / sqrt(n) per voice (trigger L2273)
+    if (drumHit (notes[0], 0, level)) return;     // no voices, so the key is not 'active' (a release does nothing)
     const double strumSamples = set[strum] * .001 * sr;
     activeCount[note] = n;
     for (int idx = 0; idx < n; ++idx)

@@ -17,7 +17,28 @@ inline const char* const kNames[] = { "808 Kick","808 Kick (Long)","808 Snare","
     "909 Kick","909 Kick (Hard)","909 Snare","909 Snare (Snappy)","909 Clap","909 Rimshot","909 Closed Hat","909 Open Hat","909 Crash","909 Ride",
     "909 Low Tom","909 Mid Tom","909 High Tom","Bongo Low","Bongo High","Tambourine" };
 constexpr int kCount = (int) (sizeof (kNames) / sizeof (kNames[0]));
-inline juce::String choiceList() { juce::String s ("Off"); for (auto* n : kNames) s << "|" << n; return s; }
+
+// DRUMS as synth patches (web DRUM_PATCH): the plugin's own voice plays them, the page loads their knobs. Choice numbers kCount+1 ...
+// Per drum, fixed here (not knobs): the settled note (base), whether the key transposes it, how far the pitch starts above it (sweep, semitones),
+// how long the note is held (hold, s) and a level factor.  Same formulas as the web's dTone().
+inline const char* const kPatchNames[] = { "808 Kick (synth)","808 Kick Long (synth)","909 Kick (synth)",
+    "808 Low Tom (synth)","808 Mid Tom (synth)","808 High Tom (synth)","808 Low Conga (synth)","808 Mid Conga (synth)","808 High Conga (synth)",
+    "909 Low Tom (synth)","909 Mid Tom (synth)","909 High Tom (synth)","Bongo Low (synth)","Bongo High (synth)","808 Clave (synth)" };
+constexpr int kPatchCount = (int) (sizeof (kPatchNames) / sizeof (kPatchNames[0]));
+struct Patch { int base; bool key; double sweep, hold, lvl; };
+inline Patch mkPatch (double fEnd, double fStart, double dec, double lvl, bool key)
+{ return { (int) std::lround (69.0 + 12.0 * std::log2 (fEnd / 440.0)), key, 12.0 * std::log2 (fStart / fEnd), dec + .05, lvl * 2.8 }; }
+inline const Patch& patch (int i)
+{
+    static const Patch t[kPatchCount] = {
+        mkPatch (49, 72, 1.1, 1, false), mkPatch (45, 66, 2.6, 1, false), mkPatch (52, 240, .65, 1.3, false),
+        mkPatch (80, 90, .45 * 1.725, 1, true), mkPatch (120, 135, .35 * 1.725, 1, true), mkPatch (165, 185, .28 * 1.725, 1, true),
+        mkPatch (165, 175, .22 * 1.725, 1, true), mkPatch (250, 260, .18 * 1.725, 1, true), mkPatch (370, 380, .14 * 1.725, 1, true),
+        mkPatch (95, 150, .4 * 1.725, 1, true), mkPatch (135, 200, .33 * 1.725, 1, true), mkPatch (190, 280, .27 * 1.725, 1, true),
+        mkPatch (300, 320, .13 * 1.725, 1, true), mkPatch (450, 480, .09 * 1.725, 1, true), mkPatch (2500, 2500, .025 * 1.725, 1, true) };
+    return t[i];
+}
+inline juce::String choiceList() { juce::String s ("Off"); for (auto* n : kNames) s << "|" << n; for (auto* n : kPatchNames) s << "|" << n; return s; }
 
 // WebAudio AudioParam automation, evaluated per sample (times in seconds from the hit's start)
 struct Auto

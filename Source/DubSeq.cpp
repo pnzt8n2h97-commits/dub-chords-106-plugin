@@ -160,7 +160,7 @@ void DubSynth::render (float* out, int num)
 void DubSynth::startNotes (const int* notes, int n, double amp, double accOct, bool rootAll, bool strumOn, double gateSamples, const int* from, int fromN)
 {
     if (n > 0) notesStarted.fetch_add (1);
-    if (n > 0 && set.i (drum) > 0) { for (int idx = 0; idx < n; ++idx) if (rootAll || idx == 0) drumHit (notes[idx], accOct); return; }   // web: isRoot = chordMode ? idx === 0 : true
+    if (n > 0 && set.i (drum) > 0) { for (int idx = 0; idx < n; ++idx) if (rootAll || idx == 0) drumHit (notes[idx], accOct, amp); return; }   // web: isRoot = chordMode ? idx === 0 : true
     const double strumSamples = strumOn ? set[strum] * .001 * sr : 0.0;
     for (int idx = 0; idx < n; ++idx)
     {
