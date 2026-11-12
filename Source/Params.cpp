@@ -1,4 +1,5 @@
 #include "Params.h"
+#include "DubDrums.h"
 #include <map>
 #include <vector>
 
@@ -12,6 +13,8 @@ struct Def { Id id; const char* key; const char* name; Kind kind; float lo, hi, 
 const char* kOscWaves = "sawtooth|square|triangle|sine";
 const char* kDivs  = "1/2|1/4|Dotted 1/8|1/8|1/8 triplet|1/16";
 const char* kDivsR = "= L|1/2|1/4|Dotted 1/8|1/8|1/8 triplet|1/16";
+
+static const juce::String kDrumChoices = drums::choiceList();
 
 const Def defs[] = {
     { o1w, "o1w", "DCO1 Wave",   CHOICE, 0, 0, 0, kOscWaves },
@@ -100,6 +103,7 @@ const Def defs[] = {
     { arpHold,  "arpHold",  "Arp Hold",    CHOICE, 0, 0, 0, "Off|Hold" },
     { arpGate,  "arpGate",  "Arp Gate",    F, .05f, 1, .5f, nullptr },
     { arpSwing, "arpSwing", "Arp Swing",   F, 50, 75, 50, nullptr },
+    { drum,     "drum",     "Drum",        CHOICE, 0, 0, 0, kDrumChoices.toRawUTF8() },
 };
 static_assert (sizeof (defs) / sizeof (defs[0]) == Count, "one Def per Id");
 
@@ -170,7 +174,7 @@ const char* groupOf (const juce::String& k)
         { "vol", "Master" }, { "boost", "Master" },
         { "chordOn", "Chords" }, { "scale", "Chords" }, { "rootKey", "Chords" }, { "cSize", "Chords" }, { "chType", "Chords" }, { "strum", "Chords" },
         { "seqOn", "Arp / Seq" }, { "arpOn", "Arp / Seq" }, { "arpPlay", "Arp / Seq" }, { "arpStyle", "Arp / Seq" }, { "arpDir", "Arp / Seq" },
-        { "arpRate", "Arp / Seq" }, { "arpRange", "Arp / Seq" }, { "arpHold", "Arp / Seq" }, { "arpGate", "Arp / Seq" }, { "arpSwing", "Arp / Seq" } };
+        { "arpRate", "Arp / Seq" }, { "arpRange", "Arp / Seq" }, { "arpHold", "Arp / Seq" }, { "arpGate", "Arp / Seq" }, { "arpSwing", "Arp / Seq" }, { "drum", "Drums" } };
     auto it = m.find (k);
     if (it != m.end()) return it->second;
     if (k.startsWith ("o")) return "Voice";

@@ -38,6 +38,11 @@
   .phone .grp.open .gh span{transform:rotate(180deg)}
   .phone .gb{display:none;flex-wrap:wrap;gap:14px 4px;padding:4px 4px 12px}
   .phone .grp.open .gb{display:flex}
+  /* phone delay: Mode on its own row, Time L and Time R side by side and the same width (they were sized to their text, so they didn't line up) */
+  .phone .gb .sec.d .stop{flex-wrap:wrap}      /* the delay dropdowns sit in one no-wrap row and ran off the right edge; let that row wrap */
+  .phone .gb .sel[data-k="dMode"]{width:100%;flex:none;box-sizing:border-box}
+  .phone .gb .sel[data-k="div"],.phone .gb .sel[data-k="divR"]{width:calc(50% - 2px);flex:none;box-sizing:border-box}
+  .phone .gb .sel[data-k="dMode"] select,.phone .gb .sel[data-k="div"] select,.phone .gb .sel[data-k="divR"] select{width:100%;max-width:100%}
   .phone .sec{padding:0 4px;border-left:0;max-width:100%}
   .phone .bpm{padding:6px 8px;gap:6px;min-width:0}
   .phone #bpmNum{width:70px;height:38px;font-size:28px}
@@ -71,6 +76,12 @@
   .body{background:linear-gradient(#34373e,var(--panel) 30%,var(--panel2));padding:18px 24px 16px}
   header{display:flex;align-items:center;gap:22px;margin-bottom:14px}
   .fsTop{flex:none;padding:7px 12px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+  #impBox{position:fixed;inset:0;z-index:12;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+  #impBox .ib{background:#23262b;border:1px solid var(--line);border-radius:10px;padding:14px;width:min(94vw,440px);display:flex;flex-direction:column;gap:10px;color:var(--fg)}
+  #impBox textarea{height:140px;font:12px ui-monospace,Menlo,monospace;background:#0b0d0f;color:var(--fg);border:1px solid #000;border-radius:6px;padding:8px}
+  #impBox .ibb{display:flex;flex-wrap:wrap;gap:8px}
+  #impBox .ibb button{flex:1 1 40%;padding:12px 6px;font-size:12px}
+  #impBox .ibn{font-size:12px;color:var(--orange);min-height:16px}
   #fsTip{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10;max-width:min(92vw,340px);background:#2c2f35;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:12.5px;line-height:1.45;text-align:center;box-shadow:0 8px 30px #000a}
   .logo{font-size:28px;font-weight:800;letter-spacing:.12em;font-style:italic;white-space:nowrap}
   .logo small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.35em;font-style:normal;color:var(--dim)}
@@ -130,7 +141,7 @@
   .sstep[data-s="2"] .spad{background:linear-gradient(#ffe29a,#f2b533);box-shadow:0 0 10px #f2b533aa}
   .sstep em{font-style:normal;text-align:center;font-size:9px;color:var(--dim)}
   .sstep.beat em{color:var(--fg);font-weight:700}
-  .phone .seq{padding:8px 8px 10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:7;background:#1d1f24;box-shadow:0 4px 10px #0009}   /* stays on top while the page scrolls, like the keyboard stays at the bottom */
+  .phone .seq{padding:8px 8px 10px;position:relative;z-index:7;background:#1d1f24;box-shadow:0 4px 10px #0009}   /* scrolls with the page; once shrunk (.compact) it stays on top */
   .phone .seqhint{display:none}
   .fun{display:none}
   .phone .fun{display:block;margin:10px 0 12px;padding:10px 6px 6px;border:1px solid var(--line);border-radius:8px;background:#23262b}
@@ -146,12 +157,14 @@
   .kcap b{position:absolute;left:50%;top:5px;width:3px;height:13px;margin-left:-1.5px;border-radius:2px;background:#f0efe8}
   .knob.on .kcap{box-shadow:0 0 0 2px var(--orange),0 3px 6px #000a}
   .klab{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--fg);text-transform:uppercase}
-  .phone .seq.compact{padding:6px 8px}
+  .phone .seq.compact{padding:6px 8px;position:sticky;top:env(safe-area-inset-top,0px)}   /* only the shrunk bar stays on top: the full sequencer pinned with the keyboard covered the whole iPhone screen */
   .phone .seq .fun{margin:8px 0 0;padding:6px 4px 2px}
   .phone .seq.compact .fun{margin:6px 0 0;padding:2px 4px 0;border:0;background:none}
   .phone .seq.compact .kdial{width:46px;height:46px}
+  .phone .seq.compact .kcap{inset:8px}      /* the cap shrinks with the dial (it kept the full-size inset, so the pointer ran almost across it) */
+  .phone .seq.compact .kcap b{top:3px;height:10px;width:2.5px;margin-left:-1.25px}      /* pointer sits on the rim, ends short of the centre */
   .phone .seq.compact .knob{gap:0;position:relative}
-  .phone .seq.compact .kval{position:absolute;top:0;right:4px;height:auto;font-size:9px}
+  .phone .seq.compact .kval{display:none}   /* shrunk bar: no number readouts (they floated next to the wrong knob) */
   .phone .seq.compact .klab{font-size:9px;letter-spacing:.1em}
   .phone .seq.compact .seqtop>:not(#seqPlay){display:none}
   .phone .seq.compact .spitch{display:none}
@@ -160,7 +173,7 @@
   #seqUndo:disabled{opacity:.4}
   .phone .tabs{flex-wrap:wrap}
   .phone .tab{padding:9px 11px;font-size:11px;white-space:nowrap}
-  .phone #preset,.phone #junoSel,.phone #dubSel,.phone #padSel,.phone #bassSel,.phone #keysSel,.phone #motSel,.phone #userSel{min-width:0;font-size:16px}
+  .phone #preset,.phone #junoSel,.phone #dubSel,.phone #padSel,.phone #bassSel,.phone #keysSel,.phone #motSel,.phone #drumSel,.phone #userSel{min-width:0;font-size:16px}
   .phone #userPane2 input[type=text]{width:100px}
   .phone .seqpop{left:8px!important;width:calc(100% - 16px)}
   .phone .seqgrid{gap:2px}
@@ -264,7 +277,7 @@
   .tabs{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:4px}
   .tab{padding:8px 14px;font-size:12px;letter-spacing:.1em;border-radius:3px 3px 0 0;text-transform:uppercase;opacity:.7}
   .tab.on{opacity:1;background:#4a4f58;box-shadow:0 -2px 0 var(--orange) inset}
-  #preset,#junoSel,#dubSel,#padSel,#bassSel,#keysSel,#motSel,#userSel{width:100%;min-width:250px;padding:10px 12px;font-size:15px;font-weight:600}
+  #preset,#junoSel,#dubSel,#padSel,#bassSel,#keysSel,#motSel,#drumSel,#userSel{width:100%;min-width:250px;padding:10px 12px;font-size:15px;font-weight:600}
   .pickrow{display:flex;align-items:center;gap:6px}
   .pickbox{flex:1;min-width:0}
   .pbtn{flex:none;width:40px;height:40px;padding:0;font-size:14px;border-radius:4px}
@@ -506,9 +519,9 @@
       <button id="dmView" class="led" title="Hear this patch the way a Behringer DeepMind 6 / 12 could play it: two oscillators (saw + pulse), separate filter and amp envelopes, no sub oscillator">DEEPMIND VIEW</button>
     </div>
     <div class="tg">
-      <div><div class="tabs"><button id="tabPre" class="tab on">Presets</button><button id="tabJuno" class="tab">Juno 106</button><button id="tabDub" class="tab">Dub Stabs</button><button id="tabPad" class="tab">Dub Pads</button><button id="tabBass" class="tab">Bass</button><button id="tabKeys" class="tab">Keys</button><button id="tabMotion" class="tab">Motion</button><button id="tabUser" class="tab">User</button></div>
+      <div><div class="tabs"><button id="tabPre" class="tab on">Presets</button><button id="tabJuno" class="tab">Juno 106</button><button id="tabDub" class="tab">Dub Stabs</button><button id="tabPad" class="tab">Dub Pads</button><button id="tabBass" class="tab">Bass</button><button id="tabKeys" class="tab">Keys</button><button id="tabMotion" class="tab">Motion</button><button id="tabDrums" class="tab">Drums</button><button id="tabUser" class="tab">User</button></div>
         <div class="pickrow"><button id="patchPrev" class="pbtn" title="Previous patch ( ← or [ )">&#9664;</button>
-        <div class="pickbox"><select id="preset"></select><select id="junoSel" style="display:none"></select><select id="dubSel" style="display:none"></select><select id="padSel" style="display:none"></select><select id="bassSel" style="display:none"></select><select id="keysSel" style="display:none"></select><select id="motSel" style="display:none"></select>
+        <div class="pickbox"><select id="preset"></select><select id="junoSel" style="display:none"></select><select id="dubSel" style="display:none"></select><select id="padSel" style="display:none"></select><select id="bassSel" style="display:none"></select><select id="keysSel" style="display:none"></select><select id="motSel" style="display:none"></select><select id="drumSel" style="display:none"></select>
         <div id="userPane" style="display:none"><select id="userSel"></select></div></div>
         <button id="patchNext" class="pbtn" title="Next patch ( → or ] )">&#9654;</button><span id="patchCount"></span><button id="autoPrev" type="button" title="Auto preview: play a note each time you step to another patch (◀ ▶, [ ], arrows, or a new tab). Off by default.">AUTO</button></div>
         <div id="userPane2" style="display:none">
@@ -865,7 +878,6 @@ function makeGroove(){
   const R=Math.random, chord=P.arpPlay==='Chord', d=P.arpDens;
   const tpl=(chord!==(R()<.25))?GROOVE_STABS:GROOVE_RIFFS;      // usually suits the play mode, sometimes borrows
   let st=parseGroove(tpl[Math.floor(R()*tpl.length)]);
-  if(R()<.2){ const k=[1,2,3,14,15][Math.floor(R()*5)]; st=st.map((_,i)=>({...st[(i+k)%16]})); }   // rotate = new syncopation
   for(let i=4;i<16;i+=4) if(st[i].on&&!st[i-1].on&&R()<.2){ st[i-1]={...st[i]}; st[i]=OFF(); }      // push a beat a 16th early
   fixTies(st); spaceOut(st,chord?2:3);                                                              // room for the delay echoes
   const cnt=()=>st.filter(x=>x.on).length, target=clamp(Math.round((chord?2+d*6:3+d*8)+(R()-.5)*2.4),2,13); let guard=0;   // density +/- a little
@@ -885,12 +897,10 @@ function makeGroove(){
     if(x.vel>=1&&R()<.25)x.vel=.8;
     if(i%4===2&&R()<.3)x.vel=1;                                   // accent the "and"
     if(i%2===1&&x.vel<1&&R()<.4)x.vel=.42+R()*.15;                // ghost notes on the off-16ths
-    if(!chord&&x.vel>=1&&R()<.3)x.oct=1; else if(!chord&&R()<.05)x.oct=-1;   // octave jumps in riffs
   });
-  // riff motif: a short line that cycles against the rhythm (e.g. 5 notes over 9 hits), so the riff keeps shifting
-  const L=[3,3,4,4,4,5,5,6,7,8][Math.floor(R()*10)], motif=[0]; let cur=0;
-  for(let k=1;k<L;k++){ const r=R(); cur=r<.1?0:r<.2?(cur>=3?0:cur+3):clamp(cur+[-2,-1,1,1,2,2,0,3][Math.floor(R()*8)],-1,6); motif.push(cur); }
-  if(new Set(motif).size<3&&L>=3) motif[L-1]=motif.includes(2)?(motif.includes(4)?3:4):2;   // at least three different notes
+  // the line: one note per hit, going up and back down through the chord (0 1 2 1), so it reads as a melody instead of random jumps.
+  // The motif is as long as the hits in the bar, so it lines up with the rhythm every time round.
+  const H=Math.max(2,st.filter(x=>x.on).length), cyc=[0,1,2,1], motif=Array.from({length:H},(_,k)=>cyc[k%cyc.length]);
   return {steps:st,motif};
 }
 function cleanGroove(g){
@@ -900,11 +910,11 @@ function cleanGroove(g){
   fixTies(steps); return {steps,motif};
 }
 const arp={on:false,held:new Map(),pool:new Map(),sus:new Set(),ord:0,running:false,step:0,grid:0,timer:null,hit:0,idle:null,prev:null,marks:[],log:null,
-  pat:{steps:parseGroove('X.xx.x.xX.x..xx.'),motif:[0,2,1,3,1]}};
+  pat:{steps:parseGroove('X.xx.x.xX.x..xx.'),motif:[0,1,2,1,0,1,2,1,0]}};   // default line: up and back down through the chord (9 hits = the default pattern)
 let arpGridEl=null, arpHead=-1; const arpCells=[], arpNoteEls=[];
 const arpStepDur=()=>60/P.bpm*ARP_RATES[P.arpRate];
 function arpNotes(){   // every note the held keys ask for (chords included), in the order the keys went down
-  const out=[]; [...arp.pool.values()].sort((a,b)=>a.ord-b.ord).forEach(k=>getNotes(k.midi).forEach(n=>{ if(!out.includes(n))out.push(n); }));
+  const out=[]; [...arp.pool.values()].sort((a,b)=>a.ord-b.ord).forEach(k=>getNotes(k.midi).forEach(n=>{ if(!out.includes(n))out.push(n); }));   // every chord note of every held key
   return out;
 }
 function classicNote(played){
@@ -922,6 +932,8 @@ function stepColour(vel){
   if(vel>=1)return {amp:1.15,oct:.35};
   return {amp:clamp(vel/.6,.4,1)*.85,oct:-(.6-vel)*1.5};
 }
+// up and back down through L notes: 0 1 2 3 2 1 (L=4), so a chord is played as a line that never jumps
+function upDownIdx(h,L){ if(L<=1)return 0; const c=2*L-2, k=((h%c)+c)%c; return k<L?k:c-k; }
 function arpFire(t,si,sd){
   const played=arpNotes(); if(!played.length)return;
   const manual=P.arpStyle==='Manual', chordMode=P.arpPlay==='Chord', x=arp.pat.steps[si];
@@ -931,7 +943,7 @@ function arpFire(t,si,sd){
   let notes;
   if(chordMode) notes=sorted;
   else if(manual&&x.n===undefined) notes=[classicNote(played)+12*oct];   // auto: Direction and Range pick the note
-  else { const L=sorted.length, m=arp.pat.motif, i=manual?x.n:m[arp.hit%m.length]; notes=[sorted[((i%L)+L)%L]+12*Math.floor(i/L)+12*oct]; }
+  else { const L=sorted.length, i=manual?x.n:upDownIdx(arp.hit,L); notes=[sorted[((i%L)+L)%L]+12*Math.floor(i/L)+12*oct]; }   // the groove sets the rhythm; the notes go up and back down through the chord
   arp.hit++;
   const col=stepColour(vel), from=arp.prev, gateAt=t+sd*(len-1+P.arpGate);
   noteVel=vel>=1?118:vel!=null&&vel<.6?56:100;
@@ -1253,7 +1265,7 @@ if(PHONE){
   const upd=()=>{ queued=false; if(!compact)fullH=q.offsetHeight; if(!fullH)return; const top=sent.getBoundingClientRect().top;
     const fh=(q.querySelector('.fun')||{}).offsetHeight||0;   // the knobs ride along in the compact bar, so shrink once the rest has scrolled away
     if(!compact&&top<=-(fullH-fh-4)){ compact=true; q.classList.add('compact'); q.style.marginBottom=(14+fullH-q.offsetHeight)+'px'; }
-    else if(compact&&top>-(fullH-40)){ compact=false; q.classList.remove('compact'); q.style.marginBottom=''; } };
+    else if(compact&&top>-(fullH-fh-4)+120){ compact=false;   /* wide dead zone (120px): the bar only grows back after a clear scroll up; a narrow one made it flicker at the threshold on iPhone */ q.classList.remove('compact'); q.style.marginBottom=''; } };
   addEventListener('scroll',()=>{ if(!queued){ queued=true; requestAnimationFrame(upd); } },{passive:true});
   addEventListener('resize',()=>{ if(!compact)fullH=0; });
 }
@@ -1473,8 +1485,8 @@ Object.entries(JUNO_BANK).forEach(([g,list])=>{
 junoSel.onchange=()=>{fxFlush();applyParams(Object.assign({},JUNO_BASE,JUNO_FLAT[junoSel.value]));junoSel.blur()};
 const tabUser=document.getElementById('tabUser'), userPane=document.getElementById('userPane'), userPane2=document.getElementById('userPane2');
 function showTab(which){   // 'pre' | 'juno' | 'user' | 'dub' | 'pad' | 'bass'
-  tabPre.classList.toggle('on',which==='pre'); tabJuno.classList.toggle('on',which==='juno'); tabUser.classList.toggle('on',which==='user'); tabDub.classList.toggle('on',which==='dub'); tabPad.classList.toggle('on',which==='pad'); tabBass.classList.toggle('on',which==='bass'); tabKeys.classList.toggle('on',which==='keys'); tabMotion.classList.toggle('on',which==='mot');
-  presetSel.style.display=which==='pre'?'':'none'; junoSel.style.display=which==='juno'?'':'none'; userPane.style.display=which==='user'?'':'none'; userPane2.style.display=which==='user'?'':'none'; dubSel.style.display=which==='dub'?'':'none'; padSel.style.display=which==='pad'?'':'none'; bassSel.style.display=which==='bass'?'':'none'; keysSel.style.display=which==='keys'?'':'none'; motSel.style.display=which==='mot'?'':'none';
+  tabPre.classList.toggle('on',which==='pre'); tabJuno.classList.toggle('on',which==='juno'); tabUser.classList.toggle('on',which==='user'); tabDub.classList.toggle('on',which==='dub'); tabPad.classList.toggle('on',which==='pad'); tabBass.classList.toggle('on',which==='bass'); tabKeys.classList.toggle('on',which==='keys'); tabMotion.classList.toggle('on',which==='mot'); tabDrums.classList.toggle('on',which==='drum'); if(which!=='drum')drumSet(null);
+  presetSel.style.display=which==='pre'?'':'none'; junoSel.style.display=which==='juno'?'':'none'; userPane.style.display=which==='user'?'':'none'; userPane2.style.display=which==='user'?'':'none'; dubSel.style.display=which==='dub'?'':'none'; padSel.style.display=which==='pad'?'':'none'; bassSel.style.display=which==='bass'?'':'none'; keysSel.style.display=which==='keys'?'':'none'; motSel.style.display=which==='mot'?'':'none'; drumSel.style.display=which==='drum'?'':'none';
   bassChords(which==='bass');
 }
 // Bass is played one note at a time: the BASS tab turns Chords off, and the tab you leave to gets your Chords setting back
@@ -1484,11 +1496,11 @@ function bassChords(on){
   else if(!on&&chordsBeforeBass!==null){ if(!!P.chordOn!==chordsBeforeBass)toggleChords(); chordsBeforeBass=null; }
 }
 // Switching to another bank loads that bank's first patch and plays a note, so you hear where you landed. (Clicking the tab you are already on does nothing.)
-const TABS=()=>({pre:tabPre,juno:tabJuno,user:tabUser,dub:tabDub,pad:tabPad,bass:tabBass,keys:tabKeys,mot:tabMotion});
+const TABS=()=>({pre:tabPre,juno:tabJuno,user:tabUser,dub:tabDub,pad:tabPad,bass:tabBass,keys:tabKeys,mot:tabMotion,drum:tabDrums});
 function tabPick(which){
   const tabs=TABS(); if(tabs[which].classList.contains('on'))return;
   showTab(which);
-  const sel={pre:presetSel,juno:junoSel,user:userSel,dub:dubSel,pad:padSel,bass:bassSel,keys:keysSel,mot:motSel}[which];
+  const sel={pre:presetSel,juno:junoSel,user:userSel,dub:dubSel,pad:padSel,bass:bassSel,keys:keysSel,mot:motSel,drum:drumSel}[which];
   if(which==='user'){ patchCountUpd(); return; }     // the USER tab only opens: nothing is loaded, so the sound you just made (a randomized patch...) is still there to be saved
   if(sel.options.length&&sel.options[0].value!==''){ sel.selectedIndex=0; sel.onchange(); }
   patchCountUpd(); if(autoPreview)auditionChord(which==='pad'?2.2:.9);
@@ -1506,7 +1518,7 @@ function auditionChord(len){      // the keyboard's root note (as a chord when C
 }
 // ◀ ▶ (and [ ] on the keyboard) step through the patches of the open tab, load each one and play a note, so you can audition a bank quickly.
 function curTab(){ const t=TABS(); return Object.keys(t).find(k=>t[k].classList.contains('on')); }
-const SELS=()=>({pre:presetSel,juno:junoSel,user:userSel,dub:dubSel,pad:padSel,bass:bassSel,keys:keysSel,mot:motSel});
+const SELS=()=>({pre:presetSel,juno:junoSel,user:userSel,dub:dubSel,pad:padSel,bass:bassSel,keys:keysSel,mot:motSel,drum:drumSel});
 function patchCountUpd(){
   const sel=SELS()[curTab()], real=[...sel.options].filter(o=>o.value!==''||sel!==userSel);
   document.getElementById('patchCount').textContent=real.length?(sel.selectedIndex+1)+' / '+real.length:'';
@@ -1520,7 +1532,7 @@ function patchStep(dir){
 }
 document.getElementById('patchPrev').onclick=function(){ patchStep(-1); this.blur(); };
 document.getElementById('patchNext').onclick=function(){ patchStep(1); this.blur(); };
-setTimeout(()=>{ [presetSel,junoSel,userSel,dubSel,padSel,bassSel,keysSel,motSel].forEach(x=>x.addEventListener('change',patchCountUpd)); patchCountUpd(); },0);   // after the whole script has run (userSel is defined further down)
+setTimeout(()=>{ [presetSel,junoSel,userSel,dubSel,padSel,bassSel,keysSel,motSel,drumSel].forEach(x=>x.addEventListener('change',patchCountUpd)); patchCountUpd(); },0);   // after the whole script has run (userSel is defined further down)
 tabPre.onclick=()=>{tabPick('pre');tabPre.blur()};
 tabJuno.onclick=()=>{tabPick('juno');tabJuno.blur()};
 tabUser.onclick=()=>{tabPick('user');tabUser.blur()};
@@ -1783,6 +1795,88 @@ keysSel.onchange=()=>{ fxFlush(); applyParams(Object.assign({},JUNO_BASE,DUB_KEY
 tabKeys.onclick=()=>{ tabPick('keys'); tabKeys.blur(); };
 motSel.onchange=()=>{ fxFlush(); applyParams(Object.assign({},JUNO_BASE,DUB_MOTION[motSel.value])); motSel.blur(); };
 tabMotion.onclick=()=>{ tabPick('mot'); tabMotion.blur(); };
+// ---------- DRUMS tab: 808 / 909 one-shots ----------
+// Each patch is one drum sound, modelled on the TR-808 / TR-909 circuits (no samples): pick it here, then play it from the keys or the step sequencer.
+// One hit per note (with Chords on only the chord's root plays). Kick, snares, hats, clap and so on ignore the key; toms, congas and bongos follow it
+// (C3 = the stock tuning). An accent step hits harder. The patch turns chorus and delay off and keeps a touch of reverb; turn them back up for dub.
+const drumSel=document.getElementById('drumSel'), tabDrums=document.getElementById('tabDrums');
+let drumVoice=null;     // the drum sound in use, or null for the normal synth
+function drumSet(name){ drumVoice=name||null; P.drum=name||'Off'; }      // P.drum: the AU / VST plugin plays its own drums from this (its 'drum' parameter); unused on the web
+const DRUMS=['808 Kick','808 Kick (Long)','808 Snare','808 Clap','808 Rimshot','808 Closed Hat','808 Open Hat','808 Cymbal','808 Cowbell','808 Clave','808 Maracas',
+  '808 Low Tom','808 Mid Tom','808 High Tom','808 Low Conga','808 Mid Conga','808 High Conga',
+  '909 Kick','909 Kick (Hard)','909 Snare','909 Snare (Snappy)','909 Clap','909 Rimshot','909 Closed Hat','909 Open Hat','909 Crash','909 Ride',
+  '909 Low Tom','909 Mid Tom','909 High Tom','Bongo Low','Bongo High','Tambourine'];
+DRUMS.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; drumSel.appendChild(o); });
+drumSel.onchange=()=>{ fxFlush(); applyParams(Object.assign({},JUNO_BASE,{chMode:'Off',dMix:0,rMix:.06,strum:0,porta:0})); drumSet(drumSel.value); drumSel.blur(); };
+tabDrums.onclick=()=>{ tabPick('drum'); tabDrums.blur(); };
+function drumBus(){ if(!nodes.drum){ nodes.drum=ctx.createGain(); nodes.drum.gain.value=1; nodes.drum.connect(nodes.synth); } return nodes.drum; }
+function dEnv(g,t,peak,dec,atk){ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+(atk||.001)); g.gain.setTargetAtTime(0,t+(atk||.001),dec/4); }
+function dOsc(type,f,t,end,dst){ const o=ctx.createOscillator(); o.type=type; o.frequency.setValueAtTime(f,t); o.connect(dst); o.start(t); o.stop(end); return o; }
+function dNoise(t,end,dst){ const s=ctx.createBufferSource(); s.buffer=nodes.noiseBuf; s.loop=true; s.connect(dst); s.start(t,Math.random()*1.5); s.stop(end); return s; }
+function dFilt(type,f,q,dst){ const b=ctx.createBiquadFilter(); b.type=type; b.frequency.value=f; b.Q.value=q||.7; b.connect(dst); return b; }
+function dGain(dst){ const g=ctx.createGain(); g.gain.value=0; g.connect(dst); return g; }
+// the 808's six square-wave oscillators (the metal behind its hats, cymbal and cowbell)
+const METAL=[205.3,304.4,369.6,522.7,540,800];
+function dMetal(t,end,dst,mult){ METAL.forEach(f=>dOsc('square',f*(mult||1),t,end,dst)); }
+function drumHit(name,midi,t,vel){
+  const out=drumBus(), L=ctx.createGain(); L.gain.value=vel*(/Clap/.test(name)?2.6:/Hat|Ride/.test(name)?2:/Kick \(Hard/.test(name)?.75:1); L.connect(out);
+  const tune=Math.pow(2,clamp(midi-60,-24,24)/12);
+  // kick: a sine whose pitch falls fMax -> fMid in s1 seconds, then settles to fEnd by s2; dec = time to fade to -60 dB (an exponential tail, like the
+  // 808's ringing bridged-T filter). The 808 hardly bends (a soft round "boom" that rings on); the 909 starts high and sweeps hard, with a click on top.
+  const kick=(fMax,fMid,s1,fEnd,s2,dec,click,drive)=>{
+    const g=dGain(L), o=dOsc('sine',fMax,t,t+dec+.1,g);
+    o.frequency.exponentialRampToValueAtTime(fMid,t+s1); o.frequency.exponentialRampToValueAtTime(fEnd,t+s2);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(1,t+.0015); g.gain.setTargetAtTime(0,t+.0015,dec/6.9);
+    if(drive){ const ws=ctx.createWaveShaper(), c=new Float32Array(1025); for(let i=0;i<1025;i++){ const x=i/512-1; c[i]=Math.tanh(x*drive)/Math.tanh(drive); } ws.curve=c; g.disconnect(); g.connect(ws); ws.connect(L); }
+    if(click){ const p=dGain(L); dOsc('square',fMax*4,t,t+.01,dFilt('lowpass',3000,.7,p)); dEnv(p,t,click*.5,.004);      // the trigger pulse
+      if(drive){ const cg=dGain(L); dNoise(t,t+.04,dFilt('highpass',2500,.7,cg)); dEnv(cg,t,click*.6,.012); } }          // 909: the noise "tick"
+  };
+  const tone=(f0,f1,sweep,dec,lvl,type)=>{ const g=dGain(L), o=dOsc(type||'sine',f0,t,t+dec*3,g); if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+sweep); dEnv(g,t,lvl,dec); };
+  const noise=(type,f,q,dec,lvl,atk)=>{ const g=dGain(L); dNoise(t,t+dec*3+.05,dFilt(type,f,q,g)); dEnv(g,t,lvl,dec,atk); return g; };
+  const clap=(f,tail)=>{ const g=dGain(L), bp=dFilt('bandpass',f,1.4,g); dNoise(t,t+tail*3+.1,bp);
+    g.gain.setValueAtTime(0,t); [0,.011,.022].forEach(d=>{ g.gain.setValueAtTime(1,t+d); g.gain.setTargetAtTime(.05,t+d+.001,.003); });
+    g.gain.setValueAtTime(.85,t+.033); g.gain.setTargetAtTime(0,t+.034,tail/4); };
+  const hat=(dec,lvl,hp,bright)=>{ const g=dGain(L), h=dFilt('highpass',hp,.7,g), b=dFilt('bandpass',bright,.9,h); dMetal(t,t+dec*3+.05,b); dEnv(g,t,lvl*.35,dec);
+    const n=dGain(L); dNoise(t,t+dec*3+.05,dFilt('highpass',hp+1500,.7,n)); dEnv(n,t,lvl*.12,dec*.8); };
+  switch(name){
+    case '808 Kick':         kick(72,52,.012,49,.09,1.1,.12); break;
+    case '808 Kick (Long)':  kick(66,47,.012,45,.1,2.6,.1); break;
+    case '808 Snare':        tone(238,238,0,.11,.55); tone(476,476,0,.07,.3); noise('highpass',1800,.7,.16,.5); break;
+    case '808 Clap':         clap(1000,.18); break;
+    case '808 Rimshot':      { const g=dGain(L), h=dFilt('highpass',400,.7,g); dOsc('sine',1667,t,t+.05,h); dOsc('sine',455,t,t+.05,h); dEnv(g,t,.45,.012); } break;
+    case '808 Closed Hat':   hat(.045,1,7000,10000); break;
+    case '808 Open Hat':     hat(.32,.9,7000,10000); break;
+    case '808 Cymbal':       hat(1.1,.8,3500,7000); break;
+    case '808 Cowbell':      { const g=dGain(L), b=dFilt('bandpass',2640,1,g); ctx; dOsc('square',540,t,t+.8,b); dOsc('square',800,t,t+.8,b);
+                               g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.9,t+.001); g.gain.setTargetAtTime(.25,t+.001,.008); g.gain.setTargetAtTime(0,t+.03,.08); } break;
+    case '808 Clave':        tone(2500,2500,0,.025,.8); break;
+    case '808 Maracas':      noise('highpass',6000,.7,.03,.7,.004); break;
+    case '808 Low Tom':      tone(90*tune,80*tune,.1,.45,.9); noise('lowpass',500,.7,.05,.05); break;
+    case '808 Mid Tom':      tone(135*tune,120*tune,.1,.35,.85); noise('lowpass',700,.7,.05,.05); break;
+    case '808 High Tom':     tone(185*tune,165*tune,.1,.28,.8); noise('lowpass',900,.7,.05,.05); break;
+    case '808 Low Conga':    tone(175*tune,165*tune,.02,.22,.85); break;
+    case '808 Mid Conga':    tone(260*tune,250*tune,.02,.18,.8); break;
+    case '808 High Conga':   tone(380*tune,370*tune,.02,.14,.75); break;
+    case '909 Kick':         kick(240,90,.012,52,.11,.65,.4,1.4); break;
+    case '909 Kick (Hard)':  kick(300,100,.01,55,.09,.5,.6,2.6); break;
+    case '909 Snare':        tone(220,180,.03,.09,.6,'triangle'); tone(370,330,.03,.06,.3,'triangle'); noise('highpass',1200,.7,.18,.45); noise('bandpass',5000,.8,.12,.2); break;
+    case '909 Snare (Snappy)': tone(230,185,.03,.08,.5,'triangle'); tone(380,335,.03,.05,.25,'triangle'); noise('highpass',2000,.7,.26,.7); break;
+    case '909 Clap':         clap(1200,.22); break;
+    case '909 Rimshot':      { const g=dGain(L), h=dFilt('highpass',600,.7,g); dOsc('triangle',1700,t,t+.05,h); dOsc('square',480,t,t+.05,h); dOsc('triangle',220,t,t+.05,h); dEnv(g,t,.38,.01); } break;
+    case '909 Closed Hat':   hat(.05,.9,9000,12000); break;
+    case '909 Open Hat':     hat(.35,.8,8500,11000); break;
+    case '909 Crash':        hat(1.5,.8,4500,8000); noise('highpass',5000,.7,1.2,.15); break;
+    case '909 Ride':         { const g=dGain(L), h=dFilt('highpass',5000,.7,g), b=dFilt('bandpass',8000,2,h); dMetal(t,t+4,b,1.5); dEnv(g,t,.25,1.4); tone(4400,4400,0,.6,.04,'triangle'); } break;
+    case '909 Low Tom':      tone(150*tune,95*tune,.12,.4,.9); noise('lowpass',1200,.7,.06,.08); break;
+    case '909 Mid Tom':      tone(200*tune,135*tune,.12,.33,.85); noise('lowpass',1500,.7,.06,.08); break;
+    case '909 High Tom':     tone(280*tune,190*tune,.12,.27,.8); noise('lowpass',1800,.7,.06,.08); break;
+    case 'Bongo Low':        tone(320*tune,300*tune,.015,.13,.85); noise('bandpass',1800,2,.02,.08); break;
+    case 'Bongo High':       tone(480*tune,450*tune,.015,.09,.8); noise('bandpass',2500,2,.015,.08); break;
+    case 'Tambourine':       { const g=noise('highpass',7000,.7,.12,.5); hat(.1,.4,6000,9000); } break;
+  }
+  setTimeout(()=>{ try{L.disconnect()}catch(e){} },(t-ctx.currentTime+5)*1000);
+}
+
 // "Basic stab" in the Presets tab is the first dub stab
 const FIRST_STAB=DUB_STABS[Object.keys(DUB_STABS)[0]];
 PRESETS['Basic stab']=Object.assign({},FIRST_STAB);
@@ -2242,7 +2336,10 @@ function hold(p,t){
 const allVoices=new Set(); const VOICE_CAP=48, JUNO_VOICES=6;
 const liveNotes=new Set(); let noteVel=100;     // every sounding note (start, release time, velocity): the recorder reads this to write MIDI
 const recHook={onNote:null};
+var lastNoteStart=-1;      // audio time of the newest note started (synth or drum): the recorders use it to tell a real tail from music that kept playing
 function makeVoice(midi,t0,scale,isRoot,fromMidi,accOct,gateAt,lfoStart){
+  if(t0>lastNoteStart)lastNoteStart=t0;
+  if(drumVoice){ if(isRoot)drumHit(drumVoice,midi,t0,.9*noteVel/110); return {isReleased:()=>true,release(){},kill(){}}; }   // DRUMS tab: a one-shot, no synth voice
   if(ccTpl==='vci400'&&midiAccessMain)vciEv.push({m:midi,t0,t1:gateAt?gateAt+.04:t0+.12});     // the VCI-400 light show follows every note the engine starts
   const f=makeVCF();
   const hp=voiceHPF(f.input);                 // the 106's HPF, before this voice's filter
@@ -2865,6 +2962,8 @@ function syncBundle(){
 }
 function syncMergePatches(src){ let n=0; Object.keys(src||{}).forEach(k=>{ const nm=safeName(k), c=cleanPatch(src[k]); if(nm&&c&&!userPatches[nm]){ userPatches[nm]=c; n++; } }); return n; }
 function syncExtraDiffers(extra){ return syncKeys().some(k=>{ try{ return typeof (extra||{})[k]==='string'&&(extra||{})[k]!==localStorage.getItem(k); }catch(e){ return false; } }); }
+// Before a reload that loads imported data: forget the saved session (and stop saving it), or the session restore would put the old sound / pattern back over the import
+function sessionForget(){ window.__noSession=true; try{ localStorage.removeItem('dubChords106.session.v1'); }catch(e){} }
 function syncWriteExtra(extra){ syncKeys().forEach(k=>{ const v=(extra||{})[k]; if(typeof v==='string'&&v.length<200000){ try{ JSON.parse(v); localStorage.setItem(k,v); }catch(e){} } }); }
 function syncSoon(){ if(!syncReady||!window.dubSync)return; clearTimeout(syncTimer); syncTimer=setTimeout(async()=>{ try{ const b=syncBundle(); const where=await dubSync.save(JSON.stringify(b)); try{ localStorage.setItem(SYNC_STAMP,String(b.saved)); }catch(e){} if(where)updNote('Backed up to '+where+' at '+new Date(b.saved).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})); }catch(e){} },1500); }
 function fillUser(selectName){
@@ -2901,17 +3000,47 @@ document.getElementById('userExp').onclick=function(){
   }catch(err){ updNote('Download blocked here.'); }
   this.blur();
 };
-document.getElementById('userImp').onclick=function(){ document.getElementById('userFile').click(); this.blur(); };
+// iPhone: opening the Files picker puts Safari in the background, and iOS may unload a busy page there (it comes back as "tap to start" and the import is lost).
+// So the audio engine is paused while the picker is open (much less for iOS to keep alive) and resumed when you come back.
+let impPaused=false;
+const impResume=()=>{ if(!impPaused)return; impPaused=false; try{ if(typeof ctx!=='undefined'&&ctx&&ctx.state==='suspended')ctx.resume(); }catch(e){} };
+document.getElementById('userImp').onclick=function(){ this.blur(); importBox(); };
+function impPick(){
+  try{ if(typeof ctx!=='undefined'&&ctx&&ctx.state==='running'){ if(typeof seq!=='undefined'&&seq.on&&typeof seqStop==='function')seqStop(); releaseAll(); ctx.suspend(); impPaused=true; } }catch(e){}
+  document.getElementById('userFile').click(); }
+document.getElementById('userFile').addEventListener('cancel',impResume);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden)setTimeout(impResume,300); });
+// Import from text (a backup file's contents). Used by the file picker and by the paste box.
+function importText(text){
+  const o=JSON.parse(text), src=(o&&o.patches)||o; let n=0;
+  Object.keys(src||{}).forEach(k=>{ const nm=safeName(k), c=cleanPatch(src[k]); if(nm&&c){ userPatches[nm]=c; n++; } });
+  persistUser(); fillUser(); updNote(n+' patch'+(n===1?'':'es')+' imported');
+  if(o&&o.extra&&syncExtraDiffers(o.extra)&&confirm('This backup also has a sequencer pattern and MIDI settings. Replace yours with them? (The page reloads.)')){ syncWriteExtra(o.extra); sessionForget(); location.reload(); }
+  return n;
+}
 document.getElementById('userFile').onchange=async function(e){
-  const f=e.target.files[0]; if(!f)return;
-  try{
-    const o=JSON.parse(await f.text()), src=(o&&o.patches)||o; let n=0;
-    Object.keys(src||{}).forEach(k=>{ const nm=safeName(k), c=cleanPatch(src[k]); if(nm&&c){ userPatches[nm]=c; n++; } });
-    persistUser(); fillUser(); updNote(n+' patch'+(n===1?'':'es')+' imported');
-    if(o&&o.extra&&syncExtraDiffers(o.extra)&&confirm('This backup also has a sequencer pattern and MIDI settings. Replace yours with them? (The page reloads.)')){ syncWriteExtra(o.extra); location.reload(); }
-  }catch(err){ updNote('Could not read that file.'); }
+  impResume(); const f=e.target.files[0]; if(!f)return;
+  try{ importText(await f.text()); }catch(err){ updNote('Could not read that file.'); }
   e.target.value='';
 };
+// iPhone / iPad: the Files picker takes Safari to the background and iOS often reloads the page there ("tap to start"), losing the import.
+// So Import opens a box first: paste the backup text (never leaves the page), or still choose a file. COPY puts this browser's backup on the clipboard.
+function importBox(){
+  if(document.getElementById('impBox'))return;
+  const b=document.createElement('div'); b.id='impBox';
+  b.innerHTML='<div class="ib"><b>Import patches</b><textarea placeholder="Paste a backup here (from COPY BACKUP on another device, or a dub-chords-backup.json opened in Files: select all, copy)"></textarea>'
+    +'<div class="ibb"><button type="button" data-a="paste">IMPORT PASTED</button><button type="button" data-a="file">CHOOSE FILE…</button><button type="button" data-a="copy">COPY BACKUP</button><button type="button" data-a="x">CLOSE</button></div><div class="ibn"></div></div>';
+  document.body.appendChild(b);
+  const ta=b.querySelector('textarea'), note=b.querySelector('.ibn'), close=()=>b.remove();
+  b.onclick=async e=>{ const a=e.target.dataset&&e.target.dataset.a; if(e.target===b)return close(); if(!a)return;
+    if(a==='x')close();
+    else if(a==='file'){ close(); impPick(); }
+    else if(a==='paste'){ let t=ta.value.trim(); if(!t){ try{ t=(await navigator.clipboard.readText()).trim(); }catch(x){} }
+      if(!t){ note.textContent='Paste the backup text into the box first.'; return; }
+      try{ const n=importText(t); note.textContent=n+' patch'+(n===1?'':'es')+' imported.'; if(n)setTimeout(close,900); }catch(x){ note.textContent='That is not a Dub Chords backup.'; } }
+    else if(a==='copy'){ try{ await navigator.clipboard.writeText(JSON.stringify(syncBundle())); note.textContent='Backup copied. Paste it on the other device (Import, then IMPORT PASTED).'; }
+      catch(x){ ta.value=JSON.stringify(syncBundle()); ta.select(); note.textContent='Copy blocked: the backup is in the box, select all and copy.'; } } };
+}
 fillUser(); updNote();
 // Mac app start-up: bring in what the backup file has (patches it lacks are added, nothing is overwritten or deleted); a newer sequencer pattern / MIDI map replaces this copy once (reload), then backing up begins
 if(window.dubSync){ (async()=>{ try{
@@ -2919,7 +3048,7 @@ if(window.dubSync){ (async()=>{ try{
   if(r&&r.text){ const o=JSON.parse(r.text); const n=syncMergePatches(o.patches); if(n){ persistUser(); fillUser(); }
     let stamp=0; try{ stamp=+localStorage.getItem(SYNC_STAMP)||0; }catch(e){}
     if(o.saved>stamp&&syncExtraDiffers(o.extra)){ syncWriteExtra(o.extra); try{ localStorage.setItem(SYNC_STAMP,String(o.saved)); }catch(e){} reload=true; } }
-  if(reload){ location.reload(); return; }
+  if(reload){ sessionForget(); location.reload(); return; }
   syncReady=true; syncSoon();
 }catch(e){ syncReady=true; } })(); }
 
@@ -3034,7 +3163,9 @@ function recFinish(){
   const L=new Float32Array(Math.max(N,total)), R=new Float32Array(L.length);
   rec.chunks.forEach(c=>{ const off=c.f-S; for(let i=0;i<c.l.length;i++){ const j=off+i; if(j>=0&&j<L.length){ L[j]=c.l[i]; R[j]=c.r[i]; } } });
   const oL=L.slice(0,N), oR=R.slice(0,N);
-  for(let j=N;j<L.length&&j-N<N;j++){ oL[j-N]+=L[j]; oR[j-N]+=R[j]; }      // the tail rings into bar 1: a seamless loop
+  // the tail rings into bar 1: a seamless loop. Only a real tail: if notes kept starting after the end (sequencer or drums still playing), that is the next bar
+  // of music, and folding it in would play it on top of bar 1 (twice as loud); the take then simply ends on the bar line.
+  if(lastNoteStart<rec.E-.005)for(let j=N;j<L.length&&j-N<N;j++){ oL[j-N]+=L[j]; oR[j-N]+=R[j]; }
   let pk=0; for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(oL[i]),Math.abs(oR[i]));
   rec.chunks=[];
   if(pk<1e-4){ rec.state='idle'; recUI(); recProg.style.width='0'; recSay('Nothing was recorded. Play something while it records, and make sure the sound is on.'); return; }
@@ -3104,7 +3235,10 @@ function lpUI(){
   loopUndo.disabled=loopClear.disabled=loopWav.disabled=loopStems.disabled=busy||!has;
   lpMixUI();
 }
-function lpApplyGain(l){ if(l.gain)l.gain.gain.value=l.mute?0:l.vol; }
+// A layer is heard if it is not muted, and when any layer is soloed only the soloed layers are heard.
+function lpAudible(l){ const anySolo=lp.layers.some(x=>x.solo); return anySolo?!!l.solo&&!l.mute:!l.mute; }
+function lpApplyGain(l){ if(l.gain)l.gain.gain.value=lpAudible(l)?l.vol:0; }
+function lpRefreshGains(){ lp.layers.forEach(lpApplyGain); }
 function lpMixUI(){      // one strip per layer: level slider and mute
   loopMix.innerHTML=''; loopMix.style.display=lp.layers.length?'flex':'none';
   lp.layers.forEach((l,i)=>{
@@ -3113,9 +3247,11 @@ function lpMixUI(){      // one strip per layer: level slider and mute
     const val=document.createElement('span'); val.textContent=Math.round(l.vol*100)+'%'; val.style.minWidth='34px';
     sl.oninput=()=>{ l.vol=sl.value/100; val.textContent=sl.value+'%'; lpApplyGain(l); };
     const m=document.createElement('button'); m.textContent='M'; m.title='Mute layer '+(i+1); m.classList.toggle('on',!!l.mute);
-    m.onclick=()=>{ l.mute=!l.mute; m.classList.toggle('on',l.mute); lpApplyGain(l); m.blur(); };
+    m.onclick=()=>{ l.mute=!l.mute; m.classList.toggle('on',l.mute); lpRefreshGains(); m.blur(); };
+    const so=document.createElement('button'); so.textContent='S'; so.title='Solo layer '+(i+1)+' (hear only the soloed layers)'; so.classList.toggle('on',!!l.solo);
+    so.onclick=()=>{ l.solo=!l.solo; lpMixUI(); lpRefreshGains(); };
     const lab=document.createElement('span'); lab.textContent='Layer '+(i+1);
-    w.append(lab,sl,val,m); loopMix.appendChild(w);
+    w.append(lab,sl,val,m,so); loopMix.appendChild(w);
   });
 }
 function lpOut(){ if(!lp.out){ lp.out=ctx.createGain(); lp.out.connect(ctx.destination); } return lp.out; }
@@ -3175,7 +3311,7 @@ function lpFinish(){
   const L=new Float32Array(N+T), R=new Float32Array(N+T);
   lp.chunks.forEach(c=>{ const off=c.f-S; for(let i=0;i<c.l.length;i++){ const j=off+i; if(j>=0&&j<L.length){ L[j]=c.l[i]; R[j]=c.r[i]; } } });
   lp.chunks=[];
-  for(let j=N;j<N+T&&j-N<N;j++){ L[j-N]+=L[j]; R[j-N]+=R[j]; }      // the tail rings into the start of the loop, so the join is seamless
+  if(lastNoteStart<lp.start+lp.period-.005)for(let j=N;j<N+T&&j-N<N;j++){ L[j-N]+=L[j]; R[j-N]+=R[j]; }      // the tail rings into the start of the loop, so the join is seamless; skipped when the music kept playing past the end (see recFinish)
   let pk=0; for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));
   lp.state='idle';
   if(pk<1e-3){ lpUI(); loopProg.style.width='0'; lpSay('Nothing was recorded. Play something while it records, and make sure the sound is on.'); return; }
@@ -3192,7 +3328,7 @@ function lpName(x){ return 'dub-chords-loop-'+Math.round(lp.bpm0)+'bpm-'+lp.bars
 function lpSave(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); }
 function lpMix(){
   const sr=lp.layers[0].buf.sampleRate, N=lp.layers[0].buf.length, L=new Float32Array(N), R=new Float32Array(N);
-  lp.layers.forEach(l=>{ if(l.mute)return; const a=l.buf.getChannelData(0), b=l.buf.getChannelData(1), v=l.vol; for(let i=0;i<N;i++){ L[i]+=a[i]*v; R[i]+=b[i]*v; } });
+  lp.layers.forEach(l=>{ if(!lpAudible(l))return; const a=l.buf.getChannelData(0), b=l.buf.getChannelData(1), v=l.vol; for(let i=0;i<N;i++){ L[i]+=a[i]*v; R[i]+=b[i]*v; } });
   let pk=0; for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));
   const g=pk>0?Math.pow(10,-1/20)/pk:1; for(let i=0;i<N;i++){ L[i]*=g; R[i]*=g; }      // peak at -1 dBFS
   return encodeWav24(L,R,sr);
@@ -3207,7 +3343,7 @@ loopPlay.onclick=()=>{
 loopUndo.onclick=()=>{ const l=lp.layers.pop(); if(l)lpDropLayer(l); if(!lp.layers.length)lpClear('Removed the last layer. Press LOOP to start again.'); else{ lpUI(); lpSay('Removed the last layer  ·  '+lp.layers.length+' left.'); } loopUndo.blur(); };
 loopClear.onclick=()=>{ lpClear(); loopClear.blur(); };
 loopWav.onclick=()=>{
-  if(lp.layers.length){ if(lp.layers.every(l=>l.mute))lpSay('Every layer is muted, so the mix would be silent.'); else lpSave(lpMix(),lpName('.wav')); }
+  if(lp.layers.length){ if(!lp.layers.some(lpAudible))lpSay('Every layer is muted, so the mix would be silent.'); else lpSave(lpMix(),lpName('.wav')); }
   loopWav.blur();
 };
 loopStems.onclick=async()=>{      // every layer as its own WAV in one zip, at the level it was recorded (the mixer does not change a stem)
@@ -3659,7 +3795,14 @@ function seqTick(){
   const straight=rb===.5||rb===.25||rb===.125;
   if(seq.startN==null){     // begin on the next bar line of the beat grid
     let n=Math.ceil((now+.05-beatAnchor)/stepDur); while(((n%barSteps)+barSteps)%barSteps!==0)n++;
+    let redo=false;
+    if(lp.state==='armed'&&lp.kind==='first'&&lp.start){      // a loop is waiting for this start: take its bar line so pattern and loop begin together
+      const ln=Math.round((lp.start-beatAnchor)/stepDur);
+      if(lp.start>now+.05&&ln%barSteps===0)n=ln;
+      else redo=true;
+    }
     seq.startN=n; seq.lastT=-1;
+    if(redo){ lpCancel('Loop restarted to line up with the pattern.'); lpStart('first'); }   // now re-arms on the pattern's step 1
   }
   for(let n=Math.ceil((now+.003-beatAnchor)/stepDur);;n++){
     const t0=beatAnchor+n*stepDur; if(t0>now+.12)break;
@@ -4238,7 +4381,43 @@ const DEMOS={
       return {steps,len:16,rate:'1/16',gate:.8,swing:50,oct:0}; }},
   // Groove 04: a saved user patch and its 16-step pattern (1/8 steps, C major), loaded exactly as saved.
   'Groove 04':{preset:null,chords:false,params:()=>Object.assign({"scale":"Major","rootKey":"C","cSize":"7th","chType":"Minor 7","lfoW":"sine","lfoR":0.3,"lfoDel":0,"vib":0,"lfoD":0,"pw":0.45,"pwMod":0,"o1w":"sawtooth","o1o":0,"o1d":0,"o1l":0.9,"o2w":"square","o2o":0,"o2d":0,"o2l":0.25,"o3w":"square","o3o":-1,"o3d":0,"o3l":0,"subW":"square","subL":0.15,"nzL":0,"hpf":20,"hpfM":"Flat","fc":1828.3656339877798,"fq":7.4,"fkey":0.5,"famt":2.2,"fA":0.002,"fD":0.2,"fS":0.15,"fR":0.06,"aA":0.002,"aD":0.25,"aS":0.45,"aR":0.06,"vcaMode":"Env","chMode":"I","chMix":0.6,"chDepth":0.8,"chRate":1,"dMode":"Ping-pong","div":"Dotted 1/8","divR":"= L","bpm":124,"dFb":0.37,"dHp":300,"dTone":4000,"dMix":0.63,"dSpread":0,"dWidth":0.5,"rSize":4.8,"rDamp":5000,"rPre":0.02,"rMix":1,"flMode":"Phaser","flSync":"1 bar","flRate":0.3,"flDepth":0.8,"flFb":0.45,"flMix":0,"vmode":"Poly 1","porta":0,"tune":0,"bendDco":2,"bendVcf":0,"modVib":0,"modVcf":0,"strum":0,"vol":1,"boost":4,"scOn":"Off","scPat":"Four on floor","scTarget":"Everything","scDepth":0.7,"scAtk":0.004,"scRel":0.25,"arpDir":"Up","arpRate":"1/16","arpRange":"1 oct","arpOn":"Off","arpHold":"Off","arpPlay":"Arp","arpStyle":"Smart","arpGate":0.5,"arpSwing":50,"arpDens":0.5,"chordOn":false},{boost:GROOVE_BOOST}),
-    seq:()=>({"steps":[{"s":1,"d":9},{"s":1,"d":5,"n":[60]},{"s":1,"d":5,"n":[62]},{"s":1,"d":7},{"s":1,"d":3},{"s":1,"d":3},{"s":1,"d":5},{"s":1,"d":3},{"s":1,"d":4},{"s":1,"d":4},{"s":1,"d":6},{"s":1,"d":4},{"s":1,"d":5},{"s":1,"d":5},{"s":1,"d":7},{"s":1,"d":5}],"len":16,"rate":"1/8","gate":0.28,"swing":51,"oct":0})}
+    seq:()=>({"steps":[{"s":1,"d":9},{"s":1,"d":5,"n":[60]},{"s":1,"d":5,"n":[62]},{"s":1,"d":7},{"s":1,"d":3},{"s":1,"d":3},{"s":1,"d":5},{"s":1,"d":3},{"s":1,"d":4},{"s":1,"d":4},{"s":1,"d":6},{"s":1,"d":4},{"s":1,"d":5},{"s":1,"d":5},{"s":1,"d":7},{"s":1,"d":5}],"len":16,"rate":"1/8","gate":0.28,"swing":51,"oct":0})},
+  'Bass 05':{preset:null,chords:false,params:()=>Object.assign({"scale":"Major","rootKey":"C","cSize":"7th","chType":"Minor 7","lfoW":"sine","lfoR":0.4,"lfoDel":0,"vib":0,"lfoD":0,"pw":0.3,"pwMod":0,"o1w":"square","o1o":-1,"o1d":0,"o1l":0.87,"o2w":"square","o2o":-1,"o2d":0,"o2l":0,"o3w":"triangle","o3o":-2,"o3d":0,"o3l":0,"subW":"square","subL":0,"nzL":0,"hpf":20,"hpfM":"Std","fc":368.27912930814,"fq":3,"fkey":0.4,"famt":2.2,"fA":0.004,"fD":0.2,"fS":0.1,"fR":0.2,"aA":0.004,"aD":0.35,"aS":0.9,"aR":0.1,"vcaMode":"Env","chMode":"Off","chMix":0.5,"chDepth":1,"chRate":1,"dMode":"Stereo","div":"1/8","divR":"= L","bpm":124,"dFb":0.25,"dHp":180,"dTone":1800,"dMix":0.07,"dSpread":0,"dWidth":0.6,"rSize":1.5,"rDamp":2500,"rPre":0,"rMix":0.3,"flMode":"Phaser","flSync":"1 bar","flRate":0.3,"flDepth":0.8,"flFb":0.45,"flMix":0,"vmode":"Poly 1","porta":0,"tune":0,"bendDco":2,"bendVcf":0,"modVib":0,"modVcf":0,"strum":0,"vol":0.7,"boost":0,"scOn":"Off","scPat":"Four on floor","scTarget":"Everything","scDepth":0.7,"scAtk":0.004,"scRel":0.25,"arpDir":"Up","arpRate":"1/16","arpRange":"1 oct","arpOn":"Off","arpHold":"Off","arpPlay":"Arp","arpStyle":"Smart","arpGate":0.5,"arpSwing":50,"arpDens":0.5,"chordOn":false}),
+    seq:()=>({"steps":[{"s":1,"d":5},{"s":0,"d":0,"n":[60]},{"s":0,"d":3},{"s":0,"d":0},{"s":1,"d":5},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":3},{"s":0,"d":3},{"s":0,"d":0},{"s":1,"d":3},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":3},{"s":0,"d":0},{"s":1,"d":-3},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-3},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":0},{"s":0,"d":0},{"s":1,"d":-1},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-1},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0},{"s":0,"d":0},{"s":0,"d":0},{"s":1,"d":-2},{"s":0,"d":0}],"len":64,"rate":"1/16","gate":1,"swing":51,"oct":0})},
+  // DRUM demos: one drum sound and its pattern each (Drums tab), 16ths at 124 BPM, so a beat starts in one click. [steps 1-16 that hit, steps that accent]
+  ...Object.fromEntries([
+    ['Kick · 909 four on the floor','909 Kick',[1,5,9,13],[],50],
+    ['Snare · 909 on 2 and 4','909 Snare',[5,13],[],50],
+    ['Clap · 808 on 2 and 4','808 Clap',[5,13],[],50],
+    ['Hats · 909 offbeat','909 Closed Hat',[3,7,11,15],[],50],
+    ['Hats · 909 open offbeat','909 Open Hat',[3,7,11,15],[],50],
+    ['Hats · 909 sixteenths','909 Closed Hat',[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],[3,7,11,15],50],
+    ['Hats · 808 swing','808 Closed Hat',[1,3,4,5,7,8,9,11,12,13,15,16],[3,7,11,15],62],
+    ['Kick · 909 driving','909 Kick',[1,5,9,13,15],[1],50],
+    ['Clap · 909 on 2 and 4','909 Clap',[5,13],[],50],
+    ['Snare · 909 pickup','909 Snare',[7,8,15,16],[16],50],
+    ['Hats · 909 closed eighths','909 Closed Hat',[2,4,6,8,10,12,14,16],[4,8,12,16],55],
+    ['Ride · 909 quarter pulse','909 Ride',[1,5,9,13],[1,9],50],
+    ['Rim · 909 offbeat ghosts','909 Rimshot',[3,6,11,14],[6,14],50],
+    ['Kick · 909 hard four on the floor','909 Kick (Hard)',[1,5,9,13],[1],50],
+    ['Kick · 909 breakbeat','909 Kick',[1,7,11,13],[1,11],50],
+    ['Snare · 909 snappy backbeat','909 Snare (Snappy)',[5,13],[13],50],
+    ['Snare · 909 roll into the bar','909 Snare (Snappy)',[9,11,13,14,15,16],[16],50],
+    ['Hats · 909 open on the and','909 Open Hat',[4,8,12,16],[],50],
+    ['Crash · 909 bar start','909 Crash',[1,9],[1],50],
+    ['Toms · 909 fill into the bar','909 High Tom',[9,10,11,12,13,14,15,16],[16],50],
+    ['Kick · 909 stutter','909 Kick',[1,2,5,9,10,13],[1],50],
+    ['Kick · 909 tumble','909 Kick (Hard)',[1,4,6,9,12,14],[1,9],50],
+    ['Clap · 909 double tap','909 Clap',[5,7,13,15],[5,13],50],
+    ['Clap · 909 syncopated','909 Clap',[4,7,12,15],[7,15],50],
+    ['Rim · 909 clave walk','909 Rimshot',[1,4,7,11,13],[1,7,13],50],
+    ['Hats · 909 shuffle','909 Closed Hat',[1,3,4,6,7,9,11,12,14,15],[3,7,11,15],62],
+    ['Ride · 909 bell pattern','909 Ride',[1,4,7,9,12,14],[1,9],50],
+    ['Toms · 909 tribal','909 Mid Tom',[1,3,6,8,11,14],[1,8],50]
+  ].map(([name,drum,hits,acc,swing])=>[name,{preset:null,chords:false,drum,
+    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:.06,vol:1,strum:0,porta:0}),
+    seq:()=>{ const steps=Array.from({length:64},()=>({s:0,d:0})); hits.forEach(k=>{ steps[k-1]={s:acc.includes(k)?2:1,d:0,n:[60]}; });
+      return {steps,len:16,rate:'1/16',gate:.5,swing,oct:0}; }}]))
 };
 // Tuned tone: cutoff and envelope set for a bright attack that closes quickly; a slow triangle LFO sweeps the cutoff from about 430 Hz up to about 1.9 kHz
 // and back over 20 seconds (the notes don't change); no chorus or delay, a little short reverb; level set by peak measurement.
@@ -4251,13 +4430,18 @@ function demoLoad(name){
   applyParams(Object.assign({},DEFAULTS,d.params()));
   if(!!P.chordOn!==(d.chords!==false))toggleChords();      // Demo 01 plays chords, Acid 02 single notes
   if(d.preset){ presetSel.value=d.preset; } else presetSel.selectedIndex=-1;
+  if(d.drum){ showTab('drum'); drumSel.value=d.drum; drumSet(d.drum); patchCountUpd(); } else if(drumVoice){ showTab('pre'); patchCountUpd(); }   // drum demos open the Drums tab on their sound
   seq.page=0; seq.follow=true; seq.cur=0; seqApply(d.seq());
   if(wasOn){ seq.on=true; seq.startN=null; seq.lastT=-1; seqEl.play.classList.add('on'); }
 }
 function demoInit(){
   const sel=document.getElementById('demoSel'); sel.innerHTML='';
-  Object.keys(DEMOS).forEach(n=>{ const o=document.createElement('option'); o.textContent=n; sel.appendChild(o); });
-  sel.value='Demo 01';
+  // shown in the menu; the others are kept in DEMOS (add their names here to bring them back)
+  const SHOWN=['Groove 04','Demo 01','Bass 05'];
+  Object.keys(DEMOS).filter(n=>DEMOS[n].drum).forEach(n=>SHOWN.push(n));
+  SHOWN.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; sel.appendChild(o); });
+  sel.value='Groove 04';      // opening demo: loads on a first visit (a saved session from a refresh still comes back as it was)
+  demoLoad('Groove 04');
   sel.onchange=()=>{ demoLoad(sel.value); sel.blur(); };
 }
 demoInit();
@@ -4267,6 +4451,8 @@ demoInit();
 (()=>{
   if(window.__PLUGIN)return;
   const KEY='dubChords106.session.v1', rb=document.getElementById('resetBtn');
+  // one-time reset: a phone that already had a session saved (on Demo 01) would reopen on it; after this change every device opens on Groove 04 once, then the session restore works as before
+  try{ if(localStorage.getItem('dubChords106.openV')!=='groove04'){ localStorage.removeItem(KEY); localStorage.setItem('dubChords106.openV','groove04'); } }catch(e){}
   let base; try{ base=JSON.stringify(snapshot()); }catch(e){ return; }
   const ui=()=>({pre:presetSel.value,demo:document.getElementById('demoSel').value});
   if(!window.__carried){
@@ -4274,7 +4460,7 @@ demoInit();
       if(snap){ loadSnapshot(snap); if(o.ui){ if(o.ui.pre)presetSel.value=o.ui.pre; if(o.ui.demo)document.getElementById('demoSel').value=o.ui.demo; } } } }catch(e){ try{ localStorage.removeItem(KEY); }catch(x){} }
   }
   let last=null, off=false;
-  const save=()=>{ if(off)return; try{ const cur=JSON.stringify(snapshot()), key=cur+JSON.stringify(ui()); if(key===last)return; last=key;
+  const save=()=>{ if(off||window.__noSession)return; try{ const cur=JSON.stringify(snapshot()), key=cur+JSON.stringify(ui()); if(key===last)return; last=key;
     if(cur===base)localStorage.removeItem(KEY); else localStorage.setItem(KEY,JSON.stringify({v:1,snap:JSON.parse(cur),ui:ui()})); }catch(e){} };
   setInterval(save,1500); addEventListener('pagehide',save); document.addEventListener('visibilitychange',()=>{ if(document.hidden)save(); });
   if(rb){ rb.style.display=''; rb.onclick=()=>{ off=true; try{ localStorage.removeItem(KEY); }catch(e){} location.href=location.pathname; }; }

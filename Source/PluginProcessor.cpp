@@ -98,7 +98,7 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     rPreT.setTau (.02, sr); rPreT.snap (settings[rPre]); rPreT.target = settings[rPre];
     rSend.setTau (.005, sr); rSend.snap (settings[rMix]);
     freeTime = 0;
-    looper.prepare (sampleRate);
+    looper.prepare (sampleRate); looper.noteCounter = &synth.notesStarted;
 }
 
 bool DubChordsProcessor::isBusesLayoutSupported (const BusesLayout& l) const

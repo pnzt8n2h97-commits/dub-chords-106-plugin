@@ -20,6 +20,7 @@ enum Id
     dHp, dSpread, rPre, boost,
     chordOn, scale, rootKey, cSize, chType, strum,      // chord engine (step 6)     // added in step 6 from the live app (delay lo cut / R offset, reverb pre-delay, master boost)
     seqOn, arpOn, arpPlay, arpStyle, arpDir, arpRate, arpRange, arpHold, arpGate, arpSwing,   // step 7: sequencer + arp (appended)
+    drum,                // DRUMS tab: 0 = synth, else a one-shot drum (DubDrums.h); appended
     Count
 };
 

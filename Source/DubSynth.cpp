@@ -7,6 +7,7 @@ void DubSynth::prepare (double sampleRate, const Settings& s)
     sr = sampleRate;
     set = s;
     mod.prepare (sr, s);
+    drumEng.prepare (sr);
     for (auto& v : voices) { v.playing = v.counted = false; v.note = -1; }
     for (int n = 0; n < 128; ++n) { active[n] = pending[n] = false; activeCount[n] = 0; }
     heldCount = 0; sustainOn = false; lastChordN = 0;
@@ -104,10 +105,22 @@ int DubSynth::chordNotes (int midi, int* out) const
     return size;
 }
 
+// web drumHit: one hit per note on the chord's root, velocity .9 * noteVel / 110 (accent 118, ghost 56, else 100)
+bool DubSynth::drumHit (int midi, double accOct)
+{
+    const int d = set.i (drum); if (d <= 0) return false;
+    const double nv = accOct > .3 ? 118 : accOct < -.01 ? 56 : 100;
+    drumEng.trigger (d, midi, .9 * nv / 110.0);
+    notesStarted.fetch_add (1);
+    return true;
+}
+
 void DubSynth::trigger (int note)
 {
     int notes[kMaxChord];
     const int n = chordNotes (note, notes);
+    notesStarted.fetch_add (1);
+    if (drumHit (notes[0], 0)) return;     // no voices, so the key is not 'active' (a release does nothing)
     const double level = DubVoice::kPeak / std::sqrt ((double) n);       // .55 / sqrt(n) per voice (trigger L2273)
     const double strumSamples = set[strum] * .001 * sr;
     activeCount[note] = n;
@@ -220,4 +233,5 @@ void DubSynth::renderSpan (float* out, int numSamples)
             if (v.playing || v.counted) s += v.render (frame, hpfMode);
         out[i] = (float) s;
     }
+    drumEng.render (out, numSamples);
 }

@@ -3,6 +3,7 @@
 // MIDI in, voice allocation, Poly 1 / Poly 2 / Unison, cap + stealing, glide source, sustain
 // (index.html L2128, L2262-2263, press/release L2279-2309).
 #include "DubVoice.h"
+#include "DubDrums.h"
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <array>
 
@@ -38,6 +39,7 @@ public:
     // host transport at the start of the next render() span; the step clock advances sample by sample from there
     void setTransport (double ppq, double bpm, bool playing, double barBeats);
     // where the sequencer is in its pattern (steps, fractional; -1 when it is not running) and the absolute step count: read by the UI to light the playhead and to step-record
+    std::atomic<uint64_t> notesStarted { 0 };   // counts every note / drum hit started: the looper folds its tail only if none started after the loop ended
     std::atomic<double> seqPosOut { -1.0 }; std::atomic<long long> seqAbsOut { 0 };
     void setPatterns (const ArpPattern& a, const SeqPattern& s) { arpPat = a; seqPat = s; }   // writes (not adds) mono samples; vol is in MasterBus
 
@@ -54,6 +56,8 @@ private:
 
     std::array<DubVoice, kPool> voices;
     GlobalMod mod;
+    drums::Engine drumEng;                  // DRUMS tab: one-shots instead of synth voices while the "drum" param is set
+    bool drumHit (int midi, double accOct);  // true when a drum was played (the caller then starts no voices)
     ModFrame frame;
     DubParams::Settings set;
     double sr = 48000;

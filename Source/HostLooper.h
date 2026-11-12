@@ -121,6 +121,7 @@ public:
                     if (pk < 1e-3f) { toIdle (MNothing); st = Idle; break; }
                     slots[(size_t) cnt] = r; count.store (cnt + 1, std::memory_order_release);   // it plays from the next sample on
                     pub = r; pubAt = j + 1; st = Tail; state.store (Tail);
+                    countAtEnd = noteCounter ? noteCounter->load() : 0;
                 }
                 if (recIdx >= total) { fold ((int) sr); toIdle (MDone); st = Idle; break; }
             }
@@ -145,9 +146,14 @@ public:
 
 private:
     static constexpr int kMax = 1024;
+public:
+    const std::atomic<uint64_t>* noteCounter = nullptr;   // DubSynth::notesStarted (set by the processor)
+private:
+    uint64_t countAtEnd = 0;
     void fold (int tailLen)
     {
         Layer* r = recPtr.load(); const int N = r->N; if (tailLen <= 0) return;
+        if (noteCounter && noteCounter->load() != countAtEnd) return;   // notes kept starting after the end: that is the next bar of music, not a tail (folding it would double the start)
         for (int ch = 0; ch < 2; ++ch) for (int k = 0; k < tailLen; ++k) r->d[ch][(size_t) (k % N)] += r->d[ch][(size_t) (N + k)];   // the tail rings into the start of the loop
     }
     void mixIn (Layer* l, float* L, float* R, int n, int from, double idx, double ratio, float g)
