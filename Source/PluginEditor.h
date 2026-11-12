@@ -35,6 +35,7 @@ public:
             })
             .withEventListener ("cc", [this] (juce::var v)
                 { sendMidi (juce::MidiMessage::controllerEvent (1, (int) v.getProperty ("cc", 0), (int) v.getProperty ("val", 0))); })
+            .withEventListener ("manualBpm", [this] (juce::var v) { proc.manualBpm.store (juce::jlimit (20.0, 400.0, (double) v.getProperty ("v", 120.0))); })
             .withEventListener ("bend", [this] (juce::var v)
                 { sendMidi (juce::MidiMessage::pitchWheel (1, juce::jlimit (0, 16383, 8192 + (int) std::lround ((double) v.getProperty ("v", 0.0) * 8191)))); })
             .withEventListener ("pattern", [this] (juce::var v)
@@ -230,7 +231,7 @@ private:
         pushLoop (false); proc.looper.purge();
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
-        { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); o->setProperty ("bpm", proc.hostBpm.load()); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
+        { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); o->setProperty ("bpm", proc.manualBpm.load()); o->setProperty ("host", proc.hostLock.load()); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
         if (seenVer != proc.patternVersion()) { seenVer = proc.patternVersion(); pushPattern(); }   // a patch file was imported or the state restored
     }
 

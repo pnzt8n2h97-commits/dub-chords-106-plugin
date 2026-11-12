@@ -172,14 +172,17 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         if (l.isLocked()) { synth.setPatterns (arpPat, seqPat); patSeen = patVersion.load(); }
     }
 
-    double ppq = 0, barBeats = 4; bool synced = false;
+    double ppq = 0, barBeats = 4; bool synced = false, hostDriven = false;
     if (auto* ph = getPlayHead())
         if (auto pos = ph->getPosition())
         {
-            if (auto b = pos->getBpm()) if (*b > 1) { bpm = *b; hostBpm.store (bpm, std::memory_order_relaxed); }
+            if (pos->getIsPlaying())
+                if (auto b = pos->getBpm()) if (*b > 1) { manualBpm.store (*b, std::memory_order_relaxed); hostDriven = true; }
             if (auto ts = pos->getTimeSignature()) if (ts->denominator > 0) barBeats = ts->numerator * 4.0 / ts->denominator;
             if (auto p = pos->getPpqPosition()) { ppq = *p; synced = pos->getIsPlaying(); }
         }
+    bpm = manualBpm.load (std::memory_order_relaxed);      // the box's tempo; the host's while it plays (copied in above)
+    hostLock.store (hostDriven, std::memory_order_relaxed);
     updateFx (bpm);
 
     auto* l = buf.getWritePointer (0);
