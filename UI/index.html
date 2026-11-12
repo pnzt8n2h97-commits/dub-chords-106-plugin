@@ -147,6 +147,12 @@
   .knob.on .kcap{box-shadow:0 0 0 2px var(--orange),0 3px 6px #000a}
   .klab{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--fg);text-transform:uppercase}
   .phone .seq.compact{padding:6px 8px}
+  .phone .seq .fun{margin:8px 0 0;padding:6px 4px 2px}
+  .phone .seq.compact .fun{margin:6px 0 0;padding:2px 4px 0;border:0;background:none}
+  .phone .seq.compact .kdial{width:46px;height:46px}
+  .phone .seq.compact .knob{gap:0;position:relative}
+  .phone .seq.compact .kval{position:absolute;top:0;right:4px;height:auto;font-size:9px}
+  .phone .seq.compact .klab{font-size:9px;letter-spacing:.1em}
   .phone .seq.compact .seqtop>:not(#seqPlay){display:none}
   .phone .seq.compact .spitch{display:none}
   .phone .seq.compact .seqtop>#seqEdit.on{display:inline-block}
@@ -1237,7 +1243,7 @@ if(PHONE){
       setters[k](fromN(n)); d.on&&d.on(); });
     const up=()=>w.classList.remove('on'); dial.addEventListener('pointerup',up); dial.addEventListener('pointercancel',up);
     draw(); row.appendChild(w); });
-  const sq=document.getElementById('seq'); sq.parentNode.insertBefore(fun,sq.nextSibling);
+  const sq=document.getElementById('seq'); sq.appendChild(fun);   // inside the pinned sequencer, so the knobs stay on screen while the page scrolls
 }
 // Phone: the sequencer stays pinned at the top while the page scrolls (CSS sticky). Once its own place in the page has scrolled out of view it shrinks to PLAY + the step pads, so it
 // doesn't cover the screen; a margin keeps the page from jumping when it shrinks or grows back.
@@ -1245,7 +1251,8 @@ if(PHONE){
   const q=document.getElementById('seq'), sent=document.createElement('div'); sent.style.cssText='height:0;margin:0;padding:0'; q.parentNode.insertBefore(sent,q);
   let fullH=0, compact=false, queued=false;
   const upd=()=>{ queued=false; if(!compact)fullH=q.offsetHeight; if(!fullH)return; const top=sent.getBoundingClientRect().top;
-    if(!compact&&top<=-(fullH-4)){ compact=true; q.classList.add('compact'); q.style.marginBottom=(14+fullH-q.offsetHeight)+'px'; }
+    const fh=(q.querySelector('.fun')||{}).offsetHeight||0;   // the knobs ride along in the compact bar, so shrink once the rest has scrolled away
+    if(!compact&&top<=-(fullH-fh-4)){ compact=true; q.classList.add('compact'); q.style.marginBottom=(14+fullH-q.offsetHeight)+'px'; }
     else if(compact&&top>-(fullH-40)){ compact=false; q.classList.remove('compact'); q.style.marginBottom=''; } };
   addEventListener('scroll',()=>{ if(!queued){ queued=true; requestAnimationFrame(upd); } },{passive:true});
   addEventListener('resize',()=>{ if(!compact)fullH=0; });
@@ -1675,9 +1682,9 @@ const DUB_BASSES={
   'Tape Roots':{o1w:'triangle',o2w:'square',o3w:'sine',o1o:-1,o2o:-1,o3o:-2,o1d:0,o2d:0,o3d:0,o1l:0.65,o2l:0.0,o3l:0.406,pw:0.5,pwMod:0,lfoW:'sine',lfoR:0.4,lfoD:0,vib:0,lfoDel:0,subW:'square',subL:0.0,nzL:0.0,hpf:20,fc:150,fq:0.9,fkey:0.4,famt:0.8,fA:0.004,fD:0.25,fS:0.4,fR:0.2,aA:0.015,aD:0.6,aS:0.9,aR:0.25,vcaMode:'Env',chMode:'Off',chMix:0.5,chDepth:1,chRate:1,dMode:'Stereo',div:'1/8',divR:'= L',dFb:0.4,dTone:1800,dMix:0.04,dWidth:0.6,rSize:1.5,rDamp:2500,rMix:0,strum:0},
   'House Organ Bass':{o1w:'square',o2w:'square',o3w:'triangle',o1o:-1,o2o:0,o3o:-1,o1d:0,o2d:0,o3d:0,o1l:0.707,o2l:0.236,o3l:0.197,pw:0.5,pwMod:0,lfoW:'sine',lfoR:0.4,lfoD:0,vib:0,lfoDel:0,subW:'square',subL:0.0,nzL:0.012,hpf:60,fc:500,fq:1.3,fkey:0.4,famt:2,fA:0.002,fD:0.14,fS:0.4,fR:0.08,aA:0.002,aD:0.4,aS:0.65,aR:0.08,vcaMode:'Env',chMode:'Off',chMix:0,chDepth:1,chRate:1,dMode:'Stereo',div:'1/8',divR:'= L',dFb:0.4,dTone:1800,dMix:0,dWidth:0.6,rSize:1.4,rDamp:2500,rMix:0.04,strum:0},
 };
-// Bass polish: the bass patches were quiet and bone dry. +6 dB Boost and a LITTLE delay + reverb; anything a patch already has above these floors is kept.
+// Bass polish: the bass patches were quiet and bone dry. +12 dB Boost and a LITTLE delay + reverb; anything a patch already has above these floors is kept.
 // (Volume is not touched: patches never overwrite it.) Covers the Bass tab, the Juno "Bass" group and Exclusive · Quake Bass.
-(()=>{ const up=(p,base)=>{ p.boost=Math.max(p.boost||0,6); p.dMix=Math.max(p.dMix??base.dMix??0,.14); p.rMix=Math.max(p.rMix??base.rMix??0,.12); p.rSize=Math.max(p.rSize??base.rSize??0,1.8); };
+(()=>{ const up=(p,base)=>{ p.boost=Math.max(p.boost||0,12); p.dMix=Math.max(p.dMix??base.dMix??0,.14); p.rMix=Math.max(p.rMix??base.rMix??0,.12); p.rSize=Math.max(p.rSize??base.rSize??0,1.8); };
   Object.values(DUB_BASSES).forEach(p=>up(p,JUNO_BASE)); Object.values(JUNO_BANK['Bass']||{}).forEach(p=>up(p,JUNO_BASE)); up(PRESETS['Exclusive · Quake Bass'],DEFAULTS); })();
 const DUB_KEYS={
   'Rhodes Mk I':{o1w:'sine',o2w:'triangle',o3w:'sawtooth',o1o:0,o2o:1,o3o:1,o1d:-3,o2d:3,o3d:0,o1l:0.689,o2l:0.258,o3l:0.052,nzL:0.017,subW:'sine',subL:0.0,hpf:60,fc:792,fq:1.6,fkey:0.6,famt:2.6,fA:0.002,fD:0.14,fS:0.06,fR:0.3,aA:0.003,aD:1.6,aS:0.04,aR:0.35,lfoW:'triangle',lfoR:0.35,lfoD:0,vib:0,lfoDel:0,pwMod:0,chMode:'I',chMix:0.6,dMode:'Stereo',div:'1/8',divR:'Dotted 1/8',dFb:0.4,dTone:2600,dMix:0.1,dWidth:0.8,rSize:2.2,rDamp:4000,rMix:0.1,strum:0},

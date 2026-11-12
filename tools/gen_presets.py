@@ -34,7 +34,7 @@ for tab, b in raw.get('extra', {}).items():   # patches added after the first ex
     for n, p in b.items():
         patches.append((tab, n, {**(base_pre if tab == 'Presets' else base_juno), **p}))
 
-# Bass polish (2026-11-11): bass patches were quiet and bone dry. Louder (vol 1 + 6 dB boost) and a LITTLE delay + reverb;
+# Bass polish (2026-11-11): bass patches were quiet and bone dry. Louder (vol 1 + 12 dB boost (was 6)) and a LITTLE delay + reverb;
 # anything a patch already has above these floors is kept. Applies to the Bass tab, Juno "Bass /" group and Quake Bass.
 def is_bass(tab, n):
     return tab == 'Bass' or (tab == 'Juno' and n.startswith('Bass / ')) or n == 'Exclusive · Quake Bass'
@@ -42,7 +42,7 @@ for i, (tab, n, p) in enumerate(patches):
     if is_bass(tab, n):
         p = dict(p)
         p['vol'] = 1.0
-        p['boost'] = max(p.get('boost', 0), 6)
+        p['boost'] = max(p.get('boost', 0), 12)
         p['dMix'] = max(p.get('dMix', 0), 0.14)
         p['rMix'] = max(p.get('rMix', 0), 0.12)
         p['rSize'] = max(p.get('rSize', 0), 1.8)
