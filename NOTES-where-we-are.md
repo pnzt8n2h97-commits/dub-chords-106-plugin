@@ -23,3 +23,9 @@ Plugin window opens screen-sized and the page always fits the panel (no auto Big
 
 **Crash fix (2026-11-11):** GarageBand's AUHostingServiceXPC crashed (WebKit WebFullScreenManagerProxy::beganEnterFullScreen) when the page's "Full screen" button was pressed in the plugin window. make_plugin_ui.py now removes requestFullscreen in the plugin page (button hidden). Never use browser full screen inside the AU; resize the window.
 **Test tooling:** headless Chromium is in ~/Library/Caches/ms-playwright/chromium_headless_shell-1148 (no python playwright); drive it over CDP (port 9444) with a throwaway --user-data-dir. Electron could not be launched from the sandboxed shell.
+
+**2026-11-11 night session:** web 2f454fe pushed (both Vercel projects dub-chords + dub-chords-106 deploy from GitHub main): phone knobs pinned in the sequencer bar (no values when shrunk),
+bass boost floor +12 dB, import fix (session forgotten before import reload), Import box (paste / choose file / COPY BACKUP) because iOS reloads the page when the Files picker opens
+(also on the pre-session-restore deployment, so not caused by tonight's changes). Plugin c484f24 (bass +12 dB, UI regenerated) installed, auval PASS. Plugin repo: local only, user said no GitHub.
+Open: user to confirm on iPhone whether picking a saved USER patch from the menu (not Import) reloads; looper + user patch 2-layer workflow should still work.
+Backup: ~/Desktop/dub-chords-backup-2026-11-11-night (web, plugin source, Mac app, installed AU/VST3).
