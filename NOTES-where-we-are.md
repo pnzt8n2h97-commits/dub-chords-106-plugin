@@ -34,3 +34,14 @@ Backup: ~/Desktop/dub-chords-backup-2026-11-11-night (web, plugin source, Mac ap
 biquads, band-limited squares). 'drum' param appended (Off + names; group "Drums"). The page mirrors its Drums tab into P.drum (web commit), so picking a drum or a drum demo
 switches the plugin. Offline check vs the web (OfflineAudioContext): every drum within 1.4 dB per 50 ms window (kicks/toms exact). Looper: tail folded only if no note started
 after the loop end (DubSynth::notesStarted), same fix as the web recorders. Gap: when a song reopens with a drum set, the page's Drums tab isn't shown (plugin still plays the drum).
+
+**WINDOWS CRASH — OPEN (2026-11-12 evening). START HERE.**
+- Friend's PC: DAW crashes to desktop instantly when loading the Windows VST3. Do NOT send a new zip until fixed.
+- Private repo pnzt8n2h97-commits/dub-chords-106-plugin. Workflow "Windows VST3" builds on push + runs pluginval: plugin loads, 319 programs OK, Editor test OK,
+  CRASH in "Open editor whilst processing" (the first test that processes audio, so it may be DSP or editor).
+- Run 43275219880 ("Windows crash hunt", workflow_dispatch, windows-debug.yml): RelWithDebInfo build, pluginval --skip-gui-tests then with GUI, WER LocalDumps + cdb stack.
+  Read it: `gh run download 43275219880 -n crash-log -D /tmp/x; less /tmp/x/log.txt` (sections NO GUI / WITH GUI / DUMP). Fix, push, check pluginval passes, then
+  `gh run download <id> -n DubChords106-Windows-VST3` -> re-zip to ~/Desktop/DubChords106-Windows-VST3.zip (ditto -c -k --keepParent).
+- Suspects: WebView2 editor under audio; static juce::String kDrumChoices in Params.cpp (static init); buffer sizes in processBlock.
+- Running downloaded pluginval on the Mac was blocked by the auto-mode classifier (needs user permission).
+- Windows build: static MSVC runtime, WebView2 static, VST3 only. Supported: Win10/11 x64 only (no ARM, no 32-bit).
