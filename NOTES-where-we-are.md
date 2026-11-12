@@ -45,3 +45,5 @@ after the loop end (DubSynth::notesStarted), same fix as the web recorders. Gap:
 - Suspects: WebView2 editor under audio; static juce::String kDrumChoices in Params.cpp (static init); buffer sizes in processBlock.
 - Running downloaded pluginval on the Mac was blocked by the auto-mode classifier (needs user permission).
 - Windows build: static MSVC runtime, WebView2 static, VST3 only. Supported: Win10/11 x64 only (no ARM, no 32-bit).
+
+**WINDOWS CRASH — FIXED (2026-11-12).** Cause: "Drums" group missing from `order[]` in createLayout (Params.cpp), so the `drum` param was never registered and refs.p[drum] was null -> null deref in refs.read (prepareToPlay/processBlock, also crashed auval on Mac). Fix fc935b5. Windows CI run 43276093967 incl. pluginval passes. New zip at ~/Desktop/DubChords106-Windows-VST3.zip (not yet tried on friend's PC). Mac AU reinstalled, auval PASS. Note: cmake --build does NOT install the AU; ditto it to ~/Library/Audio/Plug-Ins/Components.
