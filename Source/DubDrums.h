@@ -27,7 +27,7 @@ inline const char* const kPatchNames[] = { "808 Kick (synth)","808 Kick Long (sy
 constexpr int kPatchCount = (int) (sizeof (kPatchNames) / sizeof (kPatchNames[0]));
 struct Patch { int base; bool key; double sweep, hold, lvl; };
 inline Patch mkPatch (double fEnd, double fStart, double dec, double lvl, bool key)
-{ return { (int) std::lround (69.0 + 12.0 * std::log2 (fEnd / 440.0)), key, 12.0 * std::log2 (fStart / fEnd), dec + .05, lvl * 2.8 }; }
+{ return { (int) std::lround (69.0 + 12.0 * std::log2 (fEnd / 440.0)), key, 12.0 * std::log2 (fStart / fEnd), dec + .05, lvl * 2.05 }; }
 inline const Patch& patch (int i)
 {
     static const Patch t[kPatchCount] = {

@@ -1814,14 +1814,14 @@ tabDrums.onclick=()=>{ tabPick('drum'); tabDrums.blur(); };
 // ---- DRUMS as synth patches: the drum is the synth itself (a sine DCO, its pitch gliding down, the amp envelope as the decay), so every knob shapes it.
 // Picking one loads its knobs; a hit is one synth note on the chord's root. Per drum, two things are fixed in the table, not on knobs: how far
 // the pitch starts above its settled note (sweep, semitones) and how long the note is held before it lets go (hold, s).
-const DRUM_BASE={o1w:'sine',o1o:0,o2l:0,o3l:0,subL:0,nzL:0,hpf:20,fc:16000,fq:.1,fkey:0,famt:0,fA:.001,fD:.01,fS:1,fR:.05,aA:.001,aS:0,aR:.05,vcaMode:'Env',vmode:'Poly',
+const DRUM_BASE={o1w:'sine',o1o:0,o2w:'triangle',o2o:0,o3l:0,subL:0,nzL:0,hpf:20,fc:16000,fq:.1,fkey:0,famt:0,fA:.001,fD:.01,fS:1,fR:.05,aA:.001,aS:0,aR:.05,vcaMode:'Env',vmode:'Poly',
   chMode:'Off',flMix:0,dMix:0,rMix:.06,strum:0,pw:.5,pwMod:0,vib:0,lfoD:0,lfoDel:0};
 const hz2m=f=>69+12*Math.log2(f/440);
 function dPitch(fEnd){ const m=hz2m(fEnd), b=Math.round(m); return {base:b,o1d:Math.round((m-b)*100)}; }
 // kick / tom / conga: a sine settling at fEnd, starting at fStart, gliding over `glide` s; the amp fades to -60 dB in `dec` s
 function dTone(fEnd,fStart,glide,dec,lvl,key){ const pt=dPitch(fEnd);
-  return {base:pt.base,key:!!key,sweep:12*Math.log2(fStart/fEnd),hold:dec+.05,lvl:lvl*2.8,
-    p:{o1d:pt.o1d,o1l:1,porta:glide,aD:+(dec*3/6.9).toFixed(3)}}; }
+  return {base:pt.base,key:!!key,sweep:12*Math.log2(fStart/fEnd),hold:dec+.05,lvl:lvl*2.05,
+    p:{o1d:pt.o1d,o1l:1,o2d:pt.o1d,o2l:.4,porta:glide,aD:+(dec*3/6.9).toFixed(3)}}; }
 const DRUM_PATCH={
   '808 Kick (synth)':dTone(49,72,.06,1.1,1),
   '808 Kick Long (synth)':dTone(45,66,.06,2.6,1),
