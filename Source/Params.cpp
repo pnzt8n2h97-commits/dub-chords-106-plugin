@@ -188,7 +188,7 @@ const char* groupOf (const juce::String& k)
 
 juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 {
-    static const char* order[] = { "Chords", "Voice", "Filter", "Envelopes", "LFO", "Chorus", "Flanger", "Delay", "Reverb", "Master", "Arp / Seq" };
+    static const char* order[] = { "Chords", "Voice", "Filter", "Envelopes", "LFO", "Chorus", "Flanger", "Delay", "Reverb", "Master", "Arp / Seq", "Drums" };
     std::map<juce::String, std::vector<std::unique_ptr<juce::RangedAudioParameter>>> groups;
 
     for (const auto& d : defs)
