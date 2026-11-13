@@ -1,3 +1,4 @@
+**UPDATE 2026-11-13: review fixes (69e70ca: resampler padding, sample dur, no-prog fallback, drum restore in the page) installed as AU, auval PASS. Backup: ~/Desktop/dub-chords-plugin-backup-2026-11-13. Not pushed (repo is local-only by user choice). Next: GarageBand test. Web index.html still not deployed (pan question open).**
 **START HERE (2026-11-12 night): DRUM PORT (step 4) DONE in the AU, installed, auval PASS. NOT yet tried in GarageBand by the user. VST3/Windows not built (user: AU only for now).**
 - Source/DrumVoice.h = port of web voiceHit/kitHit. Page sends the drum in use as data ('drumProg' event = web drumProg(): one voice or 12 pads with trims), saved in state ('drumProg').
   'drum' param got a last choice "Voice / Kit" (drums::kVoiceKit). 6 new automatable params dmTune dmDecay dmTone dmSnap dmDrive dmLevel (group Drums) <-> page drumMacro (make_plugin_ui.py hooks).
