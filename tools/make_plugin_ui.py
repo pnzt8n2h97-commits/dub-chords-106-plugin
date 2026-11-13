@@ -73,7 +73,10 @@ HOOKS = r'''
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }
     if(hostLocked&&e.bpm>0&&Math.abs(e.bpm-P.bpm)>=.05) inbound(()=>setters.bpm(Math.round(e.bpm*10)/10)); });
   J.addEventListener('seqpos',e=>{ hostPos=e.pos; hostAbs=e.abs; const i=e.pos<0?-1:Math.floor(e.pos+1e-6)%Math.max(1,seq.len);
-    if(i!==ledI){ ledI=i; try{ seqEl.cells.forEach((c,k)=>c.el.classList.toggle('now',k===i)); }catch(x){} } });
+    if(i!==ledI){ ledI=i; try{ const pg=i<0?-1:Math.floor(i/16);      // the pads show one bar of 16: follow the playhead onto its bar, light the step on that page
+      if(i>=0&&pg!==seq.page&&seq.follow!==false&&!seq.edit&&seqPopStep<0){ seq.page=pg; seqDraw(); }
+      seqEl.cells.forEach((c,k)=>c.el.classList.toggle('now',i>=0&&seq.page*16+k===i));
+      [...document.getElementById('seqPages').children].forEach((b,p)=>b.classList.toggle('play',p===pg)); }catch(x){} } });
   function recNote(midi){
     if(!seq.rec||hostPos<0)return;
     const len=seq.len, i=((Math.round(hostPos)%len)+len)%len, n=hostAbs, m=clamp(midi-12*seq.oct,0,127), st=seq.steps[i];
