@@ -43,7 +43,7 @@ struct SampleBank
                 if (std::abs (ratio - 1.0) < 1e-9) { a->d[i] = src; continue; }
                 juce::WindowedSincInterpolator ip; const int lat = (int) std::lround (ip.getBaseLatency() / ratio);
                 const int outN = (int) std::ceil (src.size() / ratio);
-                std::vector<float> in (src); in.resize (src.size() + 256, 0.0f);
+                std::vector<float> in (src); in.resize (src.size() + (size_t) std::ceil ((outN + lat + 8) * ratio) + 256, 0.0f);   // the interpolator reads ~ratio input samples per output sample
                 std::vector<float> out ((size_t) (outN + lat + 8), 0.0f);
                 ip.process (ratio, in.data(), out.data(), (int) out.size());
                 a->d[i].assign (out.begin() + lat, out.begin() + lat + outN);
@@ -307,7 +307,7 @@ private:
                 if (ar) h.hold = ar;
                 const auto& d = ar ? ar->d[S.idx] : bank.data[S.idx];
                 c.smp = d.data(); c.sLen = (int) d.size(); c.sPos = 0; c.sInc = (ar ? 1.0 : bank.rate[S.idx] / sr) * fm * (S.rate > 0 ? S.rate : 1);
-                const double dur = d.size() / bank.rate[S.idx];      // the buffer's own length (the web's buf.duration, at its decoded rate)
+                const double dur = d.size() / (ar ? sr : bank.rate[S.idx]);      // the buffer's own length (the web's buf.duration, at its decoded rate)
                 c.sEnd = std::min (dur, until (S.atk, S.tau, nullptr)); c.end = c.sEnd;
                 if (S.hpf > 0) filt (c, drums::HP, F (S.hpf), .7);
                 filt (c, drums::LP, F (S.lpf > 0 ? S.lpf : 20000), .7);

@@ -132,7 +132,7 @@ bool DubSynth::drumHit (int midi, double accOct, double amp)
     const double nv = accOct > .3 ? 118 : accOct < -.01 ? 56 : 100, vel = .9 * nv / 110.0;
     if (d == drums::kVoiceKit)          // web drumHit -> voiceHit / kitHit
     {
-        if (! prog) return true;
+        if (! prog) return false;      // no drum program yet (old state / nothing sent): fall back to the synth voice instead of swallowing the key
         const dvoice::Macro m { set[dmTune], set[dmDecay], set[dmTone], set[dmSnap], set[dmDrive], set[dmLevel] };
         if (prog->kit)
         {

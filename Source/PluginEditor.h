@@ -25,6 +25,7 @@ public:
                 sent.clear(); pushChanged();
                 if (proc.patchGroove.isNotEmpty() || proc.patchSeq.isNotEmpty()) pushPattern();
                 seenVer = proc.patternVersion();
+                if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("initDone", juce::var (new juce::DynamicObject()));
                 pushLoop (true);
             })
@@ -35,7 +36,7 @@ public:
             })
             .withEventListener ("cc", [this] (juce::var v)
                 { sendMidi (juce::MidiMessage::controllerEvent (1, (int) v.getProperty ("cc", 0), (int) v.getProperty ("val", 0))); })
-            .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); })
+            .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("manualBpm", [this] (juce::var v) { proc.manualBpm.store (juce::jlimit (20.0, 400.0, (double) v.getProperty ("v", 120.0))); })
             .withEventListener ("bend", [this] (juce::var v)
                 { sendMidi (juce::MidiMessage::pitchWheel (1, juce::jlimit (0, 16383, 8192 + (int) std::lround ((double) v.getProperty ("v", 0.0) * 8191)))); })

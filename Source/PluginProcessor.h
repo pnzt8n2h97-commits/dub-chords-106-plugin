@@ -39,6 +39,7 @@ public:
     juce::String exportPatchJson (const juce::String& name) const;
     juce::String importPatchJson (const juce::String& text);     // returns the loaded patch's name, or empty on failure
     juce::String patchGroove, patchSeq, patchView;
+    juce::String drumName;          // the drum / kit picked in the page's Drums tab, saved so a reopened song shows it
     juce::String drumProgJson;      // the Voice drum / kit the page sent (DrumVoice.h); saved with the song
     void setDrumProgJson (const juce::String& j) { drumProgJson = j; synth.setDrumProgram (dvoice::parseProgram (j)); }
     void rebuildPatterns();
