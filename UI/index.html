@@ -2063,8 +2063,8 @@ const DRUM_VOICE={
 function voiceHit(v,midi,t,vel,o){
   let m=drumMacro, out=drumBus();
   if(o){ m={tune:m.tune+(o.tune||0),decay:m.decay*(o.decay||1),tone:m.tone+(o.tone||0),snap:m.snap,drive:m.drive,level:m.level*(o.lvl==null?1:o.lvl)};      // a kit pad's own trims on top of the macros
-    if(o.pan){ const pn=clamp(o.pan,-1,1), mg=ctx.createChannelMerger(2), gl=ctx.createGain(), gr=ctx.createGain(), sp=ctx.createGain();      // balance: the far side fades, the near side stays
-      gl.gain.value=pn>0?1-pn:1; gr.gain.value=pn<0?1+pn:1; sp.connect(gl); sp.connect(gr); gl.connect(mg,0,0); gr.connect(mg,0,1); mg.connect(out); out=sp;
+    if(o.pan){ const pn=clamp(o.pan,-1,1), mg=ctx.createChannelMerger(2), gl=ctx.createGain(), gr=ctx.createGain(), sp=ctx.createGain();      // constant-power pan like a DAW's mono pan (Logic): centre unchanged, each side's level follows a quarter sine, hard pan +3 dB
+      gl.gain.value=Math.SQRT2*Math.cos((pn+1)*Math.PI/4); gr.gain.value=Math.SQRT2*Math.sin((pn+1)*Math.PI/4); sp.connect(gl); sp.connect(gr); gl.connect(mg,0,0); gr.connect(mg,0,1); mg.connect(out); out=sp;
       setTimeout(()=>{ try{ sp.disconnect(); mg.disconnect(); }catch(e){} },(t-ctx.currentTime+9)*1000); } }
   const L=ctx.createGain(); L.gain.value=vel*v.level*m.level; L.connect(out);
   const fm=Math.pow(2,m.tune/12)*(v.key?Math.pow(2,clamp(midi-60,-24,24)/12):1), br=Math.pow(2,m.tone), ds=m.decay;

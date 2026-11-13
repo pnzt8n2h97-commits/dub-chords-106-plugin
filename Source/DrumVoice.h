@@ -163,7 +163,7 @@ public:
         if (pad)
         {
             m.tune += pad->tune; m.decay *= pad->decay; m.tone += pad->tone; m.level *= pad->lvl; choke = pad->choke;
-            const double pn = juce::jlimit (-1.0, 1.0, pad->pan); gl = pn > 0 ? 1 - pn : 1; gr = pn < 0 ? 1 + pn : 1;
+            const double pn = juce::jlimit (-1.0, 1.0, pad->pan); gl = std::sqrt (2.0) * std::cos ((pn + 1) * juce::MathConstants<double>::pi / 4); gr = std::sqrt (2.0) * std::sin ((pn + 1) * juce::MathConstants<double>::pi / 4);   // constant power like Logic's mono pan: centre unchanged, hard pan +3 dB
         }
         Hit* h = nullptr;
         for (auto& x : hits) if (! x.on) { h = &x; break; }
