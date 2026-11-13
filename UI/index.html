@@ -2134,8 +2134,8 @@ function dvSampleBuf(id){ if(!dvBufs[id])dvLoadSamples(); return dvBufs[id]||nul
 const KIT_SLOTS=['Kick','Rimshot','Snare','Clap','Low Tom','Mid Tom','Closed Hat','High Tom','Perc','Crash','Open Hat','Ride'];
 const DRUM_KITS={
   '808 Kit':['808 Kick (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat (voice)','808 High Tom (voice)','808 Cowbell (voice)','808 Cymbal (voice)','808 Open Hat (voice)','808 Maracas (voice)'],
-  '808 Long Kit':['808 Kick Long (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Clap (voice)','808 Low Conga (voice)','808 Mid Conga (voice)','808 Closed Hat (voice)','808 High Conga (voice)','808 Clave (voice)','808 Cymbal (voice)','808 Open Hat (voice)','808 Maracas (voice)'],
   '909 Kit':['909 Kick (voice)','909 Rimshot (voice)','909 Snare (voice)','909 Clap (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','909 Closed Hat (voice)','909 High Tom (voice)','909 Rimshot (voice)','909 Crash (voice)','909 Open Hat (voice)','909 Ride (voice)'],
+  '808 Long Kit':['808 Kick Long (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Clap (voice)','808 Low Conga (voice)','808 Mid Conga (voice)','808 Closed Hat (voice)','808 High Conga (voice)','808 Clave (voice)','808 Cymbal (voice)','808 Open Hat (voice)','808 Maracas (voice)'],
   '909 Hard Kit':['909 Kick Hard (voice)','909 Rimshot (voice)','909 Snare Snappy (voice)','909 Clap (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','909 Closed Hat (voice)','909 High Tom (voice)','Tambourine (voice)','Crash Meinl 16 (sample)','909 Open Hat (voice)','Ride Meinl Dry (sample)'],
   '909 + Real Cymbals Kit':['909 Kick (voice)','909 Rimshot (voice)','909 Snare (voice)','909 Clap (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','Closed Hat Skiba Tip (sample)','909 High Tom (voice)','Pedal Hat Skiba (sample)','Crash Meinl 18 (sample)','Open Hat Skiba (sample)','Ride Zildjian 20 (sample)'],
   'Dub Kit':['808 Kick Long (voice)','808 Rimshot (voice)','909 Snare (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','Closed Hat Gretsch (sample)','808 High Tom (voice)','Pedal Hat Neumann (sample)','Crash Zildjian (sample)','Open Hat Sizzle (sample)','Ride K Istanbul (sample)'],
@@ -4934,6 +4934,13 @@ const DEMOS={
       const acc=new Set([0,16,32,48,4,12,20,28,36,44,52,60,63]);
       Object.keys(at).forEach(i=>{ steps[i]={s:acc.has(+i)?2:1,d:0,n:[...at[i]].sort((a,b)=>a-b)}; });
       return {steps,len:64,rate:'1/16',gate:.5,swing:54,oct:0}; }},
+  // 4/4 Master House: the simple one-bar version of the full beat, on the classic 909 Kit (kit keys: C kick, D# clap, F# closed hat, A# open hat).
+  // Kick on every beat, clap on 2 and 4, open hat on the offbeats; nothing else.
+  '4/4 Master House':{preset:null,chords:false,drum:'909 Kit',
+    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:.06,vol:.45,strum:0,porta:0}),
+    seq:()=>{ const steps=Array.from({length:64},()=>({s:0,d:0})), put=(ks,m,s)=>ks.forEach(k=>{ const c=steps[k-1]; steps[k-1]={s:Math.max(s,c.s||0),d:0,n:[...new Set([...(c.n||[]),m])].sort((x,y)=>x-y)}; });
+      put([1,5,9,13],36,1); put([1],36,2); put([5,13],39,1); put([3,7,11,15],46,1);
+      return {steps,len:16,rate:'1/16',gate:.5,swing:50,oct:0}; }},
   // DRUM demos: one drum sound and its pattern each (Drums tab), 16ths at 124 BPM, so a beat starts in one click. [steps 1-16 that hit, steps that accent]
   ...Object.fromEntries([
     ['Kick · 909 four on the floor','909 Kick',[1,5,9,13],[],50],
