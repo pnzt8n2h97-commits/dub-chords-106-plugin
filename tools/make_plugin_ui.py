@@ -67,7 +67,7 @@ HOOKS = r'''
   let hostPos=-1, hostAbs=0, ledI=-1;
   // tempo: the BPM box is yours (sent to the plugin) until the DAW plays; while it plays the box shows the DAW's tempo and is locked
   let hostLocked=false;
-  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8}'; document.head.appendChild(st); }catch(e){}
+  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} #shareBtn,#clipBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
   { const ob=setters.bpm; setters.bpm=function(v){ ob(v); if(!window.__INBOUND&&!hostLocked) J.emitEvent('manualBpm',{v:P.bpm}); }; }
   window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r];
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }
@@ -77,6 +77,12 @@ HOOKS = r'''
       if(i>=0&&pg!==seq.page&&seq.follow!==false&&!seq.edit&&seqPopStep<0){ seq.page=pg; seqDraw(); }
       seqEl.cells.forEach((c,k)=>c.el.classList.toggle('now',i>=0&&seq.page*16+k===i));
       [...document.getElementById('seqPages').children].forEach((b,p)=>b.classList.toggle('play',p===pg)); }catch(x){} } });
+  // piano keys light for the notes the sequencer is playing (the plugin sends the list whenever it changes)
+  let seqLitNotes=[];
+  const seqLitApply=()=>{ try{ const st=startMidi(); keyEls.forEach((el,i)=>el.classList.toggle('seqlit',seqLitNotes.includes(st+i))); }catch(x){} };
+  try{ const sl=document.createElement('style'); sl.textContent='.key.seqlit{background:linear-gradient(#ffc7b0,#f08a62)}'; document.head.appendChild(sl); }catch(e){}
+  J.addEventListener('seqnotes',e=>{ seqLitNotes=(e&&e.notes)||[]; seqLitApply(); });
+  { const orf=refreshKeys; refreshKeys=function(){ const r=orf.apply(this,arguments); seqLitApply(); return r; }; }
   function recNote(midi){
     if(!seq.rec||hostPos<0)return;
     const len=seq.len, i=((Math.round(hostPos)%len)+len)%len, n=hostAbs, m=clamp(midi-12*seq.oct,0,127), st=seq.steps[i];
@@ -113,13 +119,14 @@ HOOKS = r'''
   lpSay('Press play in GarageBand, then LOOP: it records from the next bar line and repeats; + LAYER adds more.');
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
   const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
-  let lastDP=null, lastDM='';
+  let lastDP=null, lastDM='', lastSW=null;
   Object.keys(DMK).forEach(id=>{ setters[id]=v=>{ const k=DMK[id]; v=+v; if(Math.abs(drumMacro[k]-v)<1e-4)return;     // the echo of our own change: leave the knob alone
     drumMacro[k]=v; lastDM=JSON.stringify(drumMacro); try{ if(dvw.mode)dvRender(); }catch(x){} }; });
   // patterns edited on the page go to the plugin
   setInterval(()=>{ if(!window.__LIVE)return; const g=JSON.stringify(arp.pat), s=JSON.stringify(seqState());
     if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); }
     const dm=JSON.stringify(drumMacro); if(dm!==lastDM){ lastDM=dm; Object.keys(DMK).forEach(id=>J.emitEvent('setParam',{id,value:drumMacro[DMK[id]]})); }
+    { const sv=(drumPatchName&&sdSweep[drumPatchName]!=null)?sdSweep[drumPatchName]:-1; const key=(drumPatchName||'')+'|'+sv; if(lastSW===null){ lastSW=key; if(sv!==-1)J.emitEvent('synthSweep',{v:sv}); } else if(key!==lastSW){ lastSW=key; J.emitEvent('synthSweep',{v:sv}); } }      // the SWEEP knob of a "(synth)" drum
     let dp=''; try{ dp=JSON.stringify(drumProg()); }catch(x){}
     if(lastDP===null)lastDP=dp;       // the first look: what the song already has stays (the page does not restore its Drums tab yet)
     else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp,name:drumVoice||''}); } },250);

@@ -41,12 +41,15 @@ public:
     juce::String patchGroove, patchSeq, patchView;
     juce::String drumName;          // the drum / kit picked in the page's Drums tab, saved so a reopened song shows it
     juce::String drumProgJson;      // the Voice drum / kit the page sent (DrumVoice.h); saved with the song
+    void setSynthSweep (float v) { synth.synthSweep.store (v); }
+    float getSynthSweep() const { return synth.synthSweep.load(); }
     void setDrumProgJson (const juce::String& j) { drumProgJson = j; synth.setDrumProgram (dvoice::parseProgram (j)); }
     void rebuildPatterns();
     void setPatternsFromUi (const juce::String& groove, const juce::String& seq) { patchGroove = groove; patchSeq = seq; rebuildPatterns(); }
     int patternVersion() const { return patVersion.load(); }
     void queueUiMidi (const juce::MidiMessage& m) { const juce::SpinLock::ScopedLockType l (uiLock); uiQ.push_back (m); }   // web UI notes / controllers (message thread -> audio thread)
     double seqPosition() const { return synth.seqPosOut.load(); }
+    uint64_t seqLit (int hi) const { return hi ? synth.seqLitHi.load() : synth.seqLitLo.load(); }
     long long seqAbsolute() const { return synth.seqAbsOut.load(); }
     // output peaks since the last read (audio thread writes, editor timer reads) for the page's LED meter
     float takePeak (int ch) { return peak[ch].exchange (0.0f, std::memory_order_relaxed); }

@@ -38,12 +38,15 @@ public:
     void handleMidi (const juce::MidiMessage& m);
     void render (float* out, float* side, int numSamples);     // out = mono (written), side = (L - R) / 2 of panned drum pads (written)
     // the Voice drum / kit the page sent (message thread); picked up by the audio thread at the next render
+    std::atomic<float> synthSweep { -1.0f };      // the page's SWEEP knob for the synth drum in use (semitones above the settled note); < 0 = the drum's own value
     void setDrumProgram (std::unique_ptr<dvoice::Program> p) { const juce::SpinLock::ScopedLockType l (progLock); progPending = std::move (p); progNew = true; }
     // host transport at the start of the next render() span; the step clock advances sample by sample from there
     void setTransport (double ppq, double bpm, bool playing, double barBeats);
     // where the sequencer is in its pattern (steps, fractional; -1 when it is not running) and the absolute step count: read by the UI to light the playhead and to step-record
     std::atomic<uint64_t> notesStarted { 0 };   // counts every note / drum hit started: the looper folds its tail only if none started after the loop ended
     std::atomic<double> seqPosOut { -1.0 }; std::atomic<long long> seqAbsOut { 0 };
+    // notes the sequencer is sounding right now (bit k of lo/hi = MIDI note k / k+64): the UI lights those piano keys
+    std::atomic<uint64_t> seqLitLo { 0 }, seqLitHi { 0 };
     void setPatterns (const ArpPattern& a, const SeqPattern& s) { arpPat = a; seqPat = s; }   // writes (not adds) mono samples; vol is in MasterBus
 
 private:
@@ -113,6 +116,8 @@ private:
     void arpFire (long stepIdx, double stepDur);
     void seqFire (long stepIdx, double stepDur);
     int seqMidi (int d) const;
+    long seqLeft[128] {};                   // samples each sequencer note stays lit (audio thread only)
+    void seqLitAge (int samples);
     bool nextStep (Clock& c, double stepLen, double swing, bool straight, long& n, double& t) const;
     void startNotes (const int* notes, int n, double amp, double accOct, bool rootAll, bool strumOn, double gateSamples, const int* from, int fromN);
     void resync (Clock& c, double stepLen);

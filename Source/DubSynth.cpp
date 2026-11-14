@@ -112,13 +112,21 @@ bool DubSynth::drumHit (int midi, double accOct, double amp)
     if (d > drums::kCount && d <= drums::kCount + drums::kPatchCount)      // a synth-patch drum: one voice, the pitch gliding down, let go after its hold
     {
         const auto& pt = drums::patch (d - 1 - drums::kCount);
-        const int m = pt.base + (pt.key ? juce::jlimit (-24, 24, midi - 60) : 0);
+        // The Drum view macros on a synth drum (web makeVoice): Tune in semitones, Decay stretches the amp / filter decay and the hold, Tone moves the filter and high-pass,
+        // Snap scales the noise, Level the volume (Drive has nothing to act on). The voice copies these settings when it starts, so this copy only lives for this hit.
+        const double dec = set[dmDecay], br = std::pow (2.0, (double) set[dmTone]), sweep = synthSweep.load() >= 0.0f ? (double) synthSweep.load() : pt.sweep;
+        DubParams::Settings ds = set;
+        ds.v[aD] = (float) (set[aD] * dec); ds.v[aR] = (float) (set[aR] * dec); ds.v[fD] = (float) (set[fD] * dec);
+        ds.v[fc] = (float) juce::jlimit (20.0, 20000.0, set[fc] * br); ds.v[hpf] = (float) juce::jlimit (20.0, 12000.0, set[hpf] * br);
+        ds.v[nzL] = (float) juce::jlimit (0.0, 1.0, set[nzL] * (double) set[dmSnap]);
+        amp *= set[dmLevel];
+        const int m = pt.base + (pt.key ? juce::jlimit (-24, 24, midi - 60) : 0) + (int) std::lround (set[dmTune]);
         const int nb = pt.nb > 0 ? pt.nb : 1;
         for (int k = 0; k < nb; ++k)             // a clap is one short note per burst; every other drum is a single note
         {
-            const double at = pt.nb > 0 ? pt.b[k].at : 0.0, hold = pt.nb > 0 ? pt.b[k].hold : pt.hold, lv = pt.nb > 0 ? pt.lvl * pt.b[k].lvl : pt.lvl;
+            const double at = pt.nb > 0 ? pt.b[k].at : 0.0, hold = (pt.nb > 0 ? pt.b[k].hold : pt.hold) * dec, lv = pt.nb > 0 ? pt.lvl * pt.b[k].lvl : pt.lvl;
             auto* v = allocate();
-            v->start (m, m + pt.sweep, set, sr, ++serial, frame, amp * lv, true, (long) std::lround (at * sr), accOct);
+            v->start (m, m + sweep, ds, sr, ++serial, frame, amp * lv, true, (long) std::lround (at * sr), accOct);
             v->key = -1;
             Sched* slot = nullptr;
             for (auto& q : sched) if (q.voice < 0) { slot = &q; break; }

@@ -96,7 +96,7 @@ struct Metal  { bool on = false, cow = false; double mult = 1, bpf = 10000, bq =
                 bool s2 = false; double s2lvl = 0, s2at = 0, s2tau = 0; };
 struct Click  { bool on = false; double pulse = 0, phz = 400, ptau = .001, tick = 0, ttau = .003; };
 struct Sample { int idx = -1; double lvl = 0, atk = .001, tau = 1.5, hpf = 0, lpf = 0, rate = 1; };
-struct Voice  { double level = 1, drive = 0; bool key = false; int nt = 0, nn = 0; Tone tone[4]; Noise noise[4]; Metal metal; Click click; Sample sample; int choke = 0; };
+struct Voice  { double level = 1, drive = 0; bool key = false; int nt = 0, nn = 0; Tone tone[32]; Noise noise[4]; Metal metal; Click click; Sample sample; int choke = 0; };
 struct Pad    { Voice v; bool has = false, on = true; double lvl = 1, tune = 0, decay = 1, tone = 0, pan = 0, vs = 1; int choke = 0; };
 struct Program { bool kit = false; Voice one; Pad pads[12]; };
 struct Macro  { double tune = 0, decay = 1, tone = 0, snap = 1, drive = 0, level = 1; };
@@ -111,7 +111,7 @@ inline Voice parseVoice (const juce::var& o)
     Voice v;
     v.level = num (o, "level", 1); v.drive = num (o, "drive", 0); v.key = (bool) o.getProperty ("key", false); v.choke = chokeOf (o.getProperty ("choke", {}));
     if (auto* a = o.getProperty ("tone", {}).getArray())
-        for (auto& t : *a) { if (v.nt >= 4) break; auto& T = v.tone[v.nt++];
+        for (auto& t : *a) { if (v.nt >= 32) break; auto& T = v.tone[v.nt++];
             T.w = waveOf (t.getProperty ("w", "sine").toString()); T.lvl = num (t, "lvl", 0); T.atk = num (t, "atk", .001); T.tau = num (t, "tau", .05); T.hpf = num (t, "hpf", 0);
             if (auto* p = t.getProperty ("p", {}).getArray()) for (int k = 0; k < 5 && k < p->size(); ++k) T.p[k] = (double) (*p)[k]; }
     if (auto* a = o.getProperty ("noise", {}).getArray())
@@ -224,7 +224,7 @@ private:
     };
     struct Hit
     {
-        std::array<Chain, 12> ch; int n = 0;
+        std::array<Chain, 44> ch; int n = 0;
         double level = 1, t = 0, end = 0, drive = 0, gl = 1, gr = 1, chokeG = 1; int choke = 0, chokeIn = 0; bool on = false, choked = false; uint64_t order = 0;
         std::shared_ptr<const SampleBank::AtRate> hold;      // keeps the resampled set alive while this hit plays it
     };

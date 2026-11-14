@@ -37,6 +37,7 @@ public:
             .withEventListener ("cc", [this] (juce::var v)
                 { sendMidi (juce::MidiMessage::controllerEvent (1, (int) v.getProperty ("cc", 0), (int) v.getProperty ("val", 0))); })
             .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })
+            .withEventListener ("synthSweep", [this] (juce::var v) { proc.setSynthSweep ((float) (double) v.getProperty ("v", -1.0)); })
             .withEventListener ("manualBpm", [this] (juce::var v) { proc.manualBpm.store (juce::jlimit (20.0, 400.0, (double) v.getProperty ("v", 120.0))); })
             .withEventListener ("bend", [this] (juce::var v)
                 { sendMidi (juce::MidiMessage::pitchWheel (1, juce::jlimit (0, 16383, 8192 + (int) std::lround ((double) v.getProperty ("v", 0.0) * 8191)))); })
@@ -102,11 +103,11 @@ public:
         };
         web->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
         setResizable (true, true);
-        setResizeLimits (720, 520, 3200, 2200);
+        setResizeLimits (960, 620, 3200, 2200);
         {   // open big: the page scales its whole panel to the window, so give it most of the screen (1.55:1, like the panel)
             auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
             const int w = juce::jmin (1800, area.getWidth() - 60), h = juce::jmin (w * 20 / 31 + 32, area.getHeight() - 90);
-            setSize (juce::jmax (900, (h - 32) * 31 / 20), juce::jmax (650, h));
+            setSize (juce::jmax (960, (h - 32) * 31 / 20), juce::jmax (660, h));
         }
         startTimerHz (30);
     }
@@ -233,6 +234,12 @@ private:
         pushLoop (false); proc.looper.purge();
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
+        { const uint64_t lo = proc.seqLit (0), hi = proc.seqLit (1);
+          if (lo != lastLitLo || hi != lastLitHi)
+          {
+              lastLitLo = lo; lastLitHi = hi;
+              juce::Array<juce::var> ns; for (int k = 0; k < 128; ++k) if ((k < 64 ? lo : hi) >> (k & 63) & 1) ns.add (k);
+              auto* o = new juce::DynamicObject(); o->setProperty ("notes", ns); web->emitEventIfBrowserIsVisible ("seqnotes", juce::var (o)); } }
         { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); o->setProperty ("bpm", proc.manualBpm.load()); o->setProperty ("host", proc.hostLock.load()); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
         if (seenVer != proc.patternVersion()) { seenVer = proc.patternVersion(); pushPattern(); }   // a patch file was imported or the state restored
     }
@@ -245,6 +252,6 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
     std::map<juce::String, float> sent;
     bool showGeneric = false;
-    int seenVer = 0; double lastPos = -2.0;
+    int seenVer = 0; double lastPos = -2.0; uint64_t lastLitLo = 0, lastLitHi = 0;
     int lastLoop[5] = { -1, -1, -1, -1, -1 }; float lastLoopPos = -1.0f;
 };

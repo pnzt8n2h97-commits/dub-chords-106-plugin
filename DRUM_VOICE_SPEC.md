@@ -89,3 +89,9 @@ Next: step 3 (Drum view: macro row + Tone/Noise/Metal/Click panels, copy the Jun
 - DESIGN (2026-11-12): mocks UI/drum-view-mock.html (approved 'not bad') and UI/kit-view-mock.html (Juno look, pads = one octave, selected-pad editor: swap drum, Level/Tune/Decay/Tone/Pan/Vel sens, mute/solo, choke, EDIT SOUND -> Drum view; edits = kit copy, SAVE AS NEW KIT).
   User decision: Drum view and Kit view are TWO SEPARATE BUTTONS. Open: keep Pan + Vel sens on pads? (unanswered).
 - 2026-11-12: user: pads keep PAN and VEL SENS. Next session builds Drum view + Kit view.
+
+## Added 2026-11-13 (user: "not enough rides, make them musically good") - web index.html only, uncommitted, NOT in the AU yet (rebuild AU: make_plugin_ui.py + cmake; page sends the voices as data, no engine change)
+- 8 synthesized rides in DRUM_RIDE_PRESETS (group "Rides (voice)"): Studio Wash, Jazz Dark, Dry Tight, Big Wash, Bell, Dub Dark, Bright House, Ping Stick. Built from existing layers (noise ping + shimmer + wash + low body, 808 metal, inharmonic tone partials); highs decay faster than mids like real rides.
+- Tuned by MEASUREMENT against the 7 real ride samples (band energy per time window, tools: scratchpad ride.mjs = ride harness) - NOT listened to by the user yet. Old 909 Ride (voice) is ~60% 6-10 kHz with no ping/body, probably why rides sounded awful.
+- New kit "Rides Kit": every key a different ride (8 voice + Studio/Meinl Dry/Crisp/K Istanbul samples). Existing kits and demos untouched (Zildjian 20 sample still in '909 + Real Cymbals Kit'; user to say which kits should get a new ride).
+- Backup before: ~/Desktop/dub-chords-index.html.bak-2026-11-13-before-rides

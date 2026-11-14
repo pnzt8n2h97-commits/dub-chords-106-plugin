@@ -313,6 +313,7 @@ void DubChordsProcessor::getStateInformation (juce::MemoryBlock& dest)
     state.setProperty ("patchView", patchView, nullptr);
     state.setProperty ("drumProg", drumProgJson, nullptr);
     state.setProperty ("drumName", drumName, nullptr);
+    state.setProperty ("synthSweep", (double) getSynthSweep(), nullptr);
     state.setProperty ("stateVersion", 1, nullptr);   // bump when the saved layout changes; older versions load by param ID
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
 }
@@ -331,6 +332,7 @@ void DubChordsProcessor::setStateInformation (const void* data, int size)
             patchView = state.getProperty ("patchView").toString();
             if (state.hasProperty ("drumProg")) setDrumProgJson (state.getProperty ("drumProg").toString());   // an older state keeps the current kit
             if (state.hasProperty ("drumName")) drumName = state.getProperty ("drumName").toString();
+            setSynthSweep (state.hasProperty ("synthSweep") ? (float) (double) state.getProperty ("synthSweep") : -1.0f);
             rebuildPatterns();
             apvts.replaceState (state);
             justRestored = true;

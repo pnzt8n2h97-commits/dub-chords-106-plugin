@@ -1,0 +1,224 @@
+<title>Drum Lane Mocks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: two stacked mocks of the Dub Chords panel (Juno-view look): 1 = drum grid in Kit view, 2 = synth lane + drum lane together. One committed dark look, like the app. */
+:root{
+  --bg:#1b1c1f; --panel:#303236; --panel2:#3c3e42; --well:#141517; --fg:#f4f4ef; --dim:#b8bbbf; --line:#7a7d82;
+  --or:#e8672a; --ye:#f2b632; --re:#d6372f; --bl:#2f7fc1; --cell:#2a2c30; --cellb:#0c0d0e;
+  --ui:-apple-system,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:600 12px/1.3 var(--ui);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:34px}
+h1{margin:0;font:900 20px/1.2 var(--ui);letter-spacing:.04em}
+h3{margin:0 0 4px;font:800 11px/1.3 var(--ui);letter-spacing:.28em;color:var(--ye)}
+.intro{color:var(--dim);font-weight:500;font-size:13px;line-height:1.55;max-width:70ch;margin:6px 0 0}
+.intro b,.note b{color:var(--fg)}
+.note{color:var(--dim);font-weight:500;font-size:12.5px;line-height:1.55;max-width:80ch;margin:10px 0 0}
+.stripe{height:5px;border-radius:2px;background:linear-gradient(90deg,var(--or) 0 25%,var(--ye) 25% 50%,var(--re) 50% 75%,var(--bl) 75%);margin-bottom:-2px}
+.panel{background:linear-gradient(var(--panel2),var(--panel));border:1px solid #000;border-radius:5px;padding:14px;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 8px #0008;min-width:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:12px}
+.title{font:italic 900 19px/1 var(--ui);letter-spacing:.12em}
+.title small{display:block;font:700 9px/1.6 var(--ui);font-style:normal;letter-spacing:.3em;color:var(--dim)}
+select{background:#1b1c1f;color:var(--fg);border:1px solid #000;border-radius:4px;padding:7px 8px;font:700 12px var(--ui);min-width:190px}
+.btn{background:linear-gradient(#4a4c51,#393b3f);color:var(--fg);border:1px solid #000;border-radius:4px;padding:7px 11px;font:800 10.5px var(--ui);letter-spacing:.08em;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff22}
+.btn:focus-visible,.cell:focus-visible,select:focus-visible{outline:2px solid var(--ye);outline-offset:1px}
+.btn::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#3a1512;margin-right:7px;box-shadow:0 0 0 1px #000;vertical-align:-1px}
+.btn.on::before{background:#ff4a3c;box-shadow:0 0 0 1px #000,0 0 8px #ff4a3c}
+.btn.plain::before{display:none}
+.sp{flex:1}
+.badge{font:800 9.5px var(--ui);letter-spacing:.14em;padding:4px 8px;border-radius:3px;border:1px solid #000;background:var(--well);color:var(--dim);white-space:nowrap}
+.badge b{color:var(--ye)}
+.pill{display:inline-block;font:800 9px var(--ui);letter-spacing:.12em;padding:2px 6px;border-radius:3px;background:var(--or);color:#1b1c1f}
+.pill.bl{background:var(--bl);color:#fff}
+
+/* step grid */
+.gridwrap{overflow-x:auto;background:var(--well);border:1px solid #000;border-radius:4px;padding:8px}
+.grid{display:grid;grid-template-columns:104px repeat(16,minmax(30px,1fr));gap:3px;min-width:640px;align-items:stretch}
+.grid>span[data-n]{font:700 9px var(--ui);color:var(--dim);text-align:center;padding-bottom:2px;font-variant-numeric:tabular-nums}
+.grid>span.beat{color:var(--fg)}
+.pad{display:flex;align-items:center;gap:7px;font:800 10px var(--ui);letter-spacing:.06em;text-transform:uppercase;padding:0 6px;background:linear-gradient(#ececE6,#cfd0ca);color:#1b1c1f;border:1px solid #000;border-radius:3px;min-height:26px;white-space:nowrap}
+.pad.blk{background:linear-gradient(#2a2b2e,#18191b);color:var(--fg)}
+.pad i{font:900 9px var(--ui);font-style:normal;opacity:.55;min-width:16px}
+.pad .m{margin-left:auto;display:flex;gap:3px}
+.pad .m u{font:800 8px var(--ui);text-decoration:none;border:1px solid #0006;border-radius:2px;padding:1px 3px;opacity:.6;cursor:pointer}
+.cell{min-height:26px;border:1px solid var(--cellb);border-radius:3px;background:var(--cell);cursor:pointer;padding:0;position:relative;box-shadow:inset 0 -2px 0 #0004}
+.cell.g4{background:#33363b}
+.cell.on{background:linear-gradient(#f08a52,var(--or));box-shadow:0 0 0 1px #000,inset 0 1px 0 #fff5}
+.cell.acc{background:linear-gradient(#ffd77a,var(--ye));box-shadow:0 0 0 1px #000,inset 0 1px 0 #fff8}
+.cell.acc::after{content:"";position:absolute;left:50%;top:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#1b1c1f}
+.cell.now{outline:2px solid #fff;outline-offset:-2px}
+.ph.now{background:var(--ye);box-shadow:0 0 8px var(--ye)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--dim);font-weight:500;font-size:11.5px;margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-2px;border:1px solid #000;background:var(--cell)}
+.legend .l1::before{background:var(--or)}.legend .l2::before{background:var(--ye)}
+.pages{display:flex;gap:5px}
+.pages .btn.on{background:linear-gradient(#e8672a,#b94e1b)}
+
+/* two-lane view */
+.lane{border:1px solid #000;border-radius:4px;background:var(--well);margin-top:10px;overflow:hidden}
+.lane>header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:7px 8px;background:#222427;border-bottom:1px solid #000}
+.lane>header .nm{font:900 11px var(--ui);letter-spacing:.2em;display:flex;align-items:center;gap:8px}
+.lane>header .nm::before{content:"";width:18px;height:4px;border-radius:2px;background:var(--bl)}
+.lane.drum>header .nm::before{background:var(--or)}
+.lane>header label{display:flex;align-items:center;gap:6px;font:700 10px var(--ui);color:var(--dim);letter-spacing:.06em}
+.lane>header input[type=range]{width:78px;accent-color:var(--or)}
+.lane .gridwrap{border:0;border-radius:0}
+.chord{display:flex;align-items:center;justify-content:flex-start;padding:0 6px;font:800 10.5px var(--ui);color:#10243a;background:linear-gradient(#7db8ea,var(--bl));border:1px solid #000;border-radius:3px;min-height:34px;box-shadow:inset 0 1px 0 #fff6;white-space:nowrap;overflow:hidden}
+.chord.hold{background:linear-gradient(#5a9fd6,#27689f);color:#cfe6fa;opacity:.8}
+.empty{min-height:34px;border:1px solid var(--cellb);border-radius:3px;background:var(--cell)}
+.empty.g4{background:#33363b}
+.callouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}
+.co{background:#00000030;border:1px solid #00000060;border-radius:5px;padding:10px 12px;color:var(--dim);font-weight:500;font-size:12px;line-height:1.5;min-width:0}
+.co b{display:block;color:var(--fg);font:800 10.5px var(--ui);letter-spacing:.14em;margin-bottom:4px}
+.more{margin:6px 8px 8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:700px){body{padding-block:16px 32px}.title{font-size:16px}select{min-width:0;width:100%}}
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Drum lane: two ways to do it</h1>
+    <p class="intro">Mock 1 is the quick idea: a drum grid inside Kit view. Mock 2 is the bigger one: a drum lane that plays next to the chord lane. Both mocks use the app's Juno-view look. Click the cells, press PLAY to see the playhead, and switch pages. Nothing here makes sound.</p>
+  </div>
+
+  <!-- ============ MOCK 1 ============ -->
+  <section id="m1" aria-labelledby="h1a">
+    <h3 id="h1a">MOCK 1 · DRUM GRID IN KIT VIEW</h3>
+    <div class="stripe"></div>
+    <div class="panel">
+      <div class="top">
+        <div class="title">KIT VIEW<small>DRUMS</small></div>
+        <select id="kit1" aria-label="Kit"><option>909 Kit</option><option>808 Kit</option><option>Dub Kit</option></select>
+        <button class="btn plain">DRUM VIEW</button>
+        <button class="btn on plain">KIT VIEW</button>
+        <span class="sp"></span>
+        <span class="badge">STEP SEQUENCER LANE: <b>DRUMS</b></span>
+        <span class="badge">CHORDS PAUSED WHILE DRUMS ARE ON</span>
+      </div>
+      <div class="gridwrap"><div class="grid" id="g1"></div></div>
+      <div class="top" style="margin:10px 0 0">
+        <div class="pages" id="pg1"></div>
+        <button class="btn" id="play1">PLAY</button>
+        <button class="btn plain">CLEAR ROW</button>
+        <button class="btn plain">RANDOM FILL</button>
+        <span class="sp"></span>
+        <div class="legend"><span>Off</span><span class="l1">Hit</span><span class="l2">Accent</span></div>
+      </div>
+    </div>
+    <div class="callouts">
+      <div class="co"><b>HOW IT WORKS</b>Each row is a pad of the kit. Tapping a cell puts that pad into that step's note list, so it writes into the sequencer you already have. Nothing in the engine changes.</div>
+      <div class="co"><b>WHAT YOU GET</b>Kick, clap and hats on one screen, edited like a drum machine. Tap once for a hit, twice for an accent, three times to clear (the same as the step pads today).</div>
+      <div class="co"><b>WHAT IT DOES NOT FIX</b>The sequencer is still one lane. While the Drums tab is open, the chords are silent. Chords plus drums together needs Mock 2.</div>
+    </div>
+  </section>
+
+  <!-- ============ MOCK 2 ============ -->
+  <section id="m2" aria-labelledby="h2a">
+    <h3 id="h2a">MOCK 2 · SYNTH LANE + DRUM LANE, PLAYING TOGETHER</h3>
+    <div class="stripe"></div>
+    <div class="panel">
+      <div class="top">
+        <div class="title">SEQUENCER<small>2 LANES</small></div>
+        <button class="btn on plain" id="play2">PLAY</button>
+        <label class="badge">BPM <b>124</b></label>
+        <label class="badge">SWING <b>50%</b></label>
+        <span class="sp"></span>
+        <span class="badge">PLAYHEAD SHARED · EACH LANE HAS ITS OWN LENGTH</span>
+      </div>
+
+      <div class="lane synth">
+        <header>
+          <span class="nm">SYNTH LANE</span>
+          <span class="pill bl">CHORDS</span>
+          <label>LENGTH <select id="len2" style="min-width:0;padding:4px 6px"><option>16</option><option>32</option><option>64</option></select></label>
+          <label>LEVEL <input type="range" aria-label="Synth level" min="0" max="100" value="78"></label>
+          <button class="btn plain">MUTE</button><button class="btn plain">SOLO</button>
+          <span class="sp"></span>
+          <span class="badge">Sound: Dub Stab 14</span>
+        </header>
+        <div class="gridwrap"><div class="grid" id="g2s" style="grid-template-columns:104px repeat(16,minmax(30px,1fr))"></div></div>
+      </div>
+
+      <div class="lane drum">
+        <header>
+          <span class="nm">DRUM LANE</span>
+          <span class="pill">909 KIT</span>
+          <label>LENGTH <select id="len3" style="min-width:0;padding:4px 6px"><option>16</option><option>12</option><option>32</option></select></label>
+          <label>LEVEL <input type="range" aria-label="Drum level" min="0" max="100" value="90"></label>
+          <button class="btn plain">MUTE</button><button class="btn plain">SOLO</button>
+          <span class="sp"></span>
+          <button class="btn plain">KIT VIEW &#8250;</button>
+        </header>
+        <div class="gridwrap"><div class="grid" id="g2d"></div></div>
+        <button class="btn plain more" id="more2">SHOW ALL 12 PADS</button>
+      </div>
+    </div>
+    <div class="callouts">
+      <div class="co"><b>HOW IT WORKS</b>A second pattern that only plays kit pads. It runs on the same clock as the chord lane, so they always lock. Chords no longer stop when you open the drums.</div>
+      <div class="co"><b>WHAT YOU GET</b>A real beat under the chords, one length per lane for loops that drift against each other (drums on 12, chords on 16), and mute or solo per lane.</div>
+      <div class="co"><b>WHAT IT COSTS</b>A change to the sequencer clock, saving, the demos and the plugin's C++ copy, then a plugin rebuild. Mock 1's grid is reused as this lane's editor, so build it first.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+const PADS=[['C','Kick',1],['C#','Snare',0],['D','Clap',1],['D#','Closed hat',0],['E','Open hat',1],['F','Low tom',1],['F#','Mid tom',0],['G','Hi tom',1],['G#','Rim',0],['A','Cowbell',1],['A#','Cymbal',0],['B','Maracas',1]];
+// 1 = hit, 2 = accent, indexes are steps 0..15
+const BEAT={Kick:[0,4,8,12],Clap:[4,12],'Closed hat':[2,6,10,14],'Open hat':[3,7,11,15],Rim:[10],Maracas:[1,5,9,13]};
+const ACC={Kick:[0],Clap:[12]};
+const state={};
+PADS.forEach(([k,n])=>{ const a=Array(64).fill(0); (BEAT[n]||[]).forEach(i=>{ a[i]=1; }); (ACC[n]||[]).forEach(i=>{ a[i]=2; }); state[n]=a; });
+const cyc=v=>(v+1)%3;
+function numsRow(host,page){
+  host.appendChild(Object.assign(document.createElement('span'),{textContent:''}));
+  for(let i=0;i<16;i++){ const s=document.createElement('span'); s.textContent=page*16+i+1; if(i%4===0)s.className='beat'; s.dataset.n=i; host.appendChild(s); }
+}
+function phRow(host){
+  host.appendChild(document.createElement('span'));
+  for(let i=0;i<16;i++){ const s=document.createElement('span'); s.className='ph'; s.style.height='4px'; s.style.borderRadius='2px'; s.dataset.p=i; host.appendChild(s); }
+}
+function drumGrid(host,rows,page){
+  host.innerHTML=''; numsRow(host,page); phRow(host);
+  rows.forEach(([k,n,blk])=>{
+    const p=document.createElement('div'); p.className='pad'+(blk?' blk':''); p.innerHTML='<i>'+k+'</i>'+n+'<span class="m"><u>M</u><u>S</u></span>'; host.appendChild(p);
+    for(let i=0;i<16;i++){
+      const c=document.createElement('button'); const idx=page*16+i; c.type='button';
+      c.setAttribute('aria-label',n+' step '+(idx+1)); c.dataset.i=i;
+      const paint=()=>{ c.className='cell'+(i%4===0?' g4':'')+(state[n][idx]===1?' on':state[n][idx]===2?' acc':''); };
+      paint(); c.onclick=()=>{ state[n][idx]=cyc(state[n][idx]); paint(); }; host.appendChild(c);
+    }
+  });
+}
+function laneSynth(host){
+  host.innerHTML=''; numsRow(host,0); phRow(host);
+  const lab=document.createElement('div'); lab.className='pad blk'; lab.innerHTML='<i>&#9835;</i>Chords'; lab.style.minHeight='34px'; host.appendChild(lab);
+  // the app's opening pattern: Eb on 1, Dm7 on 9, Bb/D on 13 (step, name, held steps)
+  const ch={0:['Eb',8],8:['Dm7',4],12:['Bb/D',4]};
+  for(let i=0;i<16;){
+    if(ch[i]){ const [nm,l]=ch[i]; const d=document.createElement('div'); d.className='chord'; d.textContent=nm; d.style.gridColumn='span '+l; host.appendChild(d); i+=l; }
+    else{ const e=document.createElement('div'); e.className='empty'+(i%4===0?' g4':''); host.appendChild(e); i++; }
+  }
+}
+// ---- mock 1
+const g1=document.getElementById('g1'); let page1=0;
+function draw1(){ drumGrid(g1,PADS,page1); [...document.querySelectorAll('#pg1 .btn')].forEach((b,i)=>b.classList.toggle('on',i===page1)); }
+const pg1=document.getElementById('pg1');
+['STEPS 1-16','17-32','33-48','49-64'].forEach((t,i)=>{ const b=document.createElement('button'); b.className='btn plain'; b.textContent=t; b.onclick=()=>{ page1=i; draw1(); }; pg1.appendChild(b); });
+draw1();
+// ---- mock 2
+const g2s=document.getElementById('g2s'), g2d=document.getElementById('g2d'); let all2=false;
+function draw2(){ laneSynth(g2s); drumGrid(g2d,all2?PADS:PADS.filter(p=>['Kick','Clap','Closed hat','Open hat','Rim','Maracas'].includes(p[1])),0);
+  document.getElementById('more2').textContent=all2?'SHOW 6 PADS':'SHOW ALL 12 PADS'; }
+document.getElementById('more2').onclick=()=>{ all2=!all2; draw2(); };
+draw2();
+// ---- playheads (visual only)
+// phase rows are rebuilt on redraw, so look up grids at tick time
+document.getElementById('play1').onclick=function(){ const b=this; if(b._t){ clearInterval(b._t); b._t=null; b.classList.remove('on'); b.textContent='PLAY'; document.querySelectorAll('#g1 .ph.now').forEach(x=>x.classList.remove('now')); return; }
+  b.classList.add('on'); b.textContent='STOP'; let s=0; const tick=()=>{ document.querySelectorAll('#g1 .ph').forEach(x=>x.classList.toggle('now',page1===0&&+x.dataset.p===s)); s=(s+1)%16; }; tick(); b._t=setInterval(tick,121); };
+(function(){ const b=document.getElementById('play2'); let t=null; b.textContent='STOP';
+  const run=()=>{ let s=0; const tick=()=>{ document.querySelectorAll('#g2s .ph,#g2d .ph').forEach(x=>x.classList.toggle('now',+x.dataset.p===s)); s=(s+1)%16; }; tick(); t=setInterval(tick,121); };
+  run(); b.onclick=()=>{ if(t){ clearInterval(t); t=null; b.classList.remove('on'); b.textContent='PLAY'; document.querySelectorAll('.ph.now').forEach(x=>x.classList.remove('now')); } else { b.classList.add('on'); b.textContent='STOP'; run(); } }; })();
+</script>

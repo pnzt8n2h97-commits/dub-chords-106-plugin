@@ -128,6 +128,7 @@ void DubSynth::render (float* out, float* side, int num)
         if (seg > 0)
         {
             renderSpan (out + done, side + done, (int) seg);
+            seqLitAge ((int) seg);
             ppqNow += seg * inc; done += (int) seg;
             continue;
         }
@@ -154,7 +155,7 @@ void DubSynth::render (float* out, float* side, int num)
         double x = ppqNow / seqClk.len - nA; x -= std::floor (x / period) * period;
         seqPosOut = std::fmod (x, (double) len); seqAbsOut = (long long) std::llround (ppqNow / seqClk.len);
     }
-    else seqPosOut = -1.0;
+    else { seqPosOut = -1.0; for (auto& x : seqLeft) x = 0; seqLitLo = 0; seqLitHi = 0; }
 }
 
 // ---------------------------------------------------------------- note starts
@@ -206,7 +207,21 @@ void DubSynth::seqFire (long n, double stepDur)
     else cnt = chordNotes (seqMidi (st.d), notes);
     const bool accent = st.s == 2;
     double amp, oct; stepColour (accent ? 1.2 : .8, amp, oct);
-    startNotes (notes, cnt, DubVoice::kPeak / std::sqrt ((double) cnt) * amp, oct, false, true, stepDur * (st.l - 1 + seqPat.gate) * sr, nullptr, 0);
+    const double hold = stepDur * (st.l - 1 + seqPat.gate) * sr;
+    for (int k = 0; k < cnt; ++k) seqLeft[notes[k]] = std::max (seqLeft[notes[k]], (long) std::max (hold, .06 * sr));   // (at least 60 ms, so a short gate still shows)
+    startNotes (notes, cnt, DubVoice::kPeak / std::sqrt ((double) cnt) * amp, oct, false, true, hold, nullptr, 0);
+}
+
+void DubSynth::seqLitAge (int samples)
+{
+    uint64_t lo = 0, hi = 0;
+    for (int k = 0; k < 128; ++k)
+    {
+        if (seqLeft[k] <= 0) continue;
+        seqLeft[k] -= samples;
+        if (seqLeft[k] > 0) (k < 64 ? lo : hi) |= 1ull << (k & 63);
+    }
+    seqLitLo = lo; seqLitHi = hi;
 }
 
 // ---------------------------------------------------------------- arpeggiator
