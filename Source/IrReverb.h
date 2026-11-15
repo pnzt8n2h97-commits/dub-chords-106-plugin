@@ -65,20 +65,37 @@ private:
         const int len = juce::jmax (1, (int) std::floor (sr * size));
         juce::AudioBuffer<float> ir (2, len);
         juce::Random rnd (0x106);
-        double power = 0;
+        // web makeIR (dc65111): early reflections (different per side), a dense tail that builds up over 15-40 ms, exponential decay
+        // (-60 dB at 85% of Size), darkening as it fades (Damp), 2-pole smoothing. Each side is scaled to the same energy (the web
+        // matches both to its old IR's energy; the convolver's normalisation below then sets the overall level).
+        const double pi = juce::MathConstants<double>::pi;
+        const double T60 = std::max (.3, size * .85), k = std::log (1000.0) / T60,
+                     bld = sr * (.015 + .025 * std::min (1.0, size / 4.0)), erEnd = std::max (.01, std::min (.08, size * .3));
+        double chE[2] {};
         for (int c = 0; c < 2; ++c)
         {
             auto* d = ir.getWritePointer (c);
-            double lp = 0;
+            double l1 = 0, l2 = 0, e0 = 0; int n0 = 0;
             for (int i = 0; i < len; ++i)
             {
-                const double x = (double) i / len, cutoff = damp * (1 - .85 * x), a = std::exp (-2 * juce::MathConstants<double>::pi * cutoff / sr);
-                const double env = std::pow (1 - x, 2.5) * std::min (1.0, i / (sr * .01));
-                lp = (rnd.nextDouble() * 2 - 1) * env * (1 - a) + lp * a;
-                d[i] = (float) lp;
-                power += (double) d[i] * d[i];
+                const double x = (double) i / len, a = std::exp (-2 * pi * std::min (sr * .45, 1.4 * damp * (1 - .85 * x)) / sr);
+                const double env = std::exp (-k * i / sr) * (1 - std::exp (-i / bld)) * std::min (1.0, (len - i) / (sr * .05));
+                l1 = (rnd.nextDouble() * 2 - 1) * (1 - a) + l1 * a; l2 = l1 * (1 - a) + l2 * a;
+                d[i] = (float) (l2 * env);
+                if (i > bld * 2 && i < bld * 2 + sr * .05) { e0 += (double) d[i] * d[i]; ++n0; }
             }
+            const double lvl = std::sqrt (e0 / std::max (1, n0)) * 7;      // early reflections sit clearly above the tail as it starts
+            for (int j = 0; j < 12; ++j)
+            {
+                const int t0 = (int) std::floor ((.003 + rnd.nextDouble() * (erEnd - .003)) * sr);
+                const double amp = lvl * (1 - .55 * j / 12) * (.6 + .4 * rnd.nextDouble()) * (rnd.nextDouble() < .5 ? -1 : 1);
+                for (int m = 0; m < 10 && t0 + m < len; ++m) d[t0 + m] += (float) (amp * std::exp (-m / 2.5) * (m ? .5 : 1));
+            }
+            for (int i = 0; i < len; ++i) chE[c] += (double) d[i] * d[i];
         }
+        if (chE[0] > 0 && chE[1] > 0) ir.applyGain (1, 0, len, (float) std::sqrt (chE[0] / chE[1]));     // both sides the same energy
+        double power = 0;
+        for (int c = 0; c < 2; ++c) { auto* d = ir.getReadPointer (c); for (int i = 0; i < len; ++i) power += (double) d[i] * d[i]; }
         // Chromium Reverb::CalculateNormalizationScale
         power = std::sqrt (power / (2.0 * len));
         if (! std::isfinite (power) || power < .000125) power = .000125;
