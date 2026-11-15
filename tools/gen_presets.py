@@ -7,10 +7,10 @@ raw = json.load(open(f"{root}/tools/patches_raw.json"))
 src = open(f"{root}/Source/Params.cpp").read()
 consts = dict(re.findall(r'const char\* (kOscWaves|kDivs|kDivsR)\s*=\s*"([^"]*)"', src))
 defs = []  # key, kind, lo, hi, def, choices
-for m in re.finditer(r'\{\s*\w+,\s*"(\w+)",\s*"[^"]*",\s*(F|LOG|INT|CHOICE|BOOL),\s*([-\d.f]+),\s*([-\d.f]+),\s*([-\d.f]+),\s*(?:"([^"]*)"|(k\w+)|nullptr)\s*\}', src):
+for m in re.finditer(r'\{\s*\w+,\s*"(\w+)",\s*"[^"]*",\s*(F|LOG|INT|CHOICE|BOOL),\s*([-\d.f]+),\s*([-\d.f]+),\s*([-\d.f]+),\s*(?:"([^"]*)"|(k\w+)(?:\.toRawUTF8\(\))?|nullptr)\s*\}', src):
     k, kind, lo, hi, d, ch, ck = m.groups()
     f = lambda s: float(s.rstrip('f'))
-    choices = (ch or consts[ck]).split('|') if kind == 'CHOICE' else None
+    choices = (ch or consts.get(ck, '')).split('|') if kind == 'CHOICE' else None   # kDrumChoices is built in C++: no patch sets 'drum'
     defs.append(dict(key=k, kind=kind, lo=f(lo), hi=f(hi), choices=choices))
 assert len(defs) == len(re.findall(r'^    \{ \w+, *"', src, re.M)), len(defs)
 D = {d['key']: d for d in defs}

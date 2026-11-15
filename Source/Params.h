@@ -22,6 +22,7 @@ enum Id
     seqOn, arpOn, arpPlay, arpStyle, arpDir, arpRate, arpRange, arpHold, arpGate, arpSwing,   // step 7: sequencer + arp (appended)
     drum,                // DRUMS tab: 0 = synth, else a one-shot drum (DubDrums.h); appended
     dmTune, dmDecay, dmTone, dmSnap, dmDrive, dmLevel,   // Drum view / Kit view macros (DrumVoice.h): the only drum controls the DAW can automate; appended
+    o1s, o2s, o3s,       // per-DCO semitone offset -24..24 (web o1s/o2s/o3s, patch-only on the web, no knob); appended
     Count
 };
 

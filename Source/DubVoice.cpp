@@ -18,7 +18,7 @@ void DubVoice::start (int midi, double fromMidi, const Settings& s, double rate,
         const double lvl = s[l];
         dcoOn[i] = lvl > 0;
         if (! dcoOn[i]) continue;
-        const int oct = 12 * s.i (o);
+        const int oct = 12 * s.i (o) + s.i ((Id) (o1s + i));      // + per-DCO semitone offset (web o1s/o2s/o3s)
         const double det = s[d] + (i == 0 ? -uni : i == 1 ? uni : 0.0);
         const auto wave = (Wave) s.i (w);
         dcoInc[i] = wa::mtof (midi + oct) * std::pow (2.0, det / 1200.0) / sr;

@@ -110,6 +110,9 @@ const Def defs[] = {
     { dmSnap,  "dmSnap",  "Drum Snap",  LOG, .25f, 4, 1, nullptr },
     { dmDrive, "dmDrive", "Drum Drive", F, 0, 4, 0, nullptr },
     { dmLevel, "dmLevel", "Drum Level", F, 0, 2, 1, nullptr },
+    { o1s, "o1s", "DCO1 Semitones", INT, -24, 24, 0, nullptr },
+    { o2s, "o2s", "DCO2 Semitones", INT, -24, 24, 0, nullptr },
+    { o3s, "o3s", "DCO3 Semitones", INT, -24, 24, 0, nullptr },
 };
 static_assert (sizeof (defs) / sizeof (defs[0]) == Count, "one Def per Id");
 
@@ -181,7 +184,8 @@ const char* groupOf (const juce::String& k)
         { "chordOn", "Chords" }, { "scale", "Chords" }, { "rootKey", "Chords" }, { "cSize", "Chords" }, { "chType", "Chords" }, { "strum", "Chords" },
         { "seqOn", "Arp / Seq" }, { "arpOn", "Arp / Seq" }, { "arpPlay", "Arp / Seq" }, { "arpStyle", "Arp / Seq" }, { "arpDir", "Arp / Seq" },
         { "arpRate", "Arp / Seq" }, { "arpRange", "Arp / Seq" }, { "arpHold", "Arp / Seq" }, { "arpGate", "Arp / Seq" }, { "arpSwing", "Arp / Seq" }, { "drum", "Drums" },
-        { "dmTune", "Drums" }, { "dmDecay", "Drums" }, { "dmTone", "Drums" }, { "dmSnap", "Drums" }, { "dmDrive", "Drums" }, { "dmLevel", "Drums" } };
+        { "dmTune", "Drums" }, { "dmDecay", "Drums" }, { "dmTone", "Drums" }, { "dmSnap", "Drums" }, { "dmDrive", "Drums" }, { "dmLevel", "Drums" },
+        { "o1s", "Voice" }, { "o2s", "Voice" }, { "o3s", "Voice" } };
     auto it = m.find (k);
     if (it != m.end()) return it->second;
     if (k.startsWith ("o")) return "Voice";
