@@ -1,3 +1,4 @@
+**PROGRESS 2026-11-14 late night: items 1 (3efd3e2), 2 (45a80bb), 3 (via UI regen) and 4 poly-mod (3a35a25, spectra match web) DONE + built, NOT installed. Next: 5 reverb IR, 6 Shimmer/Lush, 7, then install.**
 **START HERE (2026-11-14 night): PLUGIN CATCH-UP. Plugin = d40a946 (AU installed 11-13 22:35, auval PASS). Web is ahead; port these (details + test results in ~/Desktop/dub-chords/HANDOFF.md, dated 2026-11-14 sections):**
 1. Sequencer 64 -> 256 steps (SEQ_STEPS, Steps menu, numbered bar buttons) - web 8adcef3. Check plugin step playhead/host sync past bar 4.
 2. Hidden per-osc semitone params o1s/o2s/o3s (-24..24) + KEYS "House Organ Sine" - 79afe78. Needs DSP params + state.
