@@ -57,6 +57,18 @@ struct RbjBiquad
         a2 = ((A + 1) + (A - 1) * cw - sA) / a0;
     }
 
+    void highshelf (double f, double gainDb, double sr)     // slope S = 1 (WebAudio highshelf)
+    {
+        const double A = std::pow (10.0, gainDb / 40.0), w0 = 2 * kPi * f / sr, cw = std::cos (w0);
+        const double alpha = std::sin (w0) / 2 * std::sqrt (2.0), sA = 2 * std::sqrt (A) * alpha;
+        const double a0 = (A + 1) - (A - 1) * cw + sA;
+        b0 = A * ((A + 1) + (A - 1) * cw + sA) / a0;
+        b1 = -2 * A * ((A - 1) + (A + 1) * cw) / a0;
+        b2 = A * ((A + 1) + (A - 1) * cw - sA) / a0;
+        a1 = 2 * ((A - 1) - (A + 1) * cw) / a0;
+        a2 = ((A + 1) - (A - 1) * cw - sA) / a0;
+    }
+
     double process (double x)
     {
         const double y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;

@@ -6,6 +6,7 @@
 #include "DubFlanger.h"
 #include "DubDelay.h"
 #include "IrReverb.h"
+#include "ReverbShine.h"
 #include "MasterBus.h"
 #include "HostLooper.h"
 #include <vector>
@@ -72,11 +73,18 @@ private:
     DubFlanger flanger;
     DubDelay delay;
     IrReverb reverb;
+    ShimmerShift shimmer; LushTaps lush;          // reverb SHINE (web 4053b28)
+    wa::SetTarget shFbG, shOutG, rDryG, lushG, airG;
+    wa::RbjBiquad air[2]; double airDb = -1;
+    std::vector<float> shL, shR, luL, luR, shRing[2];   // shRing: shimmer -> reverb input, one block later (the web loop goes through rPre)
+    int shW = 0, shMask = 0;
     MasterBus master;
 
     void renderFx (float* L, float* R, int n, double ppq, bool synced);
     DubDelay::Settings delaySettings (double bpm) const;
     void updateFx (double bpm);
+    void updateShine (bool snap);
+    static constexpr double kShimFb = .5;        // web SHIM_FB: the halo rings on but always dies away
 
     bool justRestored = false;                    // ignore one replay of the restored program index
     int currentProgram = 0;                       // last patch chosen from the preset menu (edits afterwards stay in the params)

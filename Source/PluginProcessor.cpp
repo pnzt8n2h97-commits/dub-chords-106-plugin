@@ -97,6 +97,13 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     { int sz = 1; while (sz < (int) (sr * .5) + 4) sz <<= 1; for (auto& b : preBuf) b.assign ((size_t) sz, 0.0f); preMask = sz - 1; preW = 0; }
     rPreT.setTau (.02, sr); rPreT.snap (settings[rPre]); rPreT.target = settings[rPre];
     rSend.setTau (.005, sr); rSend.snap (settings[rMix]);
+    shimmer.prepare (sr); lush.prepare (sr);
+    for (auto* v : { &shL, &shR, &luL, &luR }) v->assign ((size_t) chunk, 0.0f);
+    { int sz = 1; while (sz < chunk * 2 + 4) sz <<= 1; for (auto& b : shRing) b.assign ((size_t) sz, 0.0f); shMask = sz - 1; shW = 0; }
+    for (auto* g : { &shFbG, &shOutG, &rDryG, &lushG, &airG }) g->setTau (.05, sr);
+    updateShine (true);
+    for (auto& b : air) b.reset();
+    airDb = -1;
     freeTime = 0;
     looper.prepare (sampleRate); looper.noteCounter = &synth.notesStarted;
 }
@@ -115,6 +122,15 @@ void DubChordsProcessor::updateFx (double tempo)
     master.setVol (settings[vol] * std::pow (10.0f, settings[boost] / 20.0f));   // Volume x Boost (app: masterGain)
     rPreT.target = settings[rPre];
     rSend.target = settings[rMix];
+    updateShine (false);
+}
+
+void DubChordsProcessor::updateShine (bool snap)        // web updShine
+{
+    const double s = settings[rShim], l = settings[rLush];
+    const double t[5] = { kShimFb * std::sqrt (s), .7 * std::sqrt (s), 1 - .45 * l, .8 * l, 3 * l };
+    wa::SetTarget* g[5] = { &shFbG, &shOutG, &rDryG, &lushG, &airG };
+    for (int i = 0; i < 5; ++i) { g[i]->target = t[i]; if (snap) g[i]->snap (t[i]); }
 }
 
 // signal order (PORT_MAP): DC HPF + chorus -> flanger = post; post -> master, -> delay, -> reverb send;
@@ -140,6 +156,11 @@ void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool s
         rl[(size_t) i] = L[i] * g + dl[(size_t) i] * .5f;
         rr[(size_t) i] = R[i] * g + dr[(size_t) i] * .5f;
     }
+    for (int i = 0; i < n; ++i)                      // shimmer feedback (web rShimFb -> rIn), `chunk` samples late
+    {
+        const int r = (shW + i - chunk) & shMask;
+        rl[(size_t) i] += shRing[0][(size_t) r]; rr[(size_t) i] += shRing[1][(size_t) r];
+    }
     for (int i = 0; i < n; ++i)                      // reverb pre-delay (n.rPre), linear interpolation
     {
         const double d = rPreT.tick() * sr;
@@ -154,11 +175,26 @@ void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool s
         preW = (preW + 1) & preMask;
     }
     reverb.process (rl.data(), rr.data(), n);
+    // SHINE: conv -> rDry -> air shelf -> rOut; conv -> lush -> lushG -> air; conv -> shimmer -> rShimOut -> rOut and -> rShimFb -> reverb input
+    const bool shOn = settings[rShim] > .001 || shOutG.v > 1e-4 || shFbG.v > 1e-4, luOn = settings[rLush] > .001 || lushG.v > 1e-4;
+    if (shOn) { if (settings[rShim] > .001) shimmer.process (rl.data(), rr.data(), shL.data(), shR.data(), n);
+                else { std::fill (shL.begin(), shL.begin() + n, 0.0f); std::fill (shR.begin(), shR.begin() + n, 0.0f); } }
+    if (luOn) { if (settings[rLush] > .001) lush.process (rl.data(), rr.data(), luL.data(), luR.data(), n);
+                else { std::fill (luL.begin(), luL.begin() + n, 0.0f); std::fill (luR.begin(), luR.begin() + n, 0.0f); } }
     for (int i = 0; i < n; ++i)
     {
-        L[i] += dl[(size_t) i] + .8f * rl[(size_t) i];
-        R[i] += dr[(size_t) i] + .8f * rr[(size_t) i];
+        const double gD = rDryG.tick(), gL = lushG.tick(), gO = shOutG.tick(), gF = shFbG.tick(), aDb = airG.tick();
+        if ((i & 31) == 0 && std::abs (aDb - airDb) > .01) { airDb = aDb; for (auto& b : air) b.highshelf (7000, aDb, sr); }
+        double revL = gD * rl[(size_t) i], revR = gD * rr[(size_t) i];
+        if (luOn) { revL += gL * luL[(size_t) i]; revR += gL * luR[(size_t) i]; }
+        if (airDb > .01) { revL = air[0].process (revL); revR = air[1].process (revR); }
+        float fbL = 0, fbR = 0;
+        if (shOn) { revL += gO * shL[(size_t) i]; revR += gO * shR[(size_t) i]; fbL = (float) (gF * shL[(size_t) i]); fbR = (float) (gF * shR[(size_t) i]); }
+        shRing[0][(size_t) ((shW + i) & shMask)] = fbL; shRing[1][(size_t) ((shW + i) & shMask)] = fbR;
+        L[i] += dl[(size_t) i] + .8f * (float) revL;
+        R[i] += dr[(size_t) i] + .8f * (float) revR;
     }
+    shW = (shW + n) & shMask;
     master.process (L, R, n);
 }
 

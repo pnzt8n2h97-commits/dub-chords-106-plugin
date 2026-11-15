@@ -116,6 +116,8 @@ const Def defs[] = {
     { pmDest, "pmDest", "Poly-Mod To", CHOICE, 0, 0, 0, "Pitch|Pitch+VCF|VCF" },
     { pmEnv,  "pmEnv",  "Poly-Mod F-Env", F, -1, 1, 0, nullptr },
     { pmOsc,  "pmOsc",  "Poly-Mod DCO 2", F, 0, 1, 0, nullptr },
+    { rShim, "rShim", "Reverb Shimmer", F, 0, 1, 0, nullptr },
+    { rLush, "rLush", "Reverb Lush",    F, 0, 1, 0, nullptr },
 };
 static_assert (sizeof (defs) / sizeof (defs[0]) == Count, "one Def per Id");
 
@@ -189,7 +191,8 @@ const char* groupOf (const juce::String& k)
         { "arpRate", "Arp / Seq" }, { "arpRange", "Arp / Seq" }, { "arpHold", "Arp / Seq" }, { "arpGate", "Arp / Seq" }, { "arpSwing", "Arp / Seq" }, { "drum", "Drums" },
         { "dmTune", "Drums" }, { "dmDecay", "Drums" }, { "dmTone", "Drums" }, { "dmSnap", "Drums" }, { "dmDrive", "Drums" }, { "dmLevel", "Drums" },
         { "o1s", "Voice" }, { "o2s", "Voice" }, { "o3s", "Voice" },
-        { "pmDest", "Poly-mod" }, { "pmEnv", "Poly-mod" }, { "pmOsc", "Poly-mod" } };
+        { "pmDest", "Poly-mod" }, { "pmEnv", "Poly-mod" }, { "pmOsc", "Poly-mod" },
+        { "rShim", "Reverb" }, { "rLush", "Reverb" } };
     auto it = m.find (k);
     if (it != m.end()) return it->second;
     if (k.startsWith ("o")) return "Voice";

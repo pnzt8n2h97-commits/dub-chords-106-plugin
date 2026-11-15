@@ -24,6 +24,7 @@ enum Id
     dmTune, dmDecay, dmTone, dmSnap, dmDrive, dmLevel,   // Drum view / Kit view macros (DrumVoice.h): the only drum controls the DAW can automate; appended
     o1s, o2s, o3s,       // per-DCO semitone offset -24..24 (web o1s/o2s/o3s, patch-only on the web, no knob); appended
     pmDest, pmEnv, pmOsc, // poly-mod (web 14df8db): F-Env / DCO 2 -> DCO 1 pitch and/or VCF; appended
+    rShim, rLush,        // reverb Shimmer / Lush (web 4053b28); appended
     Count
 };
 
