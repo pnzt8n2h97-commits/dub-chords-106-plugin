@@ -26,6 +26,34 @@ void DubVoice::start (int midi, double fromMidi, const Settings& s, double rate,
         dco[i].start (wave);
     }
 
+    // POLY-MOD (makeVoice, web 14df8db)
+    pmMod2 = false; pmIdx = pmF2 = pmEP = pmEF = 0; pmEOn = false; pmE = 0;
+    {
+        const double env = s[pmEnv], o2 = s[pmOsc];
+        const int dest = s.i (pmDest);
+        const bool toP = dest != 2 && dcoOn[0], toF = dest != 0;
+        if (env != 0 && (toP || toF))
+        {
+            pmEOn = true;
+            if (toP) pmEP = (env < 0 ? -1.0 : 1.0) * env * env * 4800.0;
+            if (toF) pmEF = env * 2400.0;
+            pmAN = std::max ((double) s[fA], .002) * sr; pmAcnt = 0;
+            pmTgt = s[fS]; pmCoef = 1.0 - std::exp (-1.0 / (std::max ((double) s[fD], .01) / 3.0 * sr));
+        }
+        if (o2 > 0 && (toP || toF))
+        {
+            pmMod2 = true;
+            if (! dcoOn[1])         // DCO 2 only modulates: web makes a plain oscillator (its own detune, no unison spread)
+            {
+                const int oct = 12 * s.i (o2o) + s.i (o2s);
+                dcoInc[1] = wa::mtof (midi + oct) * std::pow (2.0, s[o2d] / 1200.0) / sr;
+                dco[1].start ((Wave) s.i (o2w));
+            }
+            if (toP) pmIdx = o2 * o2 * 4.0;
+            if (toF) pmF2 = o2 * 3600.0;
+        }
+    }
+
     // Sub one octave down (Decision 1: under every note)
     subOn = s[subL] > 0 && isRoot;        // the app puts the sub under the chord root only
     if (subOn) { subInc = wa::mtof (midi - 12) / sr; subGain = s[subL] * 0.4; sub.start (s.i (subW)); }
@@ -66,6 +94,7 @@ void DubVoice::release (const Settings& s)
     const double R = gateMode ? .03 : std::max ((double) s[aR], .01);
     aenv.releaseTau (R / 3.0, sr);
     fenv.release (s[fR], sr);
+    if (pmEOn) { pmAcnt = (long) pmAN; pmTgt = 0; pmCoef = 1.0 - std::exp (-1.0 / (std::max ((double) s[fR], .01) / 3.0 * sr)); }   // hold, then fall like the filter env
     endIn = (long) ((R * 2 + .1) * sr);
     uncountIn = endIn + (long) (.1 * sr);      // JS cleanup runs 100 ms after the oscillators stop
 }
@@ -99,8 +128,27 @@ double DubVoice::render (const ModFrame& f, int hpfMode)
     const double width = wa::clampd ((x + 1.0) * 0.5, .04, .96);
 
     double sig = 0;
-    for (int i = 0; i < 3; ++i)
-        if (dcoOn[i]) sig += dco[i].tick (dcoInc[i] * pitchMul, width) * dcoGain[i];
+    double pmCents = 0, pmEv = 0;
+    if (pmEOn)
+    {
+        if (pmAcnt < (long) pmAN) pmE = (double) ++pmAcnt / pmAN;      // linear attack 0 -> 1 over fA
+        else pmE += (pmTgt - pmE) * pmCoef;                             // then toward fS (or 0 after release)
+        pmEv = pmE;
+        pmCents = pmEP * pmE;
+    }
+    double m2 = 0;
+    if (dcoOn[1] || pmMod2)
+    {
+        m2 = dco[1].tick (dcoInc[1] * pitchMul, width);
+        if (dcoOn[1]) sig += m2 * dcoGain[1];
+    }
+    if (dcoOn[0])
+    {
+        double inc = dcoInc[0] * pitchMul * (1.0 + pmIdx * m2);
+        if (pmCents != 0) inc *= std::exp2 (pmCents / 1200.0);
+        sig += dco[0].tick (inc, width) * dcoGain[0];
+    }
+    if (dcoOn[2]) sig += dco[2].tick (dcoInc[2] * pitchMul, width) * dcoGain[2];
     if (subOn) sig += sub.tick (subInc * pitchMul) * subGain;
     if (nzOn)
     {
@@ -113,8 +161,9 @@ double DubVoice::render (const ModFrame& f, int hpfMode)
     sig = hp.process (sig, hpfMode, f.hpf, sr);
 
     const double envHz = fenv.tick();
-    if ((coefCnt++ & 3) == 0)        // coefficients every 4 samples
-        vcf.setCutoff (envHz * std::exp2 ((f.fcCents + f.lfoF * fade + f.bendF) / 1200.0), sr);
+    const double pmF = pmEF * pmEv + pmF2 * m2;
+    if ((coefCnt++ & 3) == 0 || pmF2 != 0)        // coefficients every 4 samples (every sample with audio-rate DCO 2 -> VCF)
+        vcf.setCutoff (envHz * std::exp2 ((f.fcCents + f.lfoF * fade + f.bendF + pmF) / 1200.0), sr);
     const double y = vcf.process (sig, f.k);
     return y * aenv.tick();
 }

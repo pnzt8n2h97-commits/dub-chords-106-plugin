@@ -2,6 +2,7 @@
 // One band-limited oscillator with WebAudio phase conventions (all waves start at 0, rising, like
 // OscillatorNode). Square = Juno pulse made as saw(t) - saw(t - width*period) (makeVoice L2191-2199).
 #include <cmath>
+#include <algorithm>
 
 // Chromium normalises its band-limited saw / square tables to peak 1 after Gibbs overshoot (1.179 for a step of 2): x 0.848 (step 6 measurement: -1.4 dB)
 constexpr double kBandLimitScale = 1.0 / 1.17898;
@@ -59,18 +60,19 @@ struct DubOsc
     double tick (double inc, double width)
     {
         double y;
+        const double dt = std::max (std::abs (inc), 1e-9);    // poly-mod FM can drive inc negative (WebAudio then runs the wave backwards)
         switch (wave)
         {
-            case Wave::Saw:    y = osc::saw (p, inc); break;
+            case Wave::Saw:    y = osc::saw (p, dt); break;
             case Wave::Square:
-                y = osc::saw (p, inc);
-                if (run >= width) y -= osc::saw (osc::frac (p - width), inc);
+                y = osc::saw (p, dt);
+                if (run >= width) y -= osc::saw (osc::frac (p - width), dt);
                 break;
-            case Wave::Tri:    y = osc::triangle (p, inc); break;
+            case Wave::Tri:    y = osc::triangle (p, dt); break;
             default:           y = std::sin (2.0 * 3.14159265358979323846 * p); break;
         }
-        p += inc; if (p >= 1.0) p -= std::floor (p);
-        if (run < 4.0) run += inc;
+        p += inc; if (p >= 1.0 || p < 0.0) p -= std::floor (p);
+        if (run < 4.0) run += dt;
         return wave == Wave::Saw || wave == Wave::Square ? y * kBandLimitScale : y;
     }
 };

@@ -113,6 +113,9 @@ const Def defs[] = {
     { o1s, "o1s", "DCO1 Semitones", INT, -24, 24, 0, nullptr },
     { o2s, "o2s", "DCO2 Semitones", INT, -24, 24, 0, nullptr },
     { o3s, "o3s", "DCO3 Semitones", INT, -24, 24, 0, nullptr },
+    { pmDest, "pmDest", "Poly-Mod To", CHOICE, 0, 0, 0, "Pitch|Pitch+VCF|VCF" },
+    { pmEnv,  "pmEnv",  "Poly-Mod F-Env", F, -1, 1, 0, nullptr },
+    { pmOsc,  "pmOsc",  "Poly-Mod DCO 2", F, 0, 1, 0, nullptr },
 };
 static_assert (sizeof (defs) / sizeof (defs[0]) == Count, "one Def per Id");
 
@@ -185,7 +188,8 @@ const char* groupOf (const juce::String& k)
         { "seqOn", "Arp / Seq" }, { "arpOn", "Arp / Seq" }, { "arpPlay", "Arp / Seq" }, { "arpStyle", "Arp / Seq" }, { "arpDir", "Arp / Seq" },
         { "arpRate", "Arp / Seq" }, { "arpRange", "Arp / Seq" }, { "arpHold", "Arp / Seq" }, { "arpGate", "Arp / Seq" }, { "arpSwing", "Arp / Seq" }, { "drum", "Drums" },
         { "dmTune", "Drums" }, { "dmDecay", "Drums" }, { "dmTone", "Drums" }, { "dmSnap", "Drums" }, { "dmDrive", "Drums" }, { "dmLevel", "Drums" },
-        { "o1s", "Voice" }, { "o2s", "Voice" }, { "o3s", "Voice" } };
+        { "o1s", "Voice" }, { "o2s", "Voice" }, { "o3s", "Voice" },
+        { "pmDest", "Poly-mod" }, { "pmEnv", "Poly-mod" }, { "pmOsc", "Poly-mod" } };
     auto it = m.find (k);
     if (it != m.end()) return it->second;
     if (k.startsWith ("o")) return "Voice";
@@ -199,7 +203,7 @@ const char* groupOf (const juce::String& k)
 
 juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 {
-    static const char* order[] = { "Chords", "Voice", "Filter", "Envelopes", "LFO", "Chorus", "Flanger", "Delay", "Reverb", "Master", "Arp / Seq", "Drums" };
+    static const char* order[] = { "Chords", "Voice", "Poly-mod", "Filter", "Envelopes", "LFO", "Chorus", "Flanger", "Delay", "Reverb", "Master", "Arp / Seq", "Drums" };
     std::map<juce::String, std::vector<std::unique_ptr<juce::RangedAudioParameter>>> groups;
 
     for (const auto& d : defs)

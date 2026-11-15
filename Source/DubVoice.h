@@ -79,6 +79,14 @@ private:
     AmpEnv aenv;
     bool gateMode = false;
     double lfoDelN = 0, elapsed = 0;
+    // poly-mod (web 14df8db): pmE = the filter envelope's shape 0..1..fS, own copy so it can drive pitch / VCF in cents
+    bool pmMod2 = false;      // DCO 2 runs (even at level 0) as the FM source
+    double pmIdx = 0;         // DCO 2 -> DCO 1 FM index: DCO 1 freq x (1 + pmIdx * dco2)
+    double pmF2 = 0;          // DCO 2 -> VCF cents per unit
+    double pmEP = 0, pmEF = 0;// F-Env -> DCO 1 pitch / VCF, cents at env = 1
+    bool pmEOn = false;
+    double pmE = 0, pmAN = 0, pmAk = 0, pmTgt = 0, pmCoef = 0;
+    long pmAcnt = 0;
     double glideCents = 0, glideN = 0, glideCount = 0;
     int coefCnt = 0;
     long startDelay = 0;      // strum: samples before this voice sounds
