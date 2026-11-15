@@ -6,7 +6,7 @@
 5. Reverb IR rebuilt (makeIR: early reflections, build-up, exp decay, energy-matched to old) - dc65111. C++ IR generator.
 6. Reverb Shimmer (octave-up 2-head pitch shifter in the reverb feedback, SHIM_FB .5*sqrt) + Lush (3 drifting taps per side + 7 kHz shelf) - 4053b28. C++ effects.
 7. Older web items also missing: Tape delay mode, Tape Skank, looper time stretch (check what applies to a plugin).
-Then: regenerate UI (make_plugin_ui.py), build, install AU (back up old .component first), auval, user tests in GarageBand. Still open: knobs move randomly in GarageBand; GarageBand test of drums/macros/rides never done. Repo is local-only: commit, do not push.
+Then: regenerate UI (make_plugin_ui.py), build, install AU (back up old .component first), auval, user tests in GarageBand. (Knob-jumping in GarageBand: user says it was a glitch, closed 11-14.) GarageBand test of drums/macros/rides never done. Repo is local-only: commit, do not push.
 
 **2026-11-13 (ride rebuild): web voice rides rebuilt from measured sample partials (each partial = 2 detuned sines, up to 24 tones). DrumVoice.h limits raised: Tone tone[32], Chain array 44 (backup ~/Desktop/DrumVoice.h.bak-2026-11-13-before-ride-rebuild). DrumVoiceTest: plugin within ~1-3 dB of web. AU rebuilt + installed, auval PASS. Uncommitted, not heard.**
 **2026-11-13 (demo fix): web fix "loading a non-drum demo left a (synth) drum on" (web commit after b13aed1, deployed) copied into the AU: UI regenerated, AU rebuilt + installed, auval run. Old AU: ~/Desktop/dub-chords-plugin-AU-backup-2026-11-13-demofix.component. Still uncommitted, not heard in GarageBand.**
