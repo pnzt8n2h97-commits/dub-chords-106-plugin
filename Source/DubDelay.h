@@ -21,14 +21,19 @@ public:
             for (auto& b : ln.buf) b.assign ((size_t) size, 0.0f);
             for (auto& f : ln.lp) f.reset();
             for (auto& f : ln.hp) { f.highpass (s.hp, 1, sr); f.reset(); }
+            for (auto& f : ln.wear) { f.lowpass (3000, -3, sr); f.reset(); }      // Tape: loses top and bottom each pass (Q -3 dB: no peak)
+            for (auto& f : ln.thin) { f.highpass (120, -3, sr); f.reset(); }
             ln.time.setTau (.001, sr);
             for (auto* g : { &ln.inG, &ln.self, &ln.cross, &ln.out, &ln.pan }) g->setTau (.02, sr);
         }
         mask = size - 1; w = 0;
         send.setTau (.02, sr); tone.setTau (.02, sr); hpF.setTau (.02, sr);
+        cleanG.setTau (.02, sr); tapeG.setTau (.02, sr); wobG.setTau (.3, sr);
+        for (auto& p : wowPh) p = 0;
         set (s);
         for (auto& ln : line)
             for (auto* g : { &ln.time, &ln.inG, &ln.self, &ln.cross, &ln.out, &ln.pan }) g->snap (g->target);
+        cleanG.snap (cleanG.target); tapeG.snap (tapeG.target); wobG.snap (wobG.target);
         send.snap (send.target); tone.snap (tone.target); hpF.snap (hpF.target);
         setTone (tone.v); hpSet = hpF.v;
         for (auto& ln : line) ln.time.setTau (.12, sr);
@@ -44,7 +49,10 @@ public:
         R.time.target = s.mode == 2 ? tl : wa::clampd (tr + (s.mode == 1 ? s.spreadMs / 1000.0 : 0.0), .01, 4.95);   // R offset: Stereo mode only
         auto g = [] (Line& ln, double in, double self, double cross, double out, double pan)
         { ln.inG.target = in; ln.self.target = self; ln.cross.target = cross; ln.out.target = out; ln.pan.target = pan; };
+        const bool tape = s.mode == 3;
+        cleanG.target = tape ? 0 : 1; tapeG.target = tape ? 1 : 0; wobG.target = tape ? 1 : 0;
         if (s.mode == 0)      { g (L, 1, fb, 0, 1, 0);    g (R, 0, 0, 0, 0, 0); }        // Mono
+        else if (tape)        { g (L, 1, fb * kTapeFb, 0, kTapeOut, 0); g (R, 0, 0, 0, 0, 0); }   // Tape = Mono routing through the tape path
         else if (s.mode == 1) { g (L, 1, fb, 0, .8, -wd); g (R, 1, fb, 0, .8, wd); }     // Stereo
         else                  { g (L, 1, 0, fb, .9, -wd); g (R, 0, 0, fb, .9, wd); }     // Ping-pong
         send.target = s.mix;
@@ -63,13 +71,31 @@ public:
             if ((count & 15) == 1 && std::abs (hpF.v - hpSet) > 1e-3 * hpSet) setHp (hpF.v);
             const double sg = send.tick();
             const double x[2] = { inL[i] * sg, inR[i] * sg };
+            // wow + flutter (seconds), added to both lines' delay time; 0 unless Tape
+            double wob = 0;
+            for (int j = 0; j < 3; ++j)
+            {
+                wob += std::sin (2 * 3.14159265358979323846 * wowPh[j]) * kWow[j][1];
+                wowPh[j] += kWow[j][0] / sr; if (wowPh[j] >= 1) wowPh[j] -= 1;
+            }
+            wob *= wobG.tick();
+            const double cg = cleanG.tick(), tg = tapeG.tick();
             double h[2][2];
             for (int k = 0; k < 2; ++k)
             {
                 auto& ln = line[k];
-                const double d = ln.time.tick() * sr;
+                const double d = std::max (0.0, ln.time.tick() + wob) * sr;
                 for (int c = 0; c < 2; ++c)
-                    h[k][c] = ln.hp[c].process (ln.lp[c].process (read (ln.buf[c], d)));
+                {
+                    const double y = ln.hp[c].process (ln.lp[c].process (read (ln.buf[c], d)));
+                    double t = 0;
+                    if (tg > 1e-6)
+                    {
+                        const double xs = y < -1 ? -1 : y > 1 ? 1 : y;          // WaveShaper curve tanh(9x)/9 over -1..1
+                        t = ln.thin[c].process (ln.wear[c].process (std::tanh (kTapeDrive * xs) / kTapeDrive));
+                    }
+                    h[k][c] = cg * y + tg * t;
+                }
             }
             double oL = 0, oR = 0;
             double selfG[2], crossG[2], inG[2];
@@ -100,7 +126,7 @@ private:
     struct Line
     {
         std::vector<float> buf[2];
-        wa::RbjBiquad lp[2], hp[2];
+        wa::RbjBiquad lp[2], hp[2], wear[2], thin[2];
         wa::SetTarget time, inG, self, cross, out, pan;
     };
 
@@ -139,7 +165,11 @@ private:
 
     double sr = 48000, toneSet = 2200;
     Line line[2];
-    wa::SetTarget send, tone, hpF;
+    wa::SetTarget send, tone, hpF, cleanG, tapeG, wobG;
+    // web TAPE_DRIVE / TAPE_OUT / TAPE_FB / TAPE_WOW [Hz, seconds]
+    static constexpr double kTapeDrive = 9, kTapeOut = 2.2, kTapeFb = 1;
+    static constexpr double kWow[3][2] = { { .43, .0022 }, { 1.1, .0006 }, { 6.3, .00006 } };
+    double wowPh[3] {};
     double hpSet = 180;
     int mask = 0, w = 0;
     unsigned count = 0;

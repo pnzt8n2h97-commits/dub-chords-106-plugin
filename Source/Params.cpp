@@ -73,7 +73,7 @@ const Def defs[] = {
     { flDepth, "flDepth", "Flanger Depth", F, 0, 1, .8f, nullptr },
     { flFb,    "flFb",    "Flanger Feedback", F, -.7f, .7f, .45f, nullptr },
     { flMix,   "flMix",   "Flanger Mix",  F, 0, 1, 0, nullptr },
-    { dMode,   "dMode",   "Delay Mode",   CHOICE, 0, 0, 2, "Mono|Stereo|Ping-pong" },
+    { dMode,   "dMode",   "Delay Mode",   CHOICE, 0, 0, 2, "Mono|Stereo|Ping-pong|Tape" },
     { div,     "div",     "Delay Time L", CHOICE, 0, 0, 2, kDivs },
     { divR,    "divR",    "Delay Time R", CHOICE, 0, 0, 0, kDivsR },
     { dFb,     "dFb",     "Delay Feedback", F, 0, .95f, .68f, nullptr },
