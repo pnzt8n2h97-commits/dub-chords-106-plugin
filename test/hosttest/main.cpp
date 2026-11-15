@@ -1,0 +1,155 @@
+// Offline host test: loads the INSTALLED Dub Chords 106 AU (as GarageBand would), drives it with a fake transport,
+// renders audio and prints checks. Usage: HostTest   (no GUI; the plugin editor is never opened)
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_events/juce_events.h>
+#include <cstdio>
+#include <CoreFoundation/CoreFoundation.h>
+
+using namespace juce;
+static const double SR = 48000; static const int BLK = 512;
+
+struct Head : AudioPlayHead
+{
+    double bpm = 120, ppq = 0; bool playing = false;
+    Optional<PositionInfo> getPosition() const override
+    {
+        PositionInfo p; p.setBpm (bpm); p.setPpqPosition (ppq); p.setIsPlaying (playing);
+        p.setTimeSignature (TimeSignature { 4, 4 }); p.setTimeInSamples ((int64) (ppq * 60 / bpm * SR));
+        p.setPpqPositionOfLastBarStart (std::floor (ppq / 4) * 4);
+        return p;
+    }
+};
+
+struct Rig
+{
+    std::unique_ptr<AudioPluginInstance> pi; Head head;
+    AudioProcessorParameter* param (const String& name)
+    {
+        for (auto* p : pi->getParameters()) if (p->getName (100) == name) return p;
+        printf ("  !! no param '%s'\n", name.toRawUTF8()); return nullptr;
+    }
+    void set (const String& name, float norm) { if (auto* p = param (name)) p->setValueNotifyingHost (norm); }
+    String text (const String& name) { auto* p = param (name); return p ? p->getCurrentValueAsText() : String ("?"); }
+    int program (const char* utf8)
+    {
+        const String name (CharPointer_UTF8 (utf8), CharPointer_UTF8 (utf8 + strlen (utf8)));
+        for (int i = 0; i < pi->getNumPrograms(); ++i) if (pi->getProgramName (i).contains (name)) { pi->setCurrentProgram (i); return i; }
+        printf ("  !! no program '%s'\n", name.toRawUTF8()); return -1;
+    }
+    void prepare() { pi->releaseResources(); pi->setPlayHead (&head); pi->prepareToPlay (SR, BLK); Thread::sleep (400); }  // IR rebuild settles
+    // render `sec` seconds; notes: {sample, midi, on}
+    std::vector<float> render (double sec, std::vector<std::tuple<int,int,bool>> notes = {}, bool transport = false)
+    {
+        const int n = (int) (sec * SR); std::vector<float> out ((size_t) n);
+        AudioBuffer<float> buf (2, BLK); MidiBuffer mb;
+        head.playing = transport; head.ppq = 0;
+        for (int a = 0; a < n; a += BLK)
+        {
+            const int m = std::min (BLK, n - a); buf.setSize (2, m, false, false, true); buf.clear(); mb.clear();
+            for (auto& [s, note, on] : notes) if (s >= a && s < a + m)
+                mb.addEvent (on ? MidiMessage::noteOn (1, note, (uint8) 100) : MidiMessage::noteOff (1, note), s - a);
+            pi->processBlock (buf, mb);
+            for (int i = 0; i < m; ++i) out[(size_t) (a + i)] = .5f * (buf.getSample (0, i) + buf.getSample (1, i));
+            head.ppq += m / SR * head.bpm / 60.0;
+        }
+        return out;
+    }
+};
+
+static void stats (const char* label, const std::vector<float>& y)
+{
+    double pk = 0, e = 0; bool bad = false;
+    for (float v : y) { if (! std::isfinite (v)) bad = true; pk = std::max (pk, (double) std::abs (v)); e += (double) v * v; }
+    printf ("%-34s peak %6.1f dB  rms %6.1f dB%s\n", label, 20 * std::log10 (pk + 1e-12), 10 * std::log10 (e / y.size() + 1e-15), bad ? "  NaN/Inf!" : "");
+}
+static String peaks (const std::vector<float>& x, double t, int npk = 5)
+{
+    const int a = (int) (t * SR), n = 4800; std::vector<std::pair<int,double>> M;
+    for (int f = 40; f <= 4000; f += 5) { double re = 0, im = 0; for (int i = 0; i < n; ++i) { const double w = .5 - .5 * std::cos (2 * MathConstants<double>::pi * i / (n - 1)), ph = 2 * MathConstants<double>::pi * f * i / SR; re += x[(size_t) (a + i)] * w * std::cos (ph); im -= x[(size_t) (a + i)] * w * std::sin (ph); } M.push_back ({ f, std::hypot (re, im) }); }
+    std::vector<std::pair<int,double>> pk; for (size_t i = 1; i + 1 < M.size(); ++i) if (M[i].second > M[i-1].second && M[i].second >= M[i+1].second) pk.push_back (M[i]);
+    std::sort (pk.begin(), pk.end(), [] (auto& p, auto& q) { return p.second > q.second; });
+    String s; for (int i = 0; i < npk && i < (int) pk.size(); ++i) s << pk[(size_t) i].first << "Hz:" << String (20 * std::log10 (pk[(size_t) i].second / pk[0].second), 0) << " ";
+    return s;
+}
+static double winDb (const std::vector<float>& y, double t0, double t1)
+{ double e = 0; int a = (int) (t0 * SR), b = std::min ((int) y.size(), (int) (t1 * SR)); for (int i = a; i < b; ++i) e += (double) y[(size_t) i] * y[(size_t) i]; return 10 * std::log10 (e / std::max (1, b - a) + 1e-15); }
+
+int main()
+{
+    ScopedJuceInitialiser_GUI init;
+    OwnedArray<PluginDescription> found; AudioUnitPluginFormat au;
+    au.findAllTypesForFile (found, "AudioUnit:Synths/aumu,Dc06,Dubc");
+    if (found.isEmpty()) { printf ("AU not found\n"); return 1; }
+    String err; Rig r; r.pi = au.createInstanceFromDescription (*found[0], SR, BLK, err);
+    if (! r.pi) { printf ("load failed: %s\n", err.toRawUTF8()); return 1; }
+    printf ("loaded %s, %d programs, %d params\n\n", r.pi->getName().toRawUTF8(), r.pi->getNumPrograms(), r.pi->getParameters().size());
+    const std::vector<std::tuple<int,int,bool>> c4 = { { 2400, 60, true }, { (int) (.8 * SR), 60, false } };
+
+    printf ("== 1. new presets (C4, chords off, 0.8 s note; spectral peaks at 150 ms, effects included)\n");
+    for (auto name : { "House Organ Sine", "Poly-Mod · M1 House Organ", "Poly-Mod · Glass Dub Bell", "Poly-Mod · Tubular Chime", "Poly-Mod · Steel Pan",
+                       "Poly-Mod · Metal Clang", "Poly-Mod · Laser Zap Stab", "Poly-Mod · Rubber Swoop", "Poly-Mod · Talking Lead", "Poly-Mod · FM Dub Bass",
+                       "Poly-Mod · Tine Keys", "Tape Skank" })
+    {
+        if (r.program (name) < 0) continue;
+        r.set ("Chords", 0); r.prepare();
+        auto y = r.render (3, c4); stats (name, y);
+        printf ("    %s\n", peaks (y, .15).toRawUTF8());
+    }
+
+    printf ("\n== 2. Shimmer / Lush (Glass Dub Bell, reverb send 0.6; tail = 1.2-3 s after the note)\n");
+    for (auto [sh, lu] : { std::pair { 0.f, 0.f }, { 1.f, 0.f }, { 0.f, 1.f }, { 1.f, 1.f } })
+    {
+        r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Chords", 0); r.set ("Reverb Send", .6f); r.set ("Delay Mix", 0);
+        r.set ("Reverb Shimmer", sh); r.set ("Reverb Lush", lu); r.prepare();
+        auto y = r.render (4, c4);
+        String l; l << "shimmer " << String (sh) << " lush " << String (lu); stats (l.toRawUTF8(), y);
+        printf ("    tail %.1f dB, tail peaks: %s\n", winDb (y, 1.2, 3), peaks (y, 1.5).toRawUTF8());
+    }
+
+    printf ("\n== 3. Tape delay (Glass Dub Bell, delay mix 1, feedback 0.95, reverb off): peak per second\n");
+    for (float mode : { 0.f, 1.f })      // normalized: 0 = Mono, 1 = Tape (last choice)
+    {
+        r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Chords", 0); r.set ("Reverb Send", 0); r.set ("Reverb Shimmer", 0); r.set ("Reverb Lush", 0);
+        r.set ("Delay Mode", mode); r.set ("Delay Mix", 1); r.set ("Delay Feedback", 1); r.prepare();
+        printf ("  mode %-10s fb %s:", r.text ("Delay Mode").toRawUTF8(), r.text ("Delay Feedback").toRawUTF8());
+        auto y = r.render (8, c4); bool bad = false;
+        for (int s = 0; s < 8; ++s) { double p = 0; for (int i = s * 48000; i < (s + 1) * 48000; ++i) { if (! std::isfinite (y[(size_t) i])) bad = true; p = std::max (p, (double) std::abs (y[(size_t) i])); } printf (" %.3f", p); }
+        printf ("%s\n", bad ? " NaN!" : "");
+    }
+
+    printf ("\n== 4. 256-step sequencer: notes on step 1 (bar 1) and step 193 (bar 13), 1/16 at 120 BPM, host playing\n");
+    {
+        r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Chords", 0); r.set ("Delay Mix", 0); r.set ("Reverb Send", 0); r.set ("Delay Mode", 1.f / 3);
+        // the AU state is a binary plist; the plugin's own state is the data under "jucePluginState"
+        MemoryBlock mbk; r.pi->getStateInformation (mbk);
+        CFDataRef cd = CFDataCreate (nullptr, (const UInt8*) mbk.getData(), (CFIndex) mbk.getSize());
+        auto plist = (CFMutableDictionaryRef) CFPropertyListCreateWithData (nullptr, cd, kCFPropertyListMutableContainersAndLeaves, nullptr, nullptr);
+        auto key = CFSTR ("jucePluginState");
+        auto js = plist ? (CFDataRef) CFDictionaryGetValue (plist, key) : nullptr;
+        if (! js) { printf ("  no jucePluginState\n"); return 1; }
+        auto xml = AudioProcessor::getXmlFromBinary (CFDataGetBytePtr (js), (int) CFDataGetLength (js));
+        if (! xml) { printf ("  could not read the plugin state\n"); return 1; }
+        String steps; for (int i = 0; i < 256; ++i) steps << (i ? "," : "") << ((i == 0 || i == 192) ? "{\"s\":1,\"d\":0,\"l\":1}" : "{\"s\":0,\"d\":0}");
+        xml->setAttribute ("patchSeq", "{\"steps\":[" + steps + "],\"len\":256,\"rate\":\"1/16\",\"gate\":0.55,\"swing\":50,\"oct\":0}");
+        MemoryBlock nb; AudioProcessor::copyXmlToBinary (*xml, nb);
+        CFDataRef nd = CFDataCreate (nullptr, (const UInt8*) nb.getData(), (CFIndex) nb.getSize());
+        CFDictionarySetValue (plist, key, nd);
+        CFDataRef out = CFPropertyListCreateData (nullptr, plist, kCFPropertyListBinaryFormat_v1_0, 0, nullptr);
+        r.pi->setStateInformation (CFDataGetBytePtr (out), (int) CFDataGetLength (out));
+        CFRelease (out); CFRelease (nd); CFRelease (plist); CFRelease (cd);
+        r.set ("Sequencer", 1); r.prepare();
+        r.head.bpm = 120;
+        auto y = r.render (34, {}, true);     // 256 sixteenths at 120 BPM = 32 s
+        // onsets: 10 ms windows that jump > 20 dB above the previous 50 ms
+        printf ("  onsets (s):");
+        double prev = -200; int found = 0;
+        for (double t = 0; t < 34 - .01; t += .01)
+        {
+            const double now = winDb (y, t, t + .01), before = t < .05 ? -200.0 : winDb (y, t - .05, t);
+            if (now > -60 && now - before > 20 && t - prev > .3) { printf (" %.2f", t); prev = t; ++found; }
+        }
+        printf ("\n  expected: 0.00, 24.00 (step 193 = 192 x 0.125 s), then the loop again at 32.00\n");
+    }
+    r.pi->releaseResources(); r.pi.reset();
+    return 0;
+}
