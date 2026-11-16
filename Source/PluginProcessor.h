@@ -76,6 +76,7 @@ private:
     ShimmerShift shimmer; LushTaps lush;          // reverb SHINE (web 4053b28)
     wa::SetTarget shFbG, shOutG, rDryG, lushG, airG;
     wa::RbjBiquad air[2]; double airDb = -1;
+    double gateG = 0, gateX = 0; int gateLeft = 0;     // gated reverb (web DubGate + updGate): gate gain, 0..1 crossfade to the gated path, samples of hold left
     std::vector<float> shL, shR, luL, luR, shRing[2];   // shRing: shimmer -> reverb input, one block later (the web loop goes through rPre)
     int shW = 0, shMask = 0;
     MasterBus master;

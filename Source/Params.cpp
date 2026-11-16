@@ -118,6 +118,7 @@ const Def defs[] = {
     { pmOsc,  "pmOsc",  "Poly-Mod DCO 2", F, 0, 1, 0, nullptr },
     { rShim, "rShim", "Reverb Shimmer", F, 0, 1, 0, nullptr },
     { rLush, "rLush", "Reverb Lush",    F, 0, 1, 0, nullptr },
+    { rGate, "rGate", "Reverb Gate",    F, 0, .6f, 0, nullptr },
 };
 static_assert (sizeof (defs) / sizeof (defs[0]) == Count, "one Def per Id");
 
@@ -192,7 +193,7 @@ const char* groupOf (const juce::String& k)
         { "dmTune", "Drums" }, { "dmDecay", "Drums" }, { "dmTone", "Drums" }, { "dmSnap", "Drums" }, { "dmDrive", "Drums" }, { "dmLevel", "Drums" },
         { "o1s", "Voice" }, { "o2s", "Voice" }, { "o3s", "Voice" },
         { "pmDest", "Poly-mod" }, { "pmEnv", "Poly-mod" }, { "pmOsc", "Poly-mod" },
-        { "rShim", "Reverb" }, { "rLush", "Reverb" } };
+        { "rShim", "Reverb" }, { "rLush", "Reverb" }, { "rGate", "Reverb" } };
     auto it = m.find (k);
     if (it != m.end()) return it->second;
     if (k.startsWith ("o")) return "Voice";

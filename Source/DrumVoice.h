@@ -91,7 +91,7 @@ private:
 // ---------------- the voice, as data ----------------
 struct Tone   { int w = drums::Sine; double p[5] {}; double lvl = 0, atk = .001, tau = .05, hpf = 0; };
 struct Noise  { double hpf = 0; int f2 = -1; double f2hz = 0, f2q = .7, lvl = 0, atk = .001, tau = .05;
-                bool burst = false; int bn = 0; double bsp = .011, btau = .003, bfloor = .05, btail = .85; };
+                bool burst = false; int bn = 0; double bsp = .006, btau = .006, bfloor = .3, btail = .85; };
 struct Metal  { bool on = false, cow = false; double mult = 1, bpf = 10000, bq = .9, hpf = 0, lvl = 0, atk = .001, tau = .05;
                 bool s2 = false; double s2lvl = 0, s2at = 0, s2tau = 0; };
 struct Click  { bool on = false; double pulse = 0, phz = 400, ptau = .001, tick = 0, ttau = .003; };
@@ -119,7 +119,7 @@ inline Voice parseVoice (const juce::var& o)
             N.hpf = num (n, "hpf", 0); N.f2 = filtOf (n.getProperty ("f2", "off").toString()); N.f2hz = num (n, "f2hz", 0); N.f2q = num (n, "f2q", .7);
             N.lvl = num (n, "lvl", 0); N.atk = num (n, "atk", .001); N.tau = num (n, "tau", .05);
             const auto b = n.getProperty ("burst", {});
-            if (b.isObject()) { N.burst = true; N.bn = juce::jlimit (1, 8, (int) num (b, "n", 3)); N.bsp = num (b, "sp", .011); N.btau = num (b, "tau", .003); N.bfloor = num (b, "floor", .05); N.btail = num (b, "tail", .85); } }
+            if (b.isObject()) { N.burst = true; N.bn = juce::jlimit (1, 8, (int) num (b, "n", 3)); N.bsp = num (b, "sp", .006); N.btau = num (b, "tau", .006); N.bfloor = num (b, "floor", .3); N.btail = num (b, "tail", .85); } }
     const auto m = o.getProperty ("metal", {});
     if (m.isObject()) { auto& M = v.metal; M.on = true; M.cow = m.getProperty ("set", "808").toString() == "cow";
         M.mult = num (m, "mult", 1); M.bpf = num (m, "bpf", 10000); M.bq = num (m, "bq", .9); M.hpf = num (m, "hpf", 0); M.lvl = num (m, "lvl", 0); M.atk = num (m, "atk", .001); M.tau = num (m, "tau", .05);

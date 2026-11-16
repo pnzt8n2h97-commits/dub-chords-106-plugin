@@ -36,8 +36,8 @@ inline Patch mkPatch (double fEnd, double fStart, double dec, double lvl, bool k
 inline Patch hiss (double dec, double lvl) { return { 60, false, 0.0, dec * 3 + .05, lvl }; }
 inline Patch snare (double f1, double sweep, double dec, double lvl)
 { return { (int) std::lround (69.0 + 12.0 * std::log2 (f1 / 440.0)), false, sweep, dec * 3 + .05, lvl }; }
-inline Patch clap (double tail, double lvl)      // web dClap: three quick bursts (0, 11, 22 ms), then the tail
-{ Patch p { 60, false, 0.0, 0.0, lvl }; p.nb = 4; p.b[0] = { 0, .005, .55 }; p.b[1] = { .011, .005, .55 }; p.b[2] = { .022, .005, .55 }; p.b[3] = { .033, tail * 3, 1.25 }; return p; }
+inline Patch clap (double tail, double lvl)      // web dClap: three quick bursts (0, 6, 12 ms; were 11 ms apart until the web 15 Nov fix), then the tail
+{ Patch p { 60, false, 0.0, 0.0, lvl }; p.nb = 4; p.b[0] = { 0, .005, .55 }; p.b[1] = { .006, .005, .55 }; p.b[2] = { .012, .005, .55 }; p.b[3] = { .018, tail * 3, 1.25 }; return p; }
 inline const Patch& patch (int i)
 {
     static const Patch t[kPatchCount] = {
@@ -240,8 +240,8 @@ private:
         {
             auto& c = chain (h); noiseSrc (c, tail * 3 + .1); filt (c, BP, f, 1.4);
             auto& g = c.gain; g.add (Auto::Set, 0, 0);
-            for (double d : { 0.0, .011, .022 }) { g.add (Auto::Set, 1, d); g.add (Auto::Target, .05, d + .001, .003); }
-            g.add (Auto::Set, .85, .033); g.add (Auto::Target, 0, .034, tail / 4); done (c);
+            for (double d : { 0.0, .006, .012 }) { g.add (Auto::Set, 1, d); g.add (Auto::Target, .3, d + .001, .006); }
+            g.add (Auto::Set, .85, .018); g.add (Auto::Target, 0, .019, tail / 4); done (c);
         };
         static const double metal[6] = { 205.3, 304.4, 369.6, 522.7, 540, 800 };
         auto hat = [&] (double dec, double lvl, double hp, double bright)

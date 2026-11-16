@@ -117,6 +117,36 @@ int main()
         printf ("%s\n", bad ? " NaN!" : "");
     }
 
+    printf ("\n== 3b. Gated reverb, reverb return only (wet render minus dry render; Glass Dub Bell, send 1, note 0.8 s): dB at 0.05-0.15 / 0.9-1.0 / 1.5-2.5 s\n");
+    {
+        r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Chords", 0); r.set ("Delay Mix", 0); r.set ("Reverb Shimmer", 0); r.set ("Reverb Lush", 0);
+        r.set ("Reverb Send", 0); r.set ("Reverb Gate", 0); r.prepare();
+        auto dry = r.render (4, c4);
+        for (float g : { 0.f, .2f, .4f })
+        {
+            r.set ("Reverb Send", 1); r.set ("Reverb Gate", g / .6f); r.prepare();
+            auto y = r.render (4, c4); for (size_t i = 0; i < y.size(); ++i) y[i] -= dry[i];
+            printf ("  gate %s: %.1f / %.1f / %.1f dB\n", r.text ("Reverb Gate").toRawUTF8(), winDb (y, .05, .15), winDb (y, .9, 1.0), winDb (y, 1.5, 2.5));
+        }
+        r.set ("Reverb Gate", 0);
+    }
+
+    printf ("\n== 3c. Gated reverb on a drum hit (first one-shot drum, send 1): reverb return dB at 0.05-0.15 / 0.4-0.5 / 0.9-1.0 / 1.5-2.5 s\n");
+    {
+        r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Chords", 0); r.set ("Delay Mix", 0); r.set ("Reverb Shimmer", 0); r.set ("Reverb Lush", 0); r.set ("Reverb Size", .5f);
+        const std::vector<std::tuple<int,int,bool>> hit = { { 2400, 38, true }, { 2400 + 4800, 38, false } };
+        r.set ("Drum", 1.f / 40); r.set ("Reverb Send", 0); r.set ("Reverb Gate", 0); r.prepare();
+        printf ("  drum = %s\n", r.text ("Drum").toRawUTF8());
+        auto dry = r.render (4, hit);
+        for (float g : { 0.f, .2f })
+        {
+            r.set ("Reverb Send", .8f); r.set ("Reverb Gate", g / .6f); r.prepare();
+            auto y = r.render (4, hit); for (size_t i = 0; i < y.size(); ++i) y[i] -= dry[i];
+            printf ("  gate %s: %.1f / %.1f / %.1f / %.1f dB\n", r.text ("Reverb Gate").toRawUTF8(), winDb (y, .05, .15), winDb (y, .4, .5), winDb (y, .9, 1.0), winDb (y, 1.5, 2.5));
+        }
+        r.set ("Drum", 0); r.set ("Reverb Gate", 0);
+    }
+
     printf ("\n== 4. 256-step sequencer: notes on step 1 (bar 1) and step 193 (bar 13), 1/16 at 120 BPM, host playing\n");
     {
         r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Chords", 0); r.set ("Delay Mix", 0); r.set ("Reverb Send", 0); r.set ("Delay Mode", 1.f / 3);
@@ -149,6 +179,20 @@ int main()
             if (now > -60 && now - before > 20 && t - prev > .3) { printf (" %.2f", t); prev = t; ++found; }
         }
         printf ("\n  expected: 0.00, 24.00 (step 193 = 192 x 0.125 s), then the loop again at 32.00\n");
+    }
+    printf("\n== 5. host tempo changes while playing (sequencer on, delay/reverb on): sweep 120 -> 60 -> 200 BPM, chunks of 64 and 512\n");
+    for (int chunkSize : { 64, 512 })
+    {
+        r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Sequencer", 1); r.set ("Delay Mix", .5f); r.set ("Reverb Send", .5f); r.prepare();
+        r.head.playing = true; r.head.ppq = 0; r.head.bpm = 120;
+        AudioBuffer<float> buf (2, chunkSize); MidiBuffer mb; double pk = 0; bool bad = false; long n = 0;
+        for (int step = 0; step < 400; ++step)
+        {
+            r.head.bpm = step < 200 ? 120 - step * 0.3 : 60 + (step - 200) * 0.7;
+            for (int k = 0; k < 20; ++k) { buf.clear(); mb.clear(); r.pi->processBlock (buf, mb); r.head.ppq += chunkSize / SR * r.head.bpm / 60.0;
+                for (int i = 0; i < chunkSize; ++i) { const float v = buf.getSample (0, i); if (! std::isfinite (v)) bad = true; pk = std::max (pk, (double) std::abs (v)); } n += chunkSize; }
+        }
+        printf ("  chunk %d: %ld samples, peak %.1f dB %s\n", chunkSize, n, 20 * std::log10 (pk + 1e-12), bad ? "NaN/Inf!" : "ok");
     }
     r.pi->releaseResources(); r.pi.reset();
     return 0;

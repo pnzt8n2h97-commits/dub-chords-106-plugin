@@ -103,7 +103,7 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     for (auto* g : { &shFbG, &shOutG, &rDryG, &lushG, &airG }) g->setTau (.05, sr);
     updateShine (true);
     for (auto& b : air) b.reset();
-    airDb = -1;
+    airDb = -1; gateG = 0; gateX = 0; gateLeft = 0;
     freeTime = 0;
     looper.prepare (sampleRate); looper.noteCounter = &synth.notesStarted;
 }
@@ -191,6 +191,25 @@ void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool s
         float fbL = 0, fbR = 0;
         if (shOn) { revL += gO * shL[(size_t) i]; revR += gO * shR[(size_t) i]; fbL = (float) (gF * shL[(size_t) i]); fbR = (float) (gF * shR[(size_t) i]); }
         shRing[0][(size_t) ((shW + i) & shMask)] = fbL; shRing[1][(size_t) ((shW + i) & shMask)] = fbR;
+        {   // GATED reverb (web DubGate): key = dry bus before the delay/reverb, hold = rGate s after the last loud moment, 1.5 ms open, 20 ms close;
+            // gx crossfades the normal and the gated path over 30 ms (web updGate)
+            const bool gOn = settings[rGate] > .005f;
+            const double gxT = gOn ? 1.0 : 0.0, step = 1.0 / (.03 * sr);
+            gateX += gateX < gxT ? std::min (step, gxT - gateX) : -std::min (step, gateX - gxT);
+            if (gateX > 0)
+            {
+                if (gOn)
+                {
+                    const int H = (int) std::lround (juce::jlimit (.02f, 2.0f, settings[rGate]) * sr);
+                    if (std::max (std::abs (L[i]), std::abs (R[i])) > .25f) gateLeft = H;
+                    if (gateLeft > 0) { --gateLeft; gateG = std::min (1.0, gateG + 1.0 / (.0015 * sr)); }
+                    else gateG = std::max (0.0, gateG - 1.0 / (.02 * sr));
+                }
+                else { gateG = 0; gateLeft = 0; }
+                const double m = (1 - gateX) + gateX * gateG;
+                revL *= m; revR *= m;
+            }
+        }
         L[i] += dl[(size_t) i] + .8f * (float) revL;
         R[i] += dr[(size_t) i] + .8f * (float) revR;
     }
