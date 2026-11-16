@@ -1,0 +1,37 @@
+name: Linux VST3 + LV2 + Standalone
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: JUCE 8.0.12
+        run: git clone --depth 1 --branch 8.0.12 https://github.com/juce-framework/JUCE.git JUCE
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libjack-jackd2-dev libfreetype6-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libwebkit2gtk-4.1-dev libgtk-3-dev libcurl4-openssl-dev libfontconfig1-dev mesa-common-dev ladspa-sdk
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --target DubChords_VST3 DubChords_LV2 DubChords_Standalone --parallel
+      - name: Package
+        run: |
+          mkdir -p out
+          cp -r "build/DubChords_artefacts/Release/VST3/Dub Chords 106.vst3" out/
+          cp -r "build/DubChords_artefacts/Release/LV2/Dub Chords 106.lv2" out/
+          cp "build/DubChords_artefacts/Release/Standalone/Dub Chords 106" out/
+          cat > out/README.txt <<'EOF'
+          Dub Chords 106 for Linux (64-bit)
+          Needs: libwebkit2gtk-4.1 and libgtk-3 (sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 on Debian/Ubuntu).
+          VST3: copy "Dub Chords 106.vst3" to ~/.vst3/   LV2: copy "Dub Chords 106.lv2" to ~/.lv2/
+          Standalone: run ./"Dub Chords 106" (chmod +x if needed).
+          EOF
+          tar czf DubChords106-Linux.tar.gz -C out .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DubChords106-Linux
+          path: DubChords106-Linux.tar.gz

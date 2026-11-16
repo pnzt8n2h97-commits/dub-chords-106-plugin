@@ -11,6 +11,10 @@ if(APPLE)
     set(DUB_FORMATS AU VST3)
     set(DUB_WEBVIEW2 FALSE)
     set(DUB_MIDI_OUT TRUE)      # on-screen keys are also sent out as MIDI so the host can record them
+elseif(UNIX)
+    set(DUB_FORMATS VST3 LV2 Standalone)     # Linux: VST3 + LV2 plugins and a standalone app; the page runs in WebKitGTK
+    set(DUB_WEBVIEW2 FALSE)
+    set(DUB_MIDI_OUT FALSE)
 else()
     set(DUB_FORMATS VST3)
     set(DUB_WEBVIEW2 TRUE)
