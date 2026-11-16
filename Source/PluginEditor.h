@@ -50,6 +50,7 @@ public:
             .withEventListener ("click",      [this] (juce::var v) { proc.clickOn.store ((bool) v.getProperty ("on", true)); })
             .withEventListener ("metroSeq",   [this] (juce::var v) { proc.metroSeq.store ((bool) v.getProperty ("on", false)); })
             .withEventListener ("slotQueue",  [this] (juce::var v) { proc.setSlotQueue ((int) v.getProperty ("k", -1)); })
+            .withEventListener ("seqRecArm",  [this] (juce::var v) { proc.seqRecArm.store ((bool) v.getProperty ("on", false)); })
             .withEventListener ("loopCancel", [this] (juce::var) { proc.looper.cancel(); })
             .withEventListener ("loopUndo",   [this] (juce::var) { proc.looper.undo(); pushLoop (true); })
             .withEventListener ("loopClear",  [this] (juce::var) { proc.looper.clear(); pushLoop (true); })
@@ -237,6 +238,7 @@ private:
         pushLoop (false); proc.looper.purge();
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
+        { const int sr2 = proc.takeSeqRec(); if (sr2 >= 0) { auto* o = new juce::DynamicObject(); o->setProperty ("go", sr2 == 1); web->emitEventIfBrowserIsVisible ("seqrec", juce::var (o)); } }
         { const int sk = proc.takeSongSlot(); if (sk >= 0) { auto* o = new juce::DynamicObject(); o->setProperty ("k", sk); web->emitEventIfBrowserIsVisible ("songslot", juce::var (o)); } }
         { const uint64_t lo = proc.seqLit (0), hi = proc.seqLit (1);
           if (lo != lastLitLo || hi != lastLitHi)

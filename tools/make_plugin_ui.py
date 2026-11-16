@@ -99,9 +99,14 @@ HOOKS = r'''
     else{ seq.steps[i]={s:1,d:st.d,n:[m]}; seq.recPass.set(i,n); }
     seqDraw(); clearTimeout(recNote.t); recNote.t=setTimeout(seqSave,400);
   }
-  seqRecBtn.onclick=function(){ seq.rec=!seq.rec; this.classList.toggle('on',seq.rec); seq.recPass.clear(); seq.recSkip.clear();
-    J.emitEvent('metroSeq',{on:seq.rec});
-    if(seq.rec&&!seqOnNow) J.emitEvent('setParam',{id:'seqOn',value:true}); this.blur(); };
+  seqRecBtn.onclick=function(){
+    if(seq.rec){ seq.rec=false; this.classList.remove('on'); J.emitEvent('metroSeq',{on:false}); }
+    else if(seq.recArm){ seq.recArm=false; this.classList.remove('arm'); J.emitEvent('seqRecArm',{on:false}); }
+    else{ seq.recArm=true; this.classList.add('arm'); seq.recPass.clear(); seq.recSkip.clear(); J.emitEvent('seqRecArm',{on:true});       // four clicks, then it records from the next step 1 (the plugin tells the page)
+      if(!seqOnNow) J.emitEvent('setParam',{id:'seqOn',value:true}); }
+    this.blur(); };
+  J.addEventListener('seqrec',e=>{ inbound(()=>{ seqRecBtn.classList.remove('arm'); if(!seq.recArm)return; seq.recArm=false;
+    if(e.go){ seq.rec=true; seq.recPass.clear(); seq.recSkip.clear(); seqRecBtn.classList.add('on'); J.emitEvent('metroSeq',{on:true}); } }); });
   // CLICK button -> the plugin's own count-in + metronome (the page's clicks are on the silent stand-in)
   J.emitEvent('click',{on:clickOn}); clickBtn.addEventListener('click',()=>J.emitEvent('click',{on:clickOn}));
   // looper: the plugin records the layers and plays them, locked to GarageBand's transport (it only runs while GarageBand plays)

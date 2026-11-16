@@ -56,6 +56,17 @@ public:
     // notes the sequencer is sounding right now (bit k of lo/hi = MIDI note k / k+64): the UI lights those piano keys
     std::atomic<uint64_t> seqLitLo { 0 }, seqLitHi { 0 };
     void setPatterns (const ArpPattern& a, const SeqPattern& s, const SeqSlots& sl);
+    // ppq of the first pattern start (step 1 of the live pattern) at or after minPpq; before the sequencer runs, the next bar line (audio thread)
+    double nextPatternStart (double minPpq) const
+    {
+        if (seqClk.len > 0)
+        {
+            const long len0 = std::max (1, std::min (SeqPattern::kSteps, seqPat.len)), barSteps = std::max (1L, std::lround (barBeatsNow / seqClk.len));
+            const double period = (double) (((len0 + barSteps - 1) / barSteps) * barSteps) * seqClk.len;
+            return seqClk.anchor + std::ceil ((minPpq - seqClk.anchor) / period - 1e-9) * period;
+        }
+        return std::ceil (minPpq / barBeatsNow - 1e-9) * barBeatsNow;
+    }
     std::atomic<int> slotQueue { -1 };          // page: slot picked while playing; takes over when the pattern comes round (web seq.queue)
     std::atomic<int> slotOut { -1 };            // SONG moved to this slot: the UI thread tells the page (then -1 again)   // writes (not adds) mono samples; vol is in MasterBus
 

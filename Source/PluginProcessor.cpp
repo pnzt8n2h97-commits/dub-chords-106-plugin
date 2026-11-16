@@ -303,6 +303,18 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         if (synced)       // count-in + metronome: after the looper, so the clicks are heard but not recorded
         {
             const bool cOn = clickOn.load();
+            if (seqRecArm.load())      // sequencer REC: four clicks, then recording starts at the next step 1 (a full count-in away)
+            {
+                if (recTarget < -1.0e29) recTarget = synth.nextPatternStart (ppqHere + 4.1);
+                for (int k = 4; k >= 1; --k)
+                {
+                    const double b = recTarget - k;
+                    if (b >= ppqHere - 1e-9 && b < ppqHere + len * pps - 1e-9)
+                        clickGen.start (std::max (0, (int) std::lround ((b - ppqHere) / pps)), k == 4 ? 1500 : 1000, .22);
+                }
+                if (recTarget < ppqHere + len * pps) { seqRecArm.store (false); recTarget = -1.0e30; seqRecOut.store (1); }
+            }
+            else recTarget = -1.0e30;
             if (lst == HostLooper::Armed && lTgt > -1.0e29)
             {
                 for (int k = 4; k >= (cOn ? 0 : 1); --k)
@@ -319,6 +331,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
                 clickGen.forBeats (ppqHere, pps, len, 0.0, 1.0, [&] (double b, int off)
                     { clickGen.start (off, std::fmod (b, barBeats) < 1e-6 ? 1500 : 1000, .12); });
         }
+        if (! synced && seqRecArm.exchange (false)) { recTarget = -1.0e30; seqRecOut.store (0); }
         clickGen.process (l + start, r + start, len);
     }
     for (; it != midi.end(); ++it) synth.handleMidi ((*it).getMessage());   // events past the end (shouldn't happen)
