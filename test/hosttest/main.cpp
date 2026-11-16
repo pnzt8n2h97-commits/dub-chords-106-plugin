@@ -147,6 +147,22 @@ int main()
         r.set ("Drum", 0); r.set ("Reverb Gate", 0);
     }
 
+    printf ("\n== 3d. Flanger position (Glass Dub Bell, flanger mix 1, delay mix .6, 1/4 echoes): Before vs After delay\n");
+    {
+        std::vector<float> ys[2];
+        for (int pos = 0; pos < 2; ++pos)
+        {
+            r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Chords", 0); r.set ("Reverb Send", 0); r.set ("Delay Mix", .6f); r.set ("Flanger Mix", 1); r.set ("Flanger Sync", 0);
+            r.set ("Flanger Position", (float) pos); r.prepare();
+            ys[pos] = r.render (3, c4);
+            bool bad = false; for (float v : ys[pos]) if (! std::isfinite (v)) bad = true;
+            printf ("  %s: %s, echo-area level %.1f dB%s\n", r.text ("Flanger Position").toRawUTF8(), "ok", winDb (ys[pos], 1.0, 2.5), bad ? " NaN!" : "");
+        }
+        double d = 0; for (size_t i = 0; i < ys[0].size(); ++i) d += std::abs (ys[0][i] - ys[1][i]);
+        printf ("  difference between the two renders: %.2f (must be > 0)\n", d);
+        r.set ("Flanger Mix", 0); r.set ("Flanger Position", 0);
+    }
+
     printf ("\n== 4. 256-step sequencer: notes on step 1 (bar 1) and step 193 (bar 13), 1/16 at 120 BPM, host playing\n");
     {
         r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Chords", 0); r.set ("Delay Mix", 0); r.set ("Reverb Send", 0); r.set ("Delay Mode", 1.f / 3);
