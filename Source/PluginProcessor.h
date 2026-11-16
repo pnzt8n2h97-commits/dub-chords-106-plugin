@@ -72,6 +72,7 @@ private:
     int patSeen = 0;
     JunoChorus chorus;
     DubFlanger flanger;
+    int flPosApplied = 0; double posDuck = 1.0;   // flanger position switch: applied routing + duck gain
     DubDelay delay;
     IrReverb reverb;
     ShimmerShift shimmer; LushTaps lush;          // reverb SHINE (web 4053b28)

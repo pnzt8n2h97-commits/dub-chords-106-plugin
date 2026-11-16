@@ -164,7 +164,10 @@ void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool s
     else                     ph0 = freeTime * rate;            // no transport: free-run from plugin start
     // POSITION (web updFlanger): Before delay = the flanger sits on the dry bus ahead of delay + reverb (as always);
     // After delay = it takes dry + echoes and goes straight to the master (delay + reverb sends stay clean), dry + echoes thinned by the same dry gain
-    const bool flAfter = settings.i (flPos) == 1;
+    // switching position: duck ~12 ms, swap the routing at silence, come back up (no click; the web ramps 30 ms in parallel)
+    const int posWant = settings.i (flPos);
+    if (posWant != flPosApplied && posDuck <= 0.0) flPosApplied = posWant;
+    const bool flAfter = flPosApplied == 1;
     if (! flAfter) flanger.process (L, R, n, ph0, rate / sr);
     freeTime += n / sr;
 
@@ -238,6 +241,14 @@ void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool s
         else         { L[i] += dl[(size_t) i] + .8f * (float) revL; R[i] += dr[(size_t) i] + .8f * (float) revR; }
     }
     shW = (shW + n) & shMask;
+    {
+        const double step = 1.0 / (.012 * sr);
+        for (int i = 0; i < n; ++i)
+        {
+            posDuck = posWant != flPosApplied ? std::max (0.0, posDuck - step) : std::min (1.0, posDuck + step);
+            L[i] *= (float) posDuck; R[i] *= (float) posDuck;
+        }
+    }
     master.process (L, R, n);
 }
 
