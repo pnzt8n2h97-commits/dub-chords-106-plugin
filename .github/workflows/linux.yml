@@ -17,17 +17,17 @@ jobs:
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --target DubChords_VST3 DubChords_LV2 DubChords_Standalone --parallel
+        run: cmake --build build --target DubChords_VST3 DubChords_Standalone --parallel
       - name: Package
         run: |
           mkdir -p out
           cp -r "build/DubChords_artefacts/Release/VST3/Dub Chords 106.vst3" out/
-          cp -r "build/DubChords_artefacts/Release/LV2/Dub Chords 106.lv2" out/
+          
           cp "build/DubChords_artefacts/Release/Standalone/Dub Chords 106" out/
           cat > out/README.txt <<'EOF'
           Dub Chords 106 for Linux (64-bit)
           Needs: libwebkit2gtk-4.1 and libgtk-3 (sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 on Debian/Ubuntu).
-          VST3: copy "Dub Chords 106.vst3" to ~/.vst3/   LV2: copy "Dub Chords 106.lv2" to ~/.lv2/
+          VST3: copy "Dub Chords 106.vst3" to ~/.vst3/  
           Standalone: run ./"Dub Chords 106" (chmod +x if needed).
           EOF
           tar czf DubChords106-Linux.tar.gz -C out .
