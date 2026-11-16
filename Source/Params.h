@@ -25,6 +25,7 @@ enum Id
     o1s, o2s, o3s,       // per-DCO semitone offset -24..24 (web o1s/o2s/o3s, patch-only on the web, no knob); appended
     pmDest, pmEnv, pmOsc, // poly-mod (web 14df8db): F-Env / DCO 2 -> DCO 1 pitch and/or VCF; appended
     rShim, rLush,        // reverb Shimmer / Lush (web 4053b28); appended
+    flPos,               // flanger / phaser position 0 Before delay, 1 After delay (web 8689414); appended
     rGate,               // gated reverb hold time in s, 0 = off (web 389510d); appended
     Count
 };

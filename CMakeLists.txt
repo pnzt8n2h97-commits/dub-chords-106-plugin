@@ -40,7 +40,7 @@ target_sources(DubChords PRIVATE
     Source/Params.cpp Source/Params.h
     Source/DubVoice.cpp Source/DubVoice.h
     Source/DubSynth.cpp Source/DubSynth.h Source/DubSeq.cpp
-    Source/HostLooper.h Source/DubDrums.h Source/DrumVoice.h Source/WebAudioDsp.h Source/DubOsc.h Source/JunoLadder.h Source/DubEnvelopes.h Source/GlobalMod.h
+    Source/HostLooper.h Source/LoopStretch.h Source/DubDrums.h Source/DrumVoice.h Source/WebAudioDsp.h Source/DubOsc.h Source/JunoLadder.h Source/DubEnvelopes.h Source/GlobalMod.h
     Source/JunoChorus.h Source/DubFlanger.h Source/DubDelay.h Source/IrReverb.h Source/MasterBus.h)
 target_compile_definitions(DubChords PUBLIC
     JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_VST3_CAN_REPLACE_VST2=0
@@ -61,3 +61,8 @@ juce_add_console_app(HostTest PRODUCT_NAME "HostTest")
 target_sources(HostTest PRIVATE test/hosttest/main.cpp)
 target_compile_definitions(HostTest PRIVATE JUCE_PLUGINHOST_AU=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 target_link_libraries(HostTest PRIVATE "-framework CoreAudioKit" juce::juce_audio_processors juce::juce_gui_basics juce::juce_recommended_config_flags)
+
+juce_add_console_app(LooperTest PRODUCT_NAME "LooperTest")
+target_sources(LooperTest PRIVATE test/loopertest/main.cpp)
+target_compile_definitions(LooperTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(LooperTest PRIVATE juce::juce_core juce::juce_recommended_config_flags)

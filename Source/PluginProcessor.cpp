@@ -42,32 +42,48 @@ void DubChordsProcessor::rebuildPatterns()
                     for (int i = 0; i < a.motifLen; ++i) a.motif[i] = juce::jlimit (-2, 8, (int) std::lround (num ((*mo)[i], 0)));
                 }
     const auto q = juce::JSON::parse (patchSeq);
+    auto parseSeq = [&num] (const juce::var& qv, SeqPattern& out) -> bool
+    {
+        auto* qo = qv.getDynamicObject(); if (! qo) return false;
+        auto* st = qo->getProperty ("steps").getArray(); if (! st || st->size() < 1 || st->size() > SeqPattern::kSteps) return false;
+        SeqPattern& s = out; for (auto& x : s.steps) x = SeqPattern::Step();      // older 16-step patterns are padded with empty steps
+        for (int i = 0; i < st->size(); ++i)
+        {
+            const auto& v = (*st)[i]; auto& d = s.steps[i];
+            d.s = juce::jlimit (0, 2, (int) std::lround (num (v.getProperty ("s", 0), 0)));
+            d.d = juce::jlimit (-7, 14, (int) std::lround (num (v.getProperty ("d", 0), 0)));
+            if (auto* na = v.getProperty ("n", juce::var()).getArray())
+                for (int k = 0; k < juce::jmin (8, na->size()); ++k)
+                    d.n[d.nCount++] = juce::jlimit (0, 127, (int) std::lround (num ((*na)[k], 0)));
+            d.l = juce::jlimit (1, 16, (int) std::lround (num (v.getProperty ("l", 1), 1)));
+            if (v.hasProperty ("p")) d.p = juce::jlimit (0, 100, (int) std::lround (num (v.getProperty ("p", 100), 100)));
+            d.r = juce::jlimit (1, 4, (int) std::lround (num (v.getProperty ("r", 1), 1)));
+        }
+        const int ln = (int) std::lround (num (qo->getProperty ("len"), 16));
+        s.len = juce::jlimit (1, SeqPattern::kSteps, ln == 0 ? 16 : ln);
+        const auto rate = qo->getProperty ("rate").toString();
+        static const char* rates[] = { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" };
+        s.rate = 3; for (int i = 0; i < 6; ++i) if (rate == rates[i]) s.rate = i;
+        const double gt = num (qo->getProperty ("gate"), .55); s.gate = (float) juce::jlimit (.1, 1.0, gt == 0 ? .55 : gt);
+        const double sw = num (qo->getProperty ("swing"), 50); s.swing = (float) juce::jlimit (50.0, 72.0, sw == 0 ? 50.0 : sw);
+        s.oct = juce::jlimit (-2, 2, (int) std::lround (num (qo->getProperty ("oct"), 0)));
+        s.hum = juce::jlimit (0, 100, (int) std::lround (num (qo->getProperty ("hum"), 0)));
+        const auto vo = qo->getProperty ("vo").toString(); s.vo = vo == "smooth" ? 1 : vo == "open" ? 2 : 0;
+        return true;
+    };
+    auto sl = std::make_unique<SeqSlots>();
+    { SeqPattern fresh; if (parseSeq (q, fresh)) s = fresh; }
     if (auto* qo = q.getDynamicObject())
-        if (auto* st = qo->getProperty ("steps").getArray())
-            if (st->size() >= 1 && st->size() <= SeqPattern::kSteps)
-            {
-                SeqPattern fresh; for (auto& x : fresh.steps) x = SeqPattern::Step();      // older 16-step patterns are padded with empty steps
-                s = fresh;
-                for (int i = 0; i < st->size(); ++i)
-                {
-                    const auto& v = (*st)[i]; auto& d = s.steps[i];
-                    d.s = juce::jlimit (0, 2, (int) std::lround (num (v.getProperty ("s", 0), 0)));
-                    d.d = juce::jlimit (-7, 14, (int) std::lround (num (v.getProperty ("d", 0), 0)));
-                    if (auto* na = v.getProperty ("n", juce::var()).getArray())
-                        for (int k = 0; k < juce::jmin (8, na->size()); ++k)
-                            d.n[d.nCount++] = juce::jlimit (0, 127, (int) std::lround (num ((*na)[k], 0)));
-                    d.l = juce::jlimit (1, 16, (int) std::lround (num (v.getProperty ("l", 1), 1)));
-                }
-                const int ln = (int) std::lround (num (qo->getProperty ("len"), 16));
-                s.len = juce::jlimit (1, SeqPattern::kSteps, ln == 0 ? 16 : ln);
-                const auto rate = qo->getProperty ("rate").toString();
-                static const char* rates[] = { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" };
-                s.rate = 3; for (int i = 0; i < 6; ++i) if (rate == rates[i]) s.rate = i;
-                const double gt = num (qo->getProperty ("gate"), .55); s.gate = (float) juce::jlimit (.1, 1.0, gt == 0 ? .55 : gt);
-                const double sw = num (qo->getProperty ("swing"), 50); s.swing = (float) juce::jlimit (50.0, 72.0, sw == 0 ? 50.0 : sw);
-                s.oct = juce::jlimit (-2, 2, (int) std::lround (num (qo->getProperty ("oct"), 0)));
-            }
-    { const juce::SpinLock::ScopedLockType l (patLock); arpPat = a; seqPat = s; }
+        if (auto* so = qo->getProperty ("sl").getDynamicObject())      // slots B-D / SONG (web seqState.sl): the four slots, the live one, the order
+        {
+            sl->cur = juce::jlimit (0, 3, (int) std::lround (num (so->getProperty ("cur"), 0)));
+            sl->song = num (so->getProperty ("song"), 0) != 0;
+            if (auto* li = so->getProperty ("list").getArray())
+                for (int k = 0; k < 4 && k < li->size(); ++k) { if (k == sl->cur) continue; SeqPattern t; if (parseSeq ((*li)[k], t)) { sl->list[k] = t; sl->has[k] = true; } }
+            if (auto* ch = so->getProperty ("chain").getArray())
+                for (int k = 0; k < ch->size() && sl->chainLen < 16; ++k) { const int c = (int) std::lround (num ((*ch)[k], -1)); if (c >= 0 && c < 4) sl->chain[sl->chainLen++] = c; }
+        }
+    { const juce::SpinLock::ScopedLockType l (patLock); arpPat = a; seqPat = s; seqSlots = *sl; }
     ++patVersion;
 }
 
@@ -84,7 +100,7 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     sr = sampleRate;
     chunk = juce::jmax (64, samplesPerBlock);
-    for (auto* v : { &mono, &side, &dl, &dr, &rl, &rr }) v->assign ((size_t) chunk, 0.0f);
+    for (auto* v : { &mono, &side, &dl, &dr, &rl, &rr, &fxL, &fxR }) v->assign ((size_t) chunk, 0.0f);
     refs.read (settings);
     uiQ.reserve (256); uiEcho.reserve (256);
     synth.prepare (sampleRate, settings);
@@ -146,10 +162,18 @@ void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool s
     double ph0;
     if (sync != 0 && synced) ph0 = ppq / kBeats[sync];          // locked to the host's beat grid
     else                     ph0 = freeTime * rate;            // no transport: free-run from plugin start
-    flanger.process (L, R, n, ph0, rate / sr);
+    // POSITION (web updFlanger): Before delay = the flanger sits on the dry bus ahead of delay + reverb (as always);
+    // After delay = it takes dry + echoes and goes straight to the master (delay + reverb sends stay clean), dry + echoes thinned by the same dry gain
+    const bool flAfter = settings.i (flPos) == 1;
+    if (! flAfter) flanger.process (L, R, n, ph0, rate / sr);
     freeTime += n / sr;
 
     delay.process (L, R, dl.data(), dr.data(), n);
+    if (flAfter)
+    {
+        for (int i = 0; i < n; ++i) { fxL[(size_t) i] = L[i] + dl[(size_t) i]; fxR[(size_t) i] = R[i] + dr[(size_t) i]; }
+        flanger.process (fxL.data(), fxR.data(), n, ph0, rate / sr);      // = (dry + echoes) x dry gain + wet
+    }
     for (int i = 0; i < n; ++i)
     {
         const float g = (float) rSend.tick();
@@ -210,8 +234,8 @@ void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool s
                 revL *= m; revR *= m;
             }
         }
-        L[i] += dl[(size_t) i] + .8f * (float) revL;
-        R[i] += dr[(size_t) i] + .8f * (float) revR;
+        if (flAfter) { L[i] = fxL[(size_t) i] + .8f * (float) revL; R[i] = fxR[(size_t) i] + .8f * (float) revR; }
+        else         { L[i] += dl[(size_t) i] + .8f * (float) revL; R[i] += dr[(size_t) i] + .8f * (float) revR; }
     }
     shW = (shW + n) & shMask;
     master.process (L, R, n);
@@ -225,7 +249,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     if (patSeen != patVersion.load())
     {
         const juce::SpinLock::ScopedTryLockType l (patLock);
-        if (l.isLocked()) { synth.setPatterns (arpPat, seqPat); patSeen = patVersion.load(); }
+        if (l.isLocked()) { synth.setPatterns (arpPat, seqPat, seqSlots); patSeen = patVersion.load(); }
     }
 
     double ppq = 0, barBeats = 4; bool synced = false, hostDriven = false;

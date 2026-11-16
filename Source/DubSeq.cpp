@@ -101,6 +101,7 @@ bool DubSynth::nextStep (Clock& c, double stepLen, double swing, bool straight, 
 
 void DubSynth::render (float* out, float* side, int num)
 {
+    if (! playingNow) for (auto& q : ratQ) q.on = false;
     { const juce::SpinLock::ScopedTryLockType l (progLock); if (l.isLocked() && progNew) { std::swap (prog, progPending); progNew = false; } }   // the old one is freed by the next setDrumProgram (message thread)
     const double inc = bpmNow / 60.0 / sr;
     int done = 0;
@@ -119,11 +120,14 @@ void DubSynth::render (float* out, float* side, int num)
         }
         if (sOn)
         {
-            if (seqClk.len != sLen) resync (seqClk, sLen);
+            if (seqClk.len != sLen) { const bool restart = seqClk.len == 0; resync (seqClk, sLen); if (restart) seqFresh = true; }
             nextStep (seqClk, sLen, seqPat.swing, si == 1 || si == 3 || si == 5, sn, st);
             os = std::max (0L, (long) std::ceil ((st - ppqNow) / inc - 1e-6));
         }
+        long orr = -1;                                              // the next ratchet hit inside a step
+        for (auto& q : ratQ) if (q.on) { const long x = std::max (0L, (long) std::ceil ((q.t - ppqNow) / inc - 1e-6)); orr = orr < 0 ? x : std::min (orr, x); }
         long o = oa < 0 ? os : os < 0 ? oa : std::min (oa, os);    // samples to the next step (-1: none)
+        if (orr >= 0) o = o < 0 ? orr : std::min (o, orr);
         const long seg = o < 0 ? num - done : std::min ((long) (num - done), o);
         if (seg > 0)
         {
@@ -140,6 +144,7 @@ void DubSynth::render (float* out, float* side, int num)
             if (arpPoolSize > 0) arpIdleBeats = 0;
             else if ((arpIdleBeats += aLen) > 2.0) arpRunning = false;     // keeps the groove's place for 2 beats between chords
         }
+        if (orr == 0) fireRatchets();
         if (os == 0)
         {
             seqClk.lastN = sn;
@@ -159,18 +164,18 @@ void DubSynth::render (float* out, float* side, int num)
 }
 
 // ---------------------------------------------------------------- note starts
-void DubSynth::startNotes (const int* notes, int n, double amp, double accOct, bool rootAll, bool strumOn, double gateSamples, const int* from, int fromN)
+void DubSynth::startNotes (const int* notes, int n, double amp, double accOct, bool rootAll, bool strumOn, double gateSamples, const int* from, int fromN, int rootIdx, long extraDelay, long noteJit)
 {
     if (n > 0) notesStarted.fetch_add (1);
-    if (n > 0 && set.i (drum) > 0) { for (int idx = 0; idx < n; ++idx) if (rootAll || idx == 0 || drumKitAll()) drumHit (notes[idx], accOct, amp); return; }   // web: isRoot = chordMode ? idx === 0 : true
+    if (n > 0 && set.i (drum) > 0) { for (int idx = 0; idx < n; ++idx) if (rootAll || idx == rootIdx || drumKitAll()) drumHit (notes[idx], accOct, amp); return; }   // web: isRoot = chordMode ? idx === 0 : true
     const double strumSamples = strumOn ? set[strum] * .001 * sr : 0.0;
     for (int idx = 0; idx < n; ++idx)
     {
         auto* v = allocate();
         const int f = fromN > 0 ? from[std::min (idx, fromN - 1)] : -1;
-        v->start (notes[idx], f, set, sr, ++serial, frame, amp, rootAll || idx == 0, (long) std::lround (idx * strumSamples), accOct);
+        v->start (notes[idx], f, set, sr, ++serial, frame, amp, rootAll || idx == rootIdx, (long) std::lround (idx * strumSamples) + extraDelay + (noteJit > 0 ? (long) rng.nextInt ((int) noteJit) : 0L), accOct);
         v->key = -1;                                                  // not a held key: only its own gate releases it
-        const long left = std::max (1L, (long) std::lround (gateSamples));
+        const long left = std::max (1L, (long) std::lround (gateSamples)) + extraDelay;
         Sched* slot = nullptr;
         for (auto& q : sched) if (q.voice < 0) { slot = &q; break; }
         if (! slot) { slot = &sched[0]; for (auto& q : sched) if (q.left < slot->left) slot = &q; --schedCount; }
@@ -188,28 +193,130 @@ static void stepColour (double vel, double& amp, double& oct)
 }
 
 // ---------------------------------------------------------------- sequencer
-void DubSynth::seqFire (long n, double stepDur)
+// web voiceLead: 'smooth' = of every inversion / octave the chord whose notes move least from the previous chord (kept near the written chord);
+// 'open' = a triad's middle note up an octave, a 4+ note chord drop-2. Returns the new count in n.
+static void voiceLead (const int* prev, int pn, int* notes, int& n, int mode)
 {
-    const int len = std::max (1, std::min (SeqPattern::kSteps, seqPat.len));
-    const long nA = std::lround (seqClk.anchor / seqClk.len);
-    const long barSteps = std::max (1L, std::lround (barBeatsNow / seqClk.len));      // restart on every bar line when len is not a whole number of bars
-    const long period = ((len + barSteps - 1) / barSteps) * barSteps;
-    const int i = (int) (((((n - nA) % period) + period) % period) % len);
-    const auto& st = seqPat.steps[i];
-    if (! st.s) return;
+    std::sort (notes, notes + n);
+    if (n < 2 || mode == 0) return;
+    if (mode == 2)
+    {
+        if (n == 3) { const int a = notes[0], b = notes[1], c = notes[2]; notes[0] = a; notes[1] = c; notes[2] = b + 12; }
+        else { notes[n - 2] -= 12; std::sort (notes, notes + n); }
+        return;
+    }
+    if (pn <= 0) return;
+    auto avg = [] (const int* a, int k) { double t = 0; for (int i = 0; i < k; ++i) t += a[i]; return t / k; };
+    const double c0 = avg (notes, n);
+    int pv[16]; std::copy (prev, prev + pn, pv); std::sort (pv, pv + pn);
+    int inv[16], best[16], cand[16]; std::copy (notes, notes + n, inv); bool have = false; double bestCost = 1e18;
+    for (int r = 0; r < n; ++r)
+    {
+        for (int o = -24; o <= 24; o += 12)
+        {
+            for (int i = 0; i < n; ++i) cand[i] = inv[i] + o;
+            if (std::abs (avg (cand, n) - c0) > 9) continue;
+            double cost = 0;
+            for (int i = 0; i < n; ++i) cost += std::abs (cand[i] - pv[std::min (pn - 1, (int) std::lround (i * (pn - 1) / (double) std::max (1, n - 1)))]);
+            cost += std::abs (avg (cand, n) - c0) * .15;
+            if (cost < bestCost - 1e-9) { bestCost = cost; std::copy (cand, cand + n, best); have = true; }
+        }
+        const int first = inv[0]; for (int i = 0; i + 1 < n; ++i) inv[i] = inv[i + 1]; inv[n - 1] = first + 12;
+    }
+    if (have) std::copy (best, best + n, notes);
+}
+
+void DubSynth::setPatterns (const ArpPattern& a, const SeqPattern& s, const SeqSlots& sl)
+{
+    arpPat = a; seqPat = s;
+    const bool chainSame = sl.chainLen == slots.chainLen && std::equal (sl.chain, sl.chain + sl.chainLen, slots.chain);
+    slots = sl;
+    if (! chainSame) chainPos = 0;
+}
+
+// SONG / queue: slot k becomes the live pattern at step n (a bar line); the old live one goes back into its slot
+void DubSynth::seqSlotSwitch (int k, long n)
+{
+    if (k < 0 || k > 3 || k == slots.cur) return;
+    slots.list[slots.cur] = seqPat; slots.has[slots.cur] = true;
+    if (slots.has[k]) seqPat = slots.list[k];            // an unused slot starts as a copy of the live pattern (web: seqCore())
+    slots.has[k] = false; slots.cur = k;
+    seqClk.anchor = (double) n * seqClk.len; vlN = 0;    // the new pattern starts on its step 1 here
+    slotOut.store (k);
+}
+
+// one hit of a step: the chord (or exact notes), voicing, Human, then the voices
+void DubSynth::seqPlay (const SeqPattern::Step& st, bool accent, double holdSamples)
+{
     int notes[kMaxChord];
     int cnt;
-    if (st.nCount > 0)          // an exact chord, played as written (the sequencer's octave shifts it)
+    const bool fixed = st.nCount > 0, drumOn = set.i (drum) > 0;
+    if (fixed)          // an exact chord, played as written (the sequencer's octave shifts it)
     {
         cnt = std::min (st.nCount, (int) kMaxChord);
         for (int k = 0; k < cnt; ++k) notes[k] = juce::jlimit (0, 127, st.n[k] + 12 * seqPat.oct);
     }
     else cnt = chordNotes (seqMidi (st.d), notes);
-    const bool accent = st.s == 2;
+    int rootIdx = 0;
+    if (! fixed && ! drumOn && seqPat.vo > 0)
+    {
+        const int rootPc = ((notes[0] % 12) + 12) % 12;
+        voiceLead (vlPrev, vlN, notes, cnt, seqPat.vo);
+        for (int k = 0; k < cnt; ++k) if (((notes[k] % 12) + 12) % 12 == rootPc) { rootIdx = k; break; }     // the sub follows the chord's real root
+    }
+    if (! drumOn) { vlN = std::min (cnt, 16); for (int k = 0; k < vlN; ++k) vlPrev[k] = notes[k]; }
     double amp, oct; stepColour (accent ? 1.2 : .8, amp, oct);
-    const double hold = stepDur * (st.l - 1 + seqPat.gate) * sr;
+    amp *= DubVoice::kPeak / std::sqrt ((double) cnt);
+    const double h = seqPat.hum / 100.0;
+    long extra = 0, jit = 0;
+    if (h > 0)      // Human: loudness drifts up to a quarter, the chord lands 0-30 ms late (the web's +-15 ms; a plugin cannot play early) and its notes are spread up to 8 ms
+    {
+        amp *= 1 + (rng.nextDouble() - .5) * .5 * h;
+        extra = (long) std::lround ((rng.nextDouble() * .03 * h) * sr); jit = (long) std::lround (.008 * h * sr);
+    }
+    const double hold = std::max (holdSamples, 0.0);
     for (int k = 0; k < cnt; ++k) seqLeft[notes[k]] = std::max (seqLeft[notes[k]], (long) std::max (hold, .06 * sr));   // (at least 60 ms, so a short gate still shows)
-    startNotes (notes, cnt, DubVoice::kPeak / std::sqrt ((double) cnt) * amp, oct, false, true, hold, nullptr, 0);
+    startNotes (notes, cnt, amp, oct, false, true, hold, nullptr, 0, rootIdx, extra, jit);
+}
+
+void DubSynth::fireRatchets()
+{
+    const double inc = bpmNow / 60.0 / sr;
+    for (auto& q : ratQ)
+        if (q.on && std::ceil ((q.t - ppqNow) / inc - 1e-6) <= 0) { q.on = false; seqPlay (q.st, q.accent, q.hold); }
+}
+
+void DubSynth::seqFire (long n, double stepDur)
+{
+    const int len0 = std::max (1, std::min (SeqPattern::kSteps, seqPat.len));
+    const long nA0 = std::lround (seqClk.anchor / seqClk.len);
+    const long barSteps = std::max (1L, std::lround (barBeatsNow / seqClk.len));      // restart on every bar line when len is not a whole number of bars
+    const long period0 = ((len0 + barSteps - 1) / barSteps) * barSteps;
+    const bool wrap = ((((n - nA0) % period0) + period0) % period0) == 0;
+    if (seqFresh) { seqFresh = false; vlN = 0; if (slots.song && slots.chainLen > 0) { chainPos = 0; seqSlotSwitch (slots.chain[0], n); } }      // SONG begins on the first slot of the order
+    else if (wrap && slots.song && slots.chainLen > 0) { chainPos = (chainPos + 1) % slots.chainLen; seqSlotSwitch (slots.chain[chainPos], n); }
+    const int len = std::max (1, std::min (SeqPattern::kSteps, seqPat.len));
+    const long nA = std::lround (seqClk.anchor / seqClk.len);
+    const long period = ((len + barSteps - 1) / barSteps) * barSteps;
+    const int i = (int) (((((n - nA) % period) + period) % period) % len);
+    const auto& st = seqPat.steps[i];
+    if (! st.s) return;
+    if (st.p < 100 && rng.nextDouble() * 100.0 >= st.p) return;      // PROB: this step plays p % of the time
+    const int r = st.l > 1 ? 1 : std::max (1, std::min (4, st.r));   // RATCH: r hits inside the step (a held step stays one note)
+    const double stepBeats = seqClk.len;
+    if (r > 1)
+    {
+        const double sub = stepDur * sr / r;
+        for (int k = 1; k < r; ++k)
+        {
+            Ratch* slot = nullptr; for (auto& q : ratQ) if (! q.on) { slot = &q; break; }
+            if (! slot) break;
+            slot->on = true; slot->t = ppqNow + k * stepBeats / r; slot->st = st; slot->accent = false; slot->hold = sub * seqPat.gate;
+        }
+        seqPlay (st, st.s == 2, sub * seqPat.gate);
+        return;
+    }
+    seqPlay (st, st.s == 2, stepDur * (st.l - 1 + seqPat.gate) * sr);
 }
 
 void DubSynth::seqLitAge (int samples)

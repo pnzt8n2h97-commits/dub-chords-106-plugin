@@ -19,12 +19,20 @@ struct ArpPattern
 struct SeqPattern
 {
     // s: 0 off / 1 on / 2 accent; d: scale steps from the tonic; n[]: exact chord notes (nCount > 0 replaces d); l: hold, in steps
-    struct Step { int s = 0, d = 0, nCount = 0, l = 1; int n[8] {}; };
+    struct Step { int s = 0, d = 0, nCount = 0, l = 1; int n[8] {}; int p = 100, r = 1; };      // p: chance % the step plays, r: ratchet hits inside the step
     static constexpr int kSteps = 256;
     Step steps[kSteps];
     int len = 16, oct = 0, rate = 0;    // rate = index into the arp rates (the web default is 1/4)
+    int hum = 0, vo = 0;                // Human 0-100; voicing 0 off / 1 smooth / 2 open
     float gate = .83f, swing = 50;
     SeqPattern();                       // the web app's opening pattern: three held chords
+};
+
+// Pattern slots A-D + SONG (the web seqState `sl`): list[k] holds slot k while it is not the live one (has[k]); the live pattern is DubSynth::seqPat.
+struct SeqSlots
+{
+    SeqPattern list[4]; bool has[4] {};
+    int cur = 0; bool song = false; int chainLen = 0; int chain[16] {};
 };
 
 class DubSynth
@@ -47,7 +55,8 @@ public:
     std::atomic<double> seqPosOut { -1.0 }; std::atomic<long long> seqAbsOut { 0 };
     // notes the sequencer is sounding right now (bit k of lo/hi = MIDI note k / k+64): the UI lights those piano keys
     std::atomic<uint64_t> seqLitLo { 0 }, seqLitHi { 0 };
-    void setPatterns (const ArpPattern& a, const SeqPattern& s) { arpPat = a; seqPat = s; }   // writes (not adds) mono samples; vol is in MasterBus
+    void setPatterns (const ArpPattern& a, const SeqPattern& s, const SeqSlots& sl);
+    std::atomic<int> slotOut { -1 };            // SONG moved to this slot: the UI thread tells the page (then -1 again)   // writes (not adds) mono samples; vol is in MasterBus
 
 private:
     void press (int note);
@@ -90,6 +99,14 @@ private:
     // ---- step sequencer + arpeggiator (DubSeq.cpp), clocked by the host PPQ ----
     struct Clock { long lastN = 0; double anchor = 0, len = 0; };   // len = step length the clock was synced at (0 forces a resync)
     ArpPattern arpPat; SeqPattern seqPat;
+    SeqSlots slots; int chainPos = 0; bool seqFresh = true;
+    int vlPrev[16] {}; int vlN = 0;                                  // the last sequencer chord (smooth voicing leads from it)
+    struct Ratch { bool on = false; double t = 0; SeqPattern::Step st; bool accent = false; double hold = 0; };
+    static constexpr int kRatch = 16;
+    Ratch ratQ[kRatch];
+    void seqPlay (const SeqPattern::Step& st, bool accent, double holdSamples);
+    void seqSlotSwitch (int k, long n);
+    void fireRatchets();
     double ppqNow = 0, bpmNow = 120, barBeatsNow = 4, freeBeats = 0;
     bool playingNow = false, wasPlaying = false, transportSet = false;
     Clock arpClk, seqClk;
@@ -119,7 +136,7 @@ private:
     long seqLeft[128] {};                   // samples each sequencer note stays lit (audio thread only)
     void seqLitAge (int samples);
     bool nextStep (Clock& c, double stepLen, double swing, bool straight, long& n, double& t) const;
-    void startNotes (const int* notes, int n, double amp, double accOct, bool rootAll, bool strumOn, double gateSamples, const int* from, int fromN);
+    void startNotes (const int* notes, int n, double amp, double accOct, bool rootAll, bool strumOn, double gateSamples, const int* from, int fromN, int rootIdx = 0, long extraDelay = 0, long noteJit = 0);
     void resync (Clock& c, double stepLen);
     void renderSpan (float* out, float* side, int n);
     void arpSustainOff();

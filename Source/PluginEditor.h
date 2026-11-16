@@ -234,6 +234,7 @@ private:
         pushLoop (false); proc.looper.purge();
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
+        { const int sk = proc.takeSongSlot(); if (sk >= 0) { auto* o = new juce::DynamicObject(); o->setProperty ("k", sk); web->emitEventIfBrowserIsVisible ("songslot", juce::var (o)); } }
         { const uint64_t lo = proc.seqLit (0), hi = proc.seqLit (1);
           if (lo != lastLitLo || hi != lastLitHi)
           {

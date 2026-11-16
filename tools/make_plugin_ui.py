@@ -54,6 +54,8 @@ HOOKS = r'''
     try{ if(e.groove){ const g=cleanGroove(JSON.parse(e.groove)); if(g){ arp.pat=g; arp.hit=0; drawSteps(); lastG=JSON.stringify(arp.pat); } } }catch(x){}
     try{ if(e.seq){ seqApply(JSON.parse(e.seq)); lastS=JSON.stringify(seqState()); } }catch(x){}
   }); });
+  // SONG: the plugin moved to the next slot of the order at a bar line; the page follows (its slotGo sends the new state back, which the plugin accepts as it is)
+  J.addEventListener('songslot',e=>{ inbound(()=>{ try{ slotGo(+e.k); }catch(x){} }); });
   // keys: the plugin makes the sound (its chord engine, arp and sequencer take it from here)
   const down={};
   press=function(id,midi,el){ if(down[id])return; recNote(midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); };

@@ -180,6 +180,55 @@ int main()
         }
         printf ("\n  expected: 0.00, 24.00 (step 193 = 192 x 0.125 s), then the loop again at 32.00\n");
     }
+    printf ("\n== 4b. sequencer extras (Closed Hat drum, 1/16, 120 BPM): ratchet x4, chance 0, SONG A+B, voicing\n");
+    {
+        auto injectSeq = [&] (const String& json)
+        {
+            MemoryBlock mbk; r.pi->getStateInformation (mbk);
+            CFDataRef cd = CFDataCreate (nullptr, (const UInt8*) mbk.getData(), (CFIndex) mbk.getSize());
+            auto plist = (CFMutableDictionaryRef) CFPropertyListCreateWithData (nullptr, cd, kCFPropertyListMutableContainersAndLeaves, nullptr, nullptr);
+            auto key = CFSTR ("jucePluginState"); auto js = (CFDataRef) CFDictionaryGetValue (plist, key);
+            auto xml = AudioProcessor::getXmlFromBinary (CFDataGetBytePtr (js), (int) CFDataGetLength (js));
+            xml->setAttribute ("patchSeq", json);
+            MemoryBlock nb; AudioProcessor::copyXmlToBinary (*xml, nb);
+            CFDataRef nd = CFDataCreate (nullptr, (const UInt8*) nb.getData(), (CFIndex) nb.getSize());
+            CFDictionarySetValue (plist, key, nd);
+            CFDataRef out = CFPropertyListCreateData (nullptr, plist, kCFPropertyListBinaryFormat_v1_0, 0, nullptr);
+            r.pi->setStateInformation (CFDataGetBytePtr (out), (int) CFDataGetLength (out));
+            CFRelease (out); CFRelease (nd); CFRelease (plist); CFRelease (cd);
+        };
+        auto pat = [] (std::initializer_list<std::pair<int,String>> on, const String& extra = {})      // 16 steps; `on` = step -> extra step fields
+        {
+            String st; for (int i = 0; i < 16; ++i) { String f = "{\"s\":0,\"d\":0}"; for (auto& [k2, e] : on) if (k2 == i) f = "{\"s\":1,\"d\":0" + e + "}"; st << (i ? "," : "") << f; }
+            return "{\"steps\":[" + st + "],\"len\":16,\"rate\":\"1/16\",\"gate\":0.2,\"swing\":50,\"oct\":0" + extra + "}";
+        };
+        auto onsets = [&] (const std::vector<float>& y, double t1)
+        {
+            String o; double prev = -1;
+            for (double t = 0; t < t1; t += .005)
+            {
+                const double now = winDb (y, t, t + .005), before = t < .01 ? -200.0 : winDb (y, t - .01, t);
+                if (now > -50 && now - before > 8 && t - prev > .015) { o << String (t, 3) << " "; prev = t; }
+            }
+            return o;
+        };
+        r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Chords", 0); r.set ("Delay Mix", 0); r.set ("Reverb Send", 0); r.set ("Sequencer", 1);
+        for (int q = 1; q < 80; ++q) { r.set ("Drum", q / 80.f); if (r.text ("Drum").contains ("Closed Hat")) break; }
+        printf ("  drum = %s\n", r.text ("Drum").toRawUTF8());
+        r.head.bpm = 120;
+        auto run = [&] (const String& json, double sec) { injectSeq (json); r.prepare(); r.set ("Sequencer", 1); return r.render (sec, {}, true); };
+        { auto y = run (pat ({ { 0, "" } }), 1.0);                       printf ("  plain step 1        onsets: %s\n", onsets (y, .6).toRawUTF8()); }
+        { auto y = run (pat ({ { 0, ",\"r\":4" } }), 1.0);               printf ("  ratchet x4 (125 ms) onsets: %s  (expect 0, .031, .062, .094)\n", onsets (y, .6).toRawUTF8()); }
+        { auto y = run (pat ({ { 0, ",\"r\":3" } }), 1.0);               printf ("  ratchet x3          onsets: %s  (expect 0, .042, .083)\n", onsets (y, .6).toRawUTF8()); }
+        { auto y = run (pat ({ { 0, ",\"p\":0" } }), 4.0);               printf ("  chance 0 %%          onsets in 4 s: %s (expect none)\n", onsets (y, 4).toRawUTF8()); }
+        { auto y = run (pat ({ { 0, ",\"p\":50" } }), 40.0); int n = 0; for (double t = 0; t < 40; t += 2) if (winDb (y, t, t + .05) > -50) ++n; printf ("  chance 50 %%         played %d of 20 bars (expect ~10)\n", n); }
+        {   // SONG A B: A hits step 1, B hits step 9 (1 s into its bar); order A,B: expect 0, 3, 4, 7, 8
+            const String B = pat ({ { 8, "" } });
+            const String json = pat ({ { 0, "" } }, ",\"sl\":{\"cur\":0,\"list\":[null," + B + ",null,null],\"song\":1,\"chain\":[0,1]}");
+            auto y = run (json, 9.0);   printf ("  SONG A,B            onsets: %s (expect 0.000 3.000 4.000 7.000 8.000)\n", onsets (y, 9).toRawUTF8());
+        }
+    }
+
     printf("\n== 5. host tempo changes while playing (sequencer on, delay/reverb on): sweep 120 -> 60 -> 200 BPM, chunks of 64 and 512\n");
     for (int chunkSize : { 64, 512 })
     {

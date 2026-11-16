@@ -49,6 +49,7 @@ public:
     void setPatternsFromUi (const juce::String& groove, const juce::String& seq) { patchGroove = groove; patchSeq = seq; rebuildPatterns(); }
     int patternVersion() const { return patVersion.load(); }
     void queueUiMidi (const juce::MidiMessage& m) { const juce::SpinLock::ScopedLockType l (uiLock); uiQ.push_back (m); }   // web UI notes / controllers (message thread -> audio thread)
+    int takeSongSlot() { return synth.slotOut.exchange (-1); }
     double seqPosition() const { return synth.seqPosOut.load(); }
     uint64_t seqLit (int hi) const { return hi ? synth.seqLitHi.load() : synth.seqLitLo.load(); }
     long long seqAbsolute() const { return synth.seqAbsOut.load(); }
@@ -65,7 +66,7 @@ private:
     DubParams::Refs refs;
     DubParams::Settings settings;
     DubSynth synth;
-    ArpPattern arpPat; SeqPattern seqPat;
+    ArpPattern arpPat; SeqPattern seqPat; SeqSlots seqSlots;
     juce::SpinLock patLock;
     std::atomic<int> patVersion { 1 };
     int patSeen = 0;
@@ -96,5 +97,5 @@ private:
     std::vector<float> preBuf[2];                 // pre-delay lines, 0.5 s like the app's createDelay(.5)
     int preW = 0, preMask = 0;                          // reverb send (rMix)
     double freeTime = 0;                          // seconds since prepare: flanger free-run clock
-    std::vector<float> mono, side, dl, dr, rl, rr;      // side: (L - R) / 2 of panned drum pads, added after the chorus
+    std::vector<float> mono, side, dl, dr, rl, rr, fxL, fxR;      // side: (L - R) / 2 of panned drum pads, added after the chorus
 };
