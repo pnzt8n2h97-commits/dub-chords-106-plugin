@@ -17,7 +17,7 @@ jobs:
       - name: Configure
         run: cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="${{ runner.temp }}\nuget"
       - name: Build
-        run: cmake --build build --config Release --target DubChords_VST3 --parallel
+        run: cmake --build build --config Release --target DubChords_VST3 WinTest --parallel
       - name: Package
         shell: pwsh
         run: |
@@ -47,3 +47,25 @@ jobs:
         with:
           name: pluginval-log
           path: pluginval.txt
+      - name: WinTest (play notes, check sound + state, open the editor, screenshot)
+        shell: pwsh
+        run: |
+          $vst = (Resolve-Path "build/DubChords_artefacts/Release/VST3/Dub Chords 106.vst3").Path
+          $exe = (Resolve-Path "build/WinTest_artefacts/Release/WinTest.exe").Path
+          $p = Start-Process -FilePath $exe -ArgumentList "`"$vst`"","14" -PassThru -RedirectStandardOutput wintest.txt -NoNewWindow
+          Start-Sleep -Seconds 11
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("wintest-screen.png")
+          $p.WaitForExit()
+          Get-Content wintest.txt
+          if ($p.ExitCode -ne 0) { throw "WinTest failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wintest
+          path: |
+            wintest.txt
+            wintest-screen.png
