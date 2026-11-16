@@ -56,6 +56,7 @@ public:
     // notes the sequencer is sounding right now (bit k of lo/hi = MIDI note k / k+64): the UI lights those piano keys
     std::atomic<uint64_t> seqLitLo { 0 }, seqLitHi { 0 };
     void setPatterns (const ArpPattern& a, const SeqPattern& s, const SeqSlots& sl);
+    std::atomic<int> slotQueue { -1 };          // page: slot picked while playing; takes over when the pattern comes round (web seq.queue)
     std::atomic<int> slotOut { -1 };            // SONG moved to this slot: the UI thread tells the page (then -1 again)   // writes (not adds) mono samples; vol is in MasterBus
 
 private:

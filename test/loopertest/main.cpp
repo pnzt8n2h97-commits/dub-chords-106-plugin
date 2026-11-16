@@ -2,6 +2,7 @@
 // then check the loop plays in time (kick on every beat) and at the same pitch (tone stays 220 Hz, not 183 Hz).
 #include <juce_core/juce_core.h>
 #include "../../Source/HostLooper.h"
+#include "../../Source/ClickGen.h"
 #include <cstdio>
 #include <random>
 using namespace juce;
@@ -19,6 +20,17 @@ static void gen (float* L, float* R, int n, double ppq0, double bpm)    // the "
 }
 int main()
 {
+    {   // ClickGen: 4 count-in clicks at 120 BPM, 1 beat = 24000 samples; click lands on the right sample, peak = level, silent after 90 ms
+        ClickGen c; c.prepare (SR); std::vector<float> a (48000, 0.0f), b (48000, 0.0f);
+        c.start (1000, 1500, .22); c.process (a.data(), b.data(), 24000); c.start (0, 1000, .22); c.process (a.data() + 24000, b.data() + 24000, 24000);
+        auto firstAbove = [&] (int from) { for (int i = from; i < 48000; ++i) if (std::abs (a[(size_t) i]) > .01f) return i; return -1; };
+        float pk = 0; for (int i = 1000; i < 1000 + 4500; ++i) pk = std::max (pk, std::abs (a[(size_t) i]));
+        float late = 0; for (int i = 1000 + 4500; i < 24000; ++i) late = std::max (late, std::abs (a[(size_t) i]));
+        const int f1 = firstAbove (0), f2 = firstAbove (24000);
+        printf ("click test: first at %d (expect ~1000+), second at %d (expect ~24000+), peak %.3f (expect ~.22), after 94 ms %.5f  %s\n", f1, f2, pk, late,
+                (f1 >= 1000 && f1 < 1200 && f2 >= 24000 && f2 < 24200 && pk > .15 && pk < .25 && late < 1e-4) ? "PASS" : "FAIL");
+    }
+
     HostLooper lp; lp.prepare (SR);
     double ppq = 0, bpm = 120; std::vector<float> L (BLK), R (BLK);
     auto run = [&] (double sec, bool input, std::vector<float>* rec = nullptr)
@@ -33,7 +45,9 @@ int main()
     };
     lp.process (L.data(), R.data(), 1, 0, bpm, 4.0, true);                  // publish the host's tempo
     if (! lp.request (1, false)) { printf ("FAIL: request refused\n"); return 1; }
-    run (3.5, true);
+    inStart = 8;                                                            // a full count-in (>= 4.1 beats) first: recording starts at beat 8
+    run (6.1, true);
+    run (0.0, true);
     printf ("recorded: state %d layers %d\n", lp.state.load(), lp.count.load());
     if (lp.count.load() != 1) { printf ("FAIL: no layer\n"); return 1; }
 
@@ -63,7 +77,7 @@ int main()
     // a second layer recorded at a different host tempo than the first (100 vs 120)
     bpm = 100;
     for (int w = 0; w < 6; ++w) { Thread::sleep (300); run (0.2, false); }
-    inStart = std::ceil (ppq / 4) * 4;
+    inStart = std::ceil ((ppq + 4.1) / 4) * 4;
     if (! lp.request (1, true)) { printf ("FAIL: layer request refused\n"); return 1; }
     for (int i = 0; i < 40 && lp.state.load() != HostLooper::Idle; ++i) run (0.5, true);
     printf ("layer 2 recorded at 100 BPM: state %d layers %d\n", lp.state.load(), lp.count.load());

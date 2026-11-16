@@ -294,6 +294,7 @@ void DubSynth::seqFire (long n, double stepDur)
     const long period0 = ((len0 + barSteps - 1) / barSteps) * barSteps;
     const bool wrap = ((((n - nA0) % period0) + period0) % period0) == 0;
     if (seqFresh) { seqFresh = false; vlN = 0; if (slots.song && slots.chainLen > 0) { chainPos = 0; seqSlotSwitch (slots.chain[0], n); } }      // SONG begins on the first slot of the order
+    else if (wrap && slotQueue.load() >= 0) { const int q = slotQueue.exchange (-1); if (q != slots.cur) seqSlotSwitch (q, n); }      // a picked slot waits for the pattern to come round, and goes before the SONG's order
     else if (wrap && slots.song && slots.chainLen > 0) { chainPos = (chainPos + 1) % slots.chainLen; seqSlotSwitch (slots.chain[chainPos], n); }
     const int len = std::max (1, std::min (SeqPattern::kSteps, seqPat.len));
     const long nA = std::lround (seqClk.anchor / seqClk.len);

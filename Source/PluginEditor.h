@@ -47,6 +47,9 @@ public:
                 seenVer = proc.patternVersion();
             })
             .withEventListener ("loopStart", [this] (juce::var v) { proc.looper.request (juce::jlimit (1, 8, (int) v.getProperty ("bars", 4)), (bool) v.getProperty ("layer", false)); pushLoop (true); })
+            .withEventListener ("click",      [this] (juce::var v) { proc.clickOn.store ((bool) v.getProperty ("on", true)); })
+            .withEventListener ("metroSeq",   [this] (juce::var v) { proc.metroSeq.store ((bool) v.getProperty ("on", false)); })
+            .withEventListener ("slotQueue",  [this] (juce::var v) { proc.setSlotQueue ((int) v.getProperty ("k", -1)); })
             .withEventListener ("loopCancel", [this] (juce::var) { proc.looper.cancel(); })
             .withEventListener ("loopUndo",   [this] (juce::var) { proc.looper.undo(); pushLoop (true); })
             .withEventListener ("loopClear",  [this] (juce::var) { proc.looper.clear(); pushLoop (true); })

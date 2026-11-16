@@ -121,7 +121,7 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     for (auto& b : air) b.reset();
     airDb = -1; gateG = 0; gateX = 0; gateLeft = 0;
     freeTime = 0;
-    looper.prepare (sampleRate); looper.noteCounter = &synth.notesStarted;
+    looper.prepare (sampleRate); clickGen.prepare (sampleRate); looper.noteCounter = &synth.notesStarted;
 }
 
 bool DubChordsProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -297,7 +297,29 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         if (end > pos) synth.render (mono.data() + (pos - start), side.data() + (pos - start), end - pos);
         const double ppqHere = ppq + start / sr * bpm / 60.0;
         renderFx (l + start, r + start, len, ppqHere, synced);
+        const int lst = looper.state.load();
+        const double lTgt = looper.armTarget.load(), lOrg = looper.recOrigin.load(), pps = bpm / 60.0 / sr;
         looper.process (l + start, r + start, len, ppqHere, bpm, barBeats, synced);
+        if (synced)       // count-in + metronome: after the looper, so the clicks are heard but not recorded
+        {
+            const bool cOn = clickOn.load();
+            if (lst == HostLooper::Armed && lTgt > -1.0e29)
+            {
+                for (int k = 4; k >= (cOn ? 0 : 1); --k)
+                {
+                    const double b = lTgt - k;
+                    if (b >= ppqHere - 1e-9 && b < ppqHere + len * pps - 1e-9)
+                        clickGen.start (std::max (0, (int) std::lround ((b - ppqHere) / pps)), k == 4 || k == 0 ? 1500 : 1000, k == 0 ? .12 : .22);
+                }
+            }
+            else if (cOn && lst == HostLooper::Recording)
+                clickGen.forBeats (ppqHere, pps, len, lOrg + 1, 1.0, [&] (double b, int off)
+                    { clickGen.start (off, std::fmod (b - lOrg, barBeats) < 1e-6 ? 1500 : 1000, .12); });
+            else if (cOn && metroSeq.load())
+                clickGen.forBeats (ppqHere, pps, len, 0.0, 1.0, [&] (double b, int off)
+                    { clickGen.start (off, std::fmod (b, barBeats) < 1e-6 ? 1500 : 1000, .12); });
+        }
+        clickGen.process (l + start, r + start, len);
     }
     for (; it != midi.end(); ++it) synth.handleMidi ((*it).getMessage());   // events past the end (shouldn't happen)
     for (int ch = 2; ch < buf.getNumChannels(); ++ch) buf.clear (ch, 0, n);

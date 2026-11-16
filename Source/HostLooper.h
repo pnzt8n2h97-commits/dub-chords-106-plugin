@@ -36,6 +36,8 @@ public:
     };
 
     // status, read by the editor
+    std::atomic<double> armTarget { -1.0e30 };   // host ppq where an armed recording will start (a full count-in away); the clicks use it
+    std::atomic<double> recOrigin { 0.0 };
     std::atomic<int> state { Idle }, count { 0 }, bars { 4 }, msg { 0 }, msgSeq { 0 };
     std::atomic<bool> playing { true }, kindLayer { false };
     std::atomic<float> pos { 0 };
@@ -69,6 +71,7 @@ public:
         for (auto& v : l->d) v.assign ((size_t) l->N + (size_t) sr, 0.0f);
         recPtr.store (l.get()); owned.push_back (l);
         cancelReq.store (false); kindLayer.store (asLayer); say (MNone); pos.store (0);
+        armTarget.store (-1.0e30);
         state.store (Armed, std::memory_order_release);
         return true;
     }
@@ -129,9 +132,11 @@ public:
         {
             const bool lay = kindLayer.load();
             const double grid = lay ? loopBeats : barBeats, org = lay ? originPpq : 0.0;
-            const double k = std::ceil ((ppq0 - org) / grid - 1e-9), bPpq = org + k * grid;
+            if (armTarget.load() < -1.0e29)        // the first block of this arming: the bar line (loop start for a layer) at least a full four-beat count-in away, like the web
+                armTarget.store (org + std::ceil ((ppq0 + 4.1 - org) / grid - 1e-9) * grid);
+            const double bPpq = armTarget.load();
             const double di = std::ceil ((bPpq - ppq0) / pps - 1e-6);
-            if (di < n) { from = juce::jmax (0, (int) di); recIdx = 0; if (! lay) originPpq = bPpq; st = Recording; state.store (Recording); }
+            if (di < n) { from = juce::jmax (0, (int) di); recIdx = 0; if (! lay) originPpq = bPpq; recOrigin.store (originPpq); st = Recording; state.store (Recording); }
         }
         if (st == Recording || st == Tail)
         {

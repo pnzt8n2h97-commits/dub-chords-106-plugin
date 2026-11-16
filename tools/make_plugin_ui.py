@@ -55,7 +55,14 @@ HOOKS = r'''
     try{ if(e.seq){ seqApply(JSON.parse(e.seq)); lastS=JSON.stringify(seqState()); } }catch(x){}
   }); });
   // SONG: the plugin moved to the next slot of the order at a bar line; the page follows (its slotGo sends the new state back, which the plugin accepts as it is)
-  J.addEventListener('songslot',e=>{ inbound(()=>{ try{ slotGo(+e.k); }catch(x){} }); });
+  J.addEventListener('songslot',e=>{ inbound(()=>{ try{ seq.queue=null; slotGo(+e.k); slotsDraw(); }catch(x){} }); });
+  // picking a slot while the pattern plays: it waits for the bar end (the plugin does the switch and tells the page); stopped: immediate
+  slotPick=function(k){
+    if(!(seqOnNow&&hostLocked)){ seq.queue=null; J.emitEvent('slotQueue',{k:-1}); slotGo(k); }
+    else if(k===seq.slot&&seq.queue==null){}
+    else{ seq.queue=seq.queue===k?null:k; J.emitEvent('slotQueue',{k:seq.queue==null?-1:seq.queue}); }
+    slotsDraw();
+  };
   // keys: the plugin makes the sound (its chord engine, arp and sequencer take it from here)
   const down={};
   press=function(id,midi,el){ if(down[id])return; recNote(midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); };
@@ -93,7 +100,10 @@ HOOKS = r'''
     seqDraw(); clearTimeout(recNote.t); recNote.t=setTimeout(seqSave,400);
   }
   seqRecBtn.onclick=function(){ seq.rec=!seq.rec; this.classList.toggle('on',seq.rec); seq.recPass.clear(); seq.recSkip.clear();
+    J.emitEvent('metroSeq',{on:seq.rec});
     if(seq.rec&&!seqOnNow) J.emitEvent('setParam',{id:'seqOn',value:true}); this.blur(); };
+  // CLICK button -> the plugin's own count-in + metronome (the page's clicks are on the silent stand-in)
+  J.emitEvent('click',{on:clickOn}); clickBtn.addEventListener('click',()=>J.emitEvent('click',{on:clickOn}));
   // looper: the plugin records the layers and plays them, locked to GarageBand's transport (it only runs while GarageBand plays)
   const LST=['idle','armed','recording','tail'], LMSG={1:'Press play in GarageBand first: the loop follows its transport.',2:'Nothing was recorded. Play something while it records.',3:'GarageBand stopped, so the recording was cancelled.',4:'Cancelled.'};
   let lpKey='', lpSeq=-1;

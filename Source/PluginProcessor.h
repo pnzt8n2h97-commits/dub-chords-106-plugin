@@ -4,6 +4,7 @@
 #include "DubSynth.h"
 #include "JunoChorus.h"
 #include "DubFlanger.h"
+#include "ClickGen.h"
 #include "DubDelay.h"
 #include "IrReverb.h"
 #include "ReverbShine.h"
@@ -43,6 +44,7 @@ public:
     juce::String drumName;          // the drum / kit picked in the page's Drums tab, saved so a reopened song shows it
     juce::String drumProgJson;      // the Voice drum / kit the page sent (DrumVoice.h); saved with the song
     void setSynthSweep (float v) { synth.synthSweep.store (v); }
+    void setSlotQueue (int k) { synth.slotQueue.store (k); }
     float getSynthSweep() const { return synth.synthSweep.load(); }
     void setDrumProgJson (const juce::String& j) { drumProgJson = j; synth.setDrumProgram (dvoice::parseProgram (j)); }
     void rebuildPatterns();
@@ -60,6 +62,7 @@ public:
     std::atomic<bool> hostLock { false };         // host is playing: its tempo rules (page box shows it, locked)
     std::vector<juce::MidiMessage> uiEcho;        // audio thread only: this block's on-screen-key events, sent back out as MIDI
     juce::SpinLock uiLock; std::vector<juce::MidiMessage> uiQ;
+    std::atomic<bool> clickOn { true }, metroSeq { false };   // page: CLICK button, sequencer REC armed
     HostLooper looper;                            // LOOP / + LAYER, locked to the host's transport
 
 private:
@@ -72,6 +75,7 @@ private:
     int patSeen = 0;
     JunoChorus chorus;
     DubFlanger flanger;
+    ClickGen clickGen;
     int flPosApplied = 0; double posDuck = 1.0;   // flanger position switch: applied routing + duck gain
     DubDelay delay;
     IrReverb reverb;
