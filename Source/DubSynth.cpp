@@ -8,6 +8,8 @@ void DubSynth::prepare (double sampleRate, const Settings& s)
     set = s;
     mod.prepare (sr, s);
     drumEng.prepare (sr); voiceEng.prepare (sr);
+    dTmp[0].assign (16384, 0.0f); dTmp[1].assign (16384, 0.0f);
+    dfFreq.setTau (.015, sr); dfQ.setTau (.015, sr); dfFreq.snap (sr * .45); dfQ.snap (0); dfM.reset(); dfS.reset(); dfSetF = 0; dfSetQ = -1; dfCount = 0;
     for (auto& v : voices) { v.playing = v.counted = false; v.note = -1; }
     for (int n = 0; n < 128; ++n) { active[n] = pending[n] = false; activeCount[n] = 0; }
     heldCount = 0; sustainOn = false; lastChordN = 0;
@@ -277,6 +279,28 @@ void DubSynth::renderSpan (float* out, float* side, int numSamples)
             if (v.playing || v.counted) s += v.render (frame, hpfMode);
         out[i] = (float) s;
     }
-    drumEng.render (out, numSamples);
-    voiceEng.render (out, side, numSamples);
+    const bool dfOn = set.i (fDrum) == 1;
+    dfFreq.target = dfOn ? std::min ((double) set[fc], sr * .45) : sr * .45;
+    dfQ.target = dfOn ? std::min (12.0, (double) set[fq] * .8) : 0.0;
+    if (! dfOn && dfFreq.v > sr * .44 && dfQ.v < .05 && numSamples <= (int) dTmp[0].size())
+    {
+        dfFreq.snap (sr * .45); dfQ.snap (0); dfM.reset(); dfS.reset();            // wide open and off: the plain path, nothing changes
+        drumEng.render (out, numSamples);
+        voiceEng.render (out, side, numSamples);
+        return;
+    }
+    const int n = std::min (numSamples, (int) dTmp[0].size());
+    std::fill (dTmp[0].begin(), dTmp[0].begin() + n, 0.0f); std::fill (dTmp[1].begin(), dTmp[1].begin() + n, 0.0f);
+    drumEng.render (dTmp[0].data(), n);
+    voiceEng.render (dTmp[0].data(), dTmp[1].data(), n);
+    for (int i = 0; i < n; ++i)
+    {
+        const double f = dfFreq.tick(), q = dfQ.tick();
+        if ((dfCount++ & 15) == 0 && (std::abs (f / std::max (1.0, dfSetF) - 1.0) > .004 || std::abs (q - dfSetQ) > .05))
+        {
+            dfSetF = f; dfSetQ = q; dfM.lowpass (f, q, sr); dfS.b0 = dfM.b0; dfS.b1 = dfM.b1; dfS.b2 = dfM.b2; dfS.a1 = dfM.a1; dfS.a2 = dfM.a2;
+        }
+        out[i] += (float) dfM.process (dTmp[0][(size_t) i]);
+        side[i] += (float) dfS.process (dTmp[1][(size_t) i]);
+    }
 }

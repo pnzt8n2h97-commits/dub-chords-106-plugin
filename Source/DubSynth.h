@@ -83,6 +83,9 @@ private:
 
     std::array<DubVoice, kPool> voices;
     GlobalMod mod;
+    // FILTER DRUMS (web updDrumFilter): the old / Voice drums + kits go through a low-pass that follows the VCF Freq / Res when fDrum is On (the synth-patch drums already use the VCF)
+    std::vector<float> dTmp[2];
+    wa::RbjBiquad dfM, dfS; wa::SetTarget dfFreq, dfQ; int dfCount = 0; double dfSetF = 0, dfSetQ = -1;
     drums::Engine drumEng;                  // DRUMS tab: one-shots instead of synth voices while the "drum" param is set
     dvoice::Engine voiceEng;                // ... and the Voice drums / kits ("Voice / Kit")
     std::unique_ptr<dvoice::Program> prog, progPending; bool progNew = false; juce::SpinLock progLock;

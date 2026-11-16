@@ -147,6 +147,25 @@ int main()
         r.set ("Drum", 0); r.set ("Reverb Gate", 0);
     }
 
+    printf ("\n== 3e. Filter drums (first one-shot drum = closed hat): hit level at 0-0.2 s, VCF Freq closed (60 Hz) vs open, switch Off vs On\n");
+    {
+        r.program ("Poly-Mod · Glass Dub Bell"); r.set ("Chords", 0); r.set ("Delay Mix", 0); r.set ("Reverb Send", 0); r.set ("Reverb Gate", 0);
+        const std::vector<std::tuple<int,int,bool>> hit = { { 2400, 42, true } };
+        for (int q = 1; q < 40; ++q) { r.set ("Drum", q / 40.f); if (r.text ("Drum").contains ("Closed Hat")) break; }
+        printf ("  drum = %s\n", r.text ("Drum").toRawUTF8());
+        double lv[4]; int k = 0;
+        for (int on : { 0, 1 })
+            for (float fcn : { 1.0f, 0.05f })         // normalised VCF Freq: 1 = 16 kHz, .05 = ~100 Hz
+            {
+                r.set ("Filter Drums", on ? 1.f : 0.f); r.set ("VCF Freq", fcn); r.prepare();
+                auto y = r.render (1, hit); lv[k] = winDb (y, .05, .25);
+                printf ("  Filter Drums %s, VCF Freq %s: %.1f dB\n", r.text ("Filter Drums").toRawUTF8(), r.text ("VCF Freq").toRawUTF8(), lv[k]); ++k;
+            }
+        printf ("  expect: Off open == Off closed (+-1.5 dB), On open ~= Off, On closed > 20 dB quieter  -> %s\n",
+                (std::abs (lv[0] - lv[1]) < 1.5 && std::abs (lv[2] - lv[0]) < 2.0 && lv[3] < lv[0] - 20) ? "PASS" : "FAIL");
+        r.set ("Drum", 0); r.set ("Filter Drums", 0.f); r.set ("VCF Freq", .5f);
+    }
+
     printf ("\n== 3d. Flanger position (Glass Dub Bell, flanger mix 1, delay mix .6, 1/4 echoes): Before vs After delay\n");
     {
         std::vector<float> ys[2];

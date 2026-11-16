@@ -120,6 +120,7 @@ const Def defs[] = {
     { rLush, "rLush", "Reverb Lush",    F, 0, 1, 0, nullptr },
     { flPos, "flPos", "Flanger Position", CHOICE, 0, 0, 0, "Before delay|After delay" },
     { rGate, "rGate", "Reverb Gate",    F, 0, .6f, 0, nullptr },
+    { fDrum, "fDrum", "Filter Drums",   CHOICE, 0, 0, 0, "Off|On" },
 };
 static_assert (sizeof (defs) / sizeof (defs[0]) == Count, "one Def per Id");
 
