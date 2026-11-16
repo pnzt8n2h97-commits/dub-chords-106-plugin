@@ -23,6 +23,7 @@ endif()
 
 juce_add_plugin(DubChords
     COMPANY_NAME "DubChords"
+    LV2URI "urn:dubchords:dub-chords-106"
     PLUGIN_MANUFACTURER_CODE Dubc
     PLUGIN_CODE Dc06
     FORMATS ${DUB_FORMATS}
