@@ -3,7 +3,7 @@
 The page keeps the web app's look and controls; the audio engine is swapped for a silent stand-in (the plugin makes the sound) and
 the controls talk to the plugin through the JUCE event bridge. Run after the web app changes:  python3 tools/make_plugin_ui.py"""
 import sys, os
-SRC = os.path.expanduser('~/Desktop/dub-chords/index.html')
+SRC = os.environ.get('DC_SRC') or os.path.expanduser('~/Desktop/dub-chords/index.html')
 DST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'UI', 'index.html')
 s = open(SRC, encoding='utf-8').read()
 

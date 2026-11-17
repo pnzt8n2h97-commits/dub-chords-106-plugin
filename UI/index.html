@@ -182,9 +182,10 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .genpanel{width:420px;max-height:70vh;overflow:auto}
   .phone .genpanel{position:fixed!important;top:auto!important;left:8px!important;right:8px;bottom:8px;width:auto;max-height:58vh;max-height:58svh;z-index:70}      /* phone: a bottom sheet, so it stays put when the pinned bar shrinks while you scroll */
   .gclose{float:right;padding:1px 9px;font-size:13px}
-  .xypanel{position:fixed!important;right:16px;bottom:16px;width:360px;max-height:80vh;overflow:auto;z-index:70}
-  .phone .xypanel{left:8px!important;right:8px;bottom:8px;width:auto;max-height:62vh;max-height:62svh}
-  html.simple .xypanel{left:auto!important;right:16px;bottom:16px;width:420px!important;max-width:calc(100% - 16px)}      /* Simple view on a big screen: a panel, not a full-width sheet */
+  .xypanel{position:fixed!important;right:16px;top:clamp(96px,15vh,170px);bottom:auto;width:clamp(360px,28vw,520px);max-height:calc(100vh - clamp(96px,15vh,170px) - 90px);overflow:auto;z-index:70}      /* up under the title row, big: it used to sit on the keyboard */
+  html:not(.phone) .xypanel .xypad{height:clamp(230px,42vh,440px)}
+  .phone .xypanel{left:8px!important;right:8px;top:auto;bottom:8px;width:auto;max-height:62vh;max-height:62svh}
+  html.simple .xypanel{left:auto!important;right:16px;top:auto;bottom:16px;width:420px!important;max-width:calc(100% - 16px)}      /* Simple view on a big screen: a panel, not a full-width sheet */
   .xypad{position:relative;height:230px;border-radius:6px;border:1px solid #000;background:radial-gradient(circle at 70% 30%,#2c3a44,#15181d 70%);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;cursor:crosshair;margin:2px 0 8px}
   .phone .fun .knob:has(.kdrum){position:relative}
   .phone .fun .kdrum{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap;font:800 8px/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.06em;color:#9aa0a6;background:#23262b;border:1px solid #3a3e44;border-radius:999px;padding:4px 5px;cursor:pointer}
@@ -6642,6 +6643,8 @@ const DEMOS={
 // Tuned tone: cutoff and envelope set for a bright attack that closes quickly; a slow triangle LFO sweeps the cutoff from about 430 Hz up to about 1.9 kHz
 // and back over 20 seconds (the notes don't change); no chorus or delay, a little short reverb; level set by peak measurement.
 var ACID_TONE={fc:900,famt:4,fq:13,lfoW:'triangle',lfoR:.05,lfoD:1300,lfoDel:0,rSize:1.2,rDamp:5000,rPre:.01,rMix:.06,boost:ACID_BOOST};
+// Volume trims so no demo reaches the meter's red (above -3 dB peak); measured with tests/demo-levels.js
+const DEMO_TRIM={"Groove 04": 0.582, "Demo 01": 0.582, "Dancefloor 10": 0.525, "Skyline 12": 0.339, "Tape Dub 13": 0.543, "Full drums · house 4/4": 0.33, "4/4 Master House": 0.298, "Steppers · dub kit": 0.242, "Dub techno · minimal kit": 0.33, "Gated 80s · big snare": 0.33, "UK garage · 2-step": 0.362, "Kick · 909 four on the floor": 0.431, "Snare · 909 on 2 and 4": 0.426, "Clap · 808 on 2 and 4": 0.446, "Hats · 909 offbeat": 0.254, "Hats · 909 open offbeat": 0.343, "Hats · 909 sixteenths": 0.224, "Hats · 808 swing": 0.132, "Kick · 909 driving": 0.316, "Clap · 909 on 2 and 4": 0.462, "Snare · 909 pickup": 0.495, "Hats · 909 closed eighths": 0.24, "Ride · 909 quarter pulse": 0.313, "Rim · 909 offbeat ghosts": 0.447, "Kick · 909 hard four on the floor": 0.452, "Kick · 909 breakbeat": 0.299, "Snare · 909 snappy backbeat": 0.251, "Snare · 909 roll into the bar": 0.229, "Hats · 909 open on the and": 0.339, "Crash · 909 bar start": 0.537, "Toms · 909 fill into the bar": 0.431, "Kick · 909 stutter": 0.266, "Kick · 909 tumble": 0.343, "Clap · 909 double tap": 0.355, "Clap · 909 syncopated": 0.359, "Rim · 909 clave walk": 0.422, "Hats · 909 shuffle": 0.229, "Ride · 909 bell pattern": 0.339, "Toms · 909 tribal": 0.55};
 let demoSlots=false;      // the slots in use came from a demo
 function demoLoad(name,keepTempo){      // keepTempo: picking a demo from the menu leaves the tempo where you set it; only the opening load takes the demo's own
   const d=DEMOS[name]; if(!d)return;
@@ -6650,6 +6653,7 @@ function demoLoad(name,keepTempo){      // keepTempo: picking a demo from the me
   const wasOn=seq.on;
   seqStop(); releaseAll(); seqPopClose(); fxFlush();
   const dp=Object.assign({},DEFAULTS,d.params()); if(keepTempo&&!d.ownTempo)dp.bpm=bpm0;      // ownTempo: a demo whose tempo is part of it (Bright Chord Stabs, 122 BPM)
+  if(DEMO_TRIM[name]!=null)dp.vol=DEMO_TRIM[name];
   applyParams(dp);
   if(!!P.chordOn!==(d.chords!==false))toggleChords();      // Demo 01 plays chords, Acid 02 single notes
   if(d.preset){ presetSel.value=d.preset; } else presetSel.selectedIndex=-1;
