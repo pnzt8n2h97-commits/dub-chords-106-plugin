@@ -226,8 +226,8 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.fold:not(.phone) .fbar{gap:12px;margin:0 0 12px;padding:10px 14px;background:linear-gradient(#37393d,#2a2c2f);border:1px solid #000;border-radius:5px;box-shadow:inset 0 1px 0 #ffffff22,0 2px 8px #0008;letter-spacing:.24em}      /* computers (step 2): a strip in the panel's own metal */
   html.fold:not(.phone) .fbar .fsum{letter-spacing:.14em}
   html.fold:not(.phone) #grid>.fbar{margin-bottom:0}      /* #grid spaces its rows with gap already */
-  html:not(.phone) .fbar[data-d=scope],.phone .fbar[data-d=synth],.phone .fbar[data-d=effects]{display:none!important}
-  html.big:not(.phone):not(.jline) #rowB.fz{display:none!important}
+  html:not(.phone) .fbar[data-d=scope],html:not(.phone) .fbar[data-d=synth],.phone .fbar[data-d=synth],.phone .fbar[data-d=effects],.phone .fbar[data-d=keys]{display:none!important}      /* computers: SYNTH has no bar (always open, owner 17 Nov) */
+  html.big:not(.phone) #rowB.fz{display:none!important}
   html.fold .fbar .ftri{color:var(--orange);letter-spacing:0;width:10px}
   html.fold .fbar .fsum{color:var(--dim);font-weight:400;letter-spacing:.1em;font-size:10px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html.fold .fbar .fled{width:9px;height:9px;border-radius:50%;background:#3a1a12;box-shadow:inset 0 1px 2px #000;flex:none}
@@ -391,6 +391,32 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .vs input::-moz-range-track{height:6px;background:#08090b;border-radius:3px}
   .vs input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:32px;margin-top:-13px;border-radius:3px;background:linear-gradient(90deg,#9c9c96,var(--cap) 30%,#fff 50%,var(--cap) 70%,#9c9c96);border:1px solid #000;box-shadow:0 2px 4px #0009}
   .vs input::-moz-range-thumb{width:14px;height:30px;border-radius:3px;background:var(--cap);border:1px solid #000}
+  /* THICKER FADERS (owner 17 Nov, "I like the thicker faders"): computers and tablets only (the phone layout keeps its own size). 12 px rail, 26x46 cap; the length stays the same. */
+  html:not(.phone) .vs input{height:44px}
+  html:not(.phone) .vs input::-webkit-slider-runnable-track{height:12px;border-radius:6px;box-shadow:inset 0 2px 4px #000,0 0 0 1px #000,0 1px 0 #ffffff22}
+  html:not(.phone) .vs input::-moz-range-track{height:12px;border-radius:6px;box-shadow:inset 0 2px 4px #000,0 0 0 1px #000}
+  html:not(.phone) .vs input::-webkit-slider-thumb{width:26px;height:46px;margin-top:-17px;border-radius:5px;box-shadow:0 3px 6px #000b,inset 0 0 0 1px #ffffff40}
+  html:not(.phone) .vs input::-moz-range-thumb{width:24px;height:44px;border-radius:5px;box-shadow:0 3px 6px #000b}
+  html:not(.phone) .vs{margin:12px 0}      /* the 46 px caps stick out past the ends of the track: room above (value text) and below (label) so a cap at the top or bottom never touches them (owner, 17 Nov) */
+  /* 17 Nov synth-first: ONE-ROW synth (html.sf1, set by sfFit), Chorus always first, compact 5-column effects row (html.fx5), shorter Delay card (computers / tablets, not Juno / DeepMind view) */
+  html.sf1:not(.phone):not(.jline) #rowA{justify-content:space-between!important}
+  html:not(.phone) #rowB>.sec[data-t="Chorus"]{order:-2!important}
+  html.fx5:not(.phone) #rowB{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;row-gap:10px!important}
+  html.fx5:not(.phone) #rowB>.sec{grid-column:auto!important;grid-row:auto!important;margin:0!important}
+  html.fx5:not(.phone) #rowB canvas.fxview{height:64px!important}
+  html.fx5:not(.phone) #rowB .sec.rack{padding-top:6px!important;padding-bottom:6px!important}
+  html:not(.phone) #rowB .stop{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center;height:auto;margin:4px 0}
+  html:not(.phone) #rowB .stop .sel{display:flex;flex-direction:row;align-items:center;gap:4px;height:auto;margin:0}
+  html:not(.phone) #rowB .stop .sel .lab{font-size:8px;letter-spacing:.06em;margin:0;height:auto}
+  html:not(.phone) #rowB .stop select{height:28px;font-size:11px;padding:0 2px 0 4px;min-width:46px;width:auto}
+  html:not(.phone) #rowB .stop select.dstyle{width:92px}
+  html:not(.phone) #rowB .sec.d{position:relative}
+  html:not(.phone) #rowB .sec.d h2 small{display:none}
+  html:not(.phone) #rowB .sec.d h2{letter-spacing:.1em!important;font-size:11px}      /* the title no longer touches the mode switch */
+  html:not(.phone) #rowB .sec.d .stop .seg{right:78px}
+  html:not(.phone) #rowB .sec.d .stop .seg{position:absolute;top:10px;right:74px;height:auto;display:flex;width:auto}
+  html:not(.phone) #rowB .sec.d .stop .seg button{height:24px;padding:0 7px;font-size:9.5px}
+  html:not(.phone) #rowB .sec.d .stop .sel:first-child .lab,html:not(.phone) #rowB .sec.d .stop .sel:nth-child(3){display:none}
 
   /* ---- Studio rack (15 Nov 2026, owner chose style A): the effect sections look like dark-metal rack modules with a lit LED, accent-coloured fader caps and a recessed display. Looks only. ---- */
   .sec.rack{--ac:#4fe3d6;padding:12px 16px 14px;margin:0 6px;border:1px solid #3a434a;border-radius:14px;background:linear-gradient(180deg,#2b3237,#1c2226);box-shadow:0 14px 28px #0008,inset 0 1px 0 #ffffff14}
@@ -455,9 +481,9 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   /* Full view, effects row: a tidy grid of equal modules. Big view (rows wrap): Delay + Reverb on top, Chorus / Flanger / Sidechain three across below.
      Compact one-line view: same order, every module the same height. */
   html:not(.phone) #rowB{align-items:stretch}
-  html.big:not(.phone):not(.jline) #rowB{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px!important;row-gap:16px!important}
-  html.big:not(.phone):not(.jline) #rowB>.sec{grid-column:span 2;margin:0!important;min-width:0}
-  html.big:not(.phone):not(.jline) #rowB>.sec[data-t="Dub delay"],html.big:not(.phone):not(.jline) #rowB>.sec[data-t="Reverb"]{grid-column:span 3;order:-1}
+  html.big:not(.phone) #rowB{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px!important;row-gap:16px!important}
+  html.big:not(.phone) #rowB>.sec{grid-column:span 2;margin:0!important;min-width:0}
+  html.big:not(.phone) #rowB>.sec[data-t="Dub delay"],html.big:not(.phone) #rowB>.sec[data-t="Reverb"]{grid-column:span 3;order:-1}
   html:not(.phone) #rowB>.sec.rack{border-left:1px solid #3a434a!important;padding:12px 16px 14px!important}
   .sec.f{--cap:#8fc1ee}.sec.e{--cap:#f2b632}.sec.c{--cap:#f08a7a}.sec.d{--cap:#b9e3a8}
   .sel{display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -515,7 +541,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #userPane2 button{padding:7px 9px;font-size:11px}
   #userNote{font-size:10px;color:var(--dim);margin-top:2px;max-width:250px;min-height:11px}
   #rowC{justify-content:flex-start}
-  html.big:not(.phone):not(.jline) #rowA,html.big:not(.phone):not(.jline) #rowB{flex-wrap:wrap!important;row-gap:26px!important}
+  html.big:not(.phone):not(.jline) #rowA,html.big:not(.phone) #rowB{flex-wrap:wrap!important;row-gap:26px!important}
   html.big:not(.phone):not(.jline) #junoRow .jpanel{flex-wrap:wrap;width:0;min-width:100%;row-gap:16px}
   html.big:not(.phone) .tools{flex-wrap:wrap}
   html.big:not(.phone) #junoRow .jpanel{flex-wrap:wrap!important;width:0!important;min-width:100%!important;row-gap:16px!important}   /* Juno / DeepMind panels wrap at every text size */
@@ -526,10 +552,10 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.big:not(.phone) header .stripe{min-width:60px}
   #seqRec.arm{animation:recArm 1s steps(2,jump-none) infinite;box-shadow:0 0 0 2px var(--orange) inset}
   @keyframes recArm{50%{opacity:.45}}
-  .phone #bigBtn,.phone #sizeCtl,.phone #wideBtn{display:none!important}
+  .phone #bigBtn,.phone #sizeCtl,.phone #wideBtn,.phone #junoTop,.phone #dmTop{display:none!important}
   #sizeCtl{display:inline-flex;align-items:center;gap:4px;flex:none}
   #sizeCtl i{font-style:normal;font-size:12px;color:var(--dim);min-width:30px;text-align:center}
-  html.big #bigBtn{background:#4a4f58;box-shadow:0 -2px 0 var(--orange) inset}
+  html.big:not(.sf1) #bigBtn{background:#4a4f58;box-shadow:0 -2px 0 var(--orange) inset}
   html.wide #wideBtn{background:#4a4f58;box-shadow:0 -2px 0 var(--orange) inset}
   /* WIDE layout (ultrawide, 16 Nov): SYNTH on the left, EFFECTS on the right, everything else full width; the whole interface in about one screen. Not in Juno / DeepMind view (jline), not on the phone. */
   html.wide:not(.phone):not(.jline) #grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:18px;row-gap:18px;align-items:start}
@@ -604,7 +630,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   @media (max-width:700px){#drumRow .dbig .dk{width:62px}#drumRow .dsec{padding:8px 6px}#drumRow .dosc{flex-wrap:wrap}#drumRow .dbtns{flex-direction:row;width:100%}#drumRow .dosc .tag{width:100%}#drumRow .dbig .dks{gap:4px}#drumRow .dbig .dk{width:30%}
     #drumRow .pads{grid-template-columns:repeat(4,1fr)}#drumRow .pad{min-height:84px}#drumRow .dsec h2{white-space:normal;line-height:1.6}#drumRow select{min-width:0;width:100%}}
   .phone #drumRow .pads{grid-template-columns:repeat(4,1fr)}
-  body.juno #rowA,body.juno #rowB{display:none}
+  body.juno #rowA{display:none}      /* 17 Nov: the EFFECTS row (rowB) stays in Juno / DeepMind view like the normal view (owner) */
   body.juno #rowC .sec[data-t="Voice"],body.juno #rowC .sec[data-t="Tune"],body.juno #rowC .sec[data-t="Bender"],body.juno #rowC .sec[data-t="Mod wheel"],body.juno #rowC .sec[data-t="Out"]{display:none}
   body.juno #junoRow{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:14px;padding:0 0 18px;--fg:#f4f4ef;--dim:#b8bbbf;--line:#7a7d82;--cap:#ececE6;border-bottom:0}
   #junoRow .jstripe{flex:none;height:5px;border-radius:2px;background:linear-gradient(90deg,#e8672a 0 25%,#f2b632 25% 50%,#d6372f 50% 75%,#2f7fc1 75%);margin-bottom:-2px}
@@ -740,12 +766,12 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.jline body.juno #junoRow{gap:0}
   /* Main full view (computer, Juno / DeepMind off): synth row and effects row as Juno-style panels, the same size, filling the width (mainFit);
      the rest folds to click-to-open titles (the jfold rules below). */
-  html.jfold:not(.jline) #rowA,html.jfold:not(.jline) #rowB{flex-wrap:nowrap;justify-content:flex-start;gap:0;background:linear-gradient(#37393d,#2a2c2f);border:1px solid #000;border-radius:5px;padding:16px 10px 14px;box-shadow:inset 0 1px 0 #ffffff22,0 2px 8px #0008;margin-bottom:14px;position:relative}
+  html.jfold:not(.jline) #rowA,html.jfold #rowB{flex-wrap:nowrap;justify-content:flex-start;gap:0;background:linear-gradient(#37393d,#2a2c2f);border:1px solid #000;border-radius:5px;padding:16px 10px 14px;box-shadow:inset 0 1px 0 #ffffff22,0 2px 8px #0008;margin-bottom:14px;position:relative}
   html.jfold:not(.jline) #rowA::before{content:'';position:absolute;left:-1px;right:-1px;top:-7px;height:5px;border-radius:2px;background:linear-gradient(90deg,#e8672a 0 25%,#f2b632 25% 50%,#d6372f 50% 75%,#2f7fc1 75%)}
   html.jfold:not(.jline) .srow+.srow{border-top:0;padding-top:16px}
-  html.jfold:not(.jline) #rowA .sec,html.jfold:not(.jline) #rowB .sec{border-left:1px solid #55585d;padding:0 12px;flex:0 0 auto;margin:0}
-  html.jfold:not(.jline) #rowA .sec:first-child,html.jfold:not(.jline) #rowB .sec:first-child{border-left:0}
-  html.jfold:not(.jline) #rowA .sec h2,html.jfold:not(.jline) #rowB .sec h2{letter-spacing:.24em;color:#f4f4ef;white-space:nowrap}
+  html.jfold:not(.jline) #rowA .sec,html.jfold #rowB .sec{border-left:1px solid #55585d;padding:0 12px;flex:0 0 auto;margin:0}
+  html.jfold:not(.jline) #rowA .sec:first-child,html.jfold #rowB .sec:first-child{border-left:0}
+  html.jfold:not(.jline) #rowA .sec h2,html.jfold #rowB .sec h2{letter-spacing:.24em;color:#f4f4ef;white-space:nowrap}
   html.jfold:not(.jline) #rowC{background:linear-gradient(#37393d,#2a2c2f);border:1px solid #000;border-radius:5px;padding:12px 10px;justify-content:flex-start;gap:0;flex-wrap:wrap}
   html.jfold:not(.jline) #rowC .sec{border-left:1px solid #55585d;padding:0 12px}
   html.jfold:not(.jline) #rowC .sec:first-child{border-left:0}
@@ -760,10 +786,12 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.jline #junoRow .jpanel .sec{padding:0 7px;flex:0 0 auto;max-width:none;border-left:1px solid #55585d}
   html.jline #junoRow .jpanel .sec:first-child{border-left:0}
   html.jline #junoRow .jpanel .sec h2{font-size:9.5px;letter-spacing:.22em;white-space:nowrap;margin-bottom:10px}
+  html.jline:not(.simple):not(.phone) #junoRow .jpanel .sec[data-t="J Chorus"],html.jline:not(.simple):not(.phone) #junoRow .jpanel .sec[data-t="J Delay"],html.jline:not(.simple):not(.phone) #junoRow .jpanel .sec[data-t="J Reverb"]{display:none!important}      /* Juno / DeepMind view on a computer: Chorus / Delay / Reverb live in the EFFECTS row (owner, 17 Nov), not twice */
   html.jline #junoRow .jhpfsec{flex:0 0 auto;border-top:0;padding-top:0}
   html.jline #junoRow .jhpfsec .btns,html.jline #junoRow .jhpfsec .jhpf{width:34px;flex-direction:column;gap:4px;margin:0}
   html.jline #junoRow .jhpfsec .jhpf button{flex:none;padding:6px 0;font-size:11px}
   html.jline #junoRow .jpanel .sl{width:36px}
+  html.jline:not(.phone) #junoRow .jpanel .sl{width:49px}      /* computers: the caps are 46 px wide across the track, the 36 px columns made neighbouring caps overlap (owner, 17 Nov) */
   html.jline #junoRow .jpanel .sl .val{font-size:9.5px}
   html.jline #junoRow .jpanel .sl .lab,html.jline #junoRow .jpanel .sel .lab,html.jline #junoRow .jpanel .btns .lab{font-size:9.5px;letter-spacing:.03em}
   html.jline #junoRow .jpanel .btns{width:54px}
@@ -836,6 +864,8 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
     <button id="helpBtn" class="fsTop" title="Show / hide the keyboard help text">?</button>
     <button id="shareBtn" class="fsTop" title="Make a link that carries your sound and pattern: anyone who opens it hears it">Share</button>
     <button id="clipBtn" class="fsTop" title="Record 10 seconds of what you hear into a vertical video with the site address on it, ready for Instagram">Clip 10s</button>
+    <button id="junoTop" class="fsTop led" title="Juno-106 view (same as JUNO VIEW in the SOUND bar)">Juno</button>
+    <button id="dmTop" class="fsTop led" title="DeepMind view (same as DEEPMIND VIEW in the SOUND bar)">DeepMind</button>
     <button id="bigBtn" class="fsTop" title="Big view: everything at full size, the rows wrap and the page scrolls">Big view</button>
     <button id="wideBtn" class="fsTop" style="display:none" title="Wide layout for ultrawide screens: Synth and Effects side by side, so the whole interface shows at once. Off = stacked (bigger, scrolls). Remembered.">Wide</button>
     <span id="sizeCtl" title="Text size in Big view (keys - and =)"><button id="szDn" class="fsTop">A&minus;</button><button id="szUp" class="fsTop">A+</button><i id="szLbl">100%</i></span>
@@ -960,7 +990,7 @@ let PHONE=(()=>{ const q=new URLSearchParams(location.search).get('phone'); if(q
   let v=null; try{ v=localStorage.getItem(VIEW_KEY); }catch(e){} return v==='phone'||(DEVICE_PHONE&&v!=='full'); })();   // v==='phone': the Simple view button on a computer
 document.documentElement.classList.toggle('phone',PHONE);
 // Big view: 'auto' (default) turns it on by itself when the normal panel would be shrunk too small to use (laptops); the button pins it on or off.
-let BIG_PREF='0';
+let BIG_PREF='0';      // the BIG VIEW choice is NOT remembered any more: a click on it lasts until the page is reloaded, so one accidental click can never trap the page in a bad layout (owner, 17 Nov)
 let BIG=BIG_PREF==='1'; document.documentElement.classList.toggle('big',BIG);
 const BIG_AUTO_BELOW=.8;
 function viewW(){ const c=document.documentElement.clientWidth; return innerWidth-c>30?c:innerWidth; }      // the screen's width: on a tablet / phone innerWidth grows with a too-wide panel (iPad: 945 on an 810 screen), a computer keeps innerWidth   // auto: Big view when the normal panel would be scaled below 80%
@@ -1723,7 +1753,7 @@ if(PHONE)phoneLayout(true);
   // Swap point (15 Nov 2026): the moment the bottom of the full sequencer reaches the bottom of the shrunk bar, so the knob row stays in about the same place and only the top
   // of the bar changes. Same point both ways (+12px hysteresis). Uses fixed heights (full height measured while full, shrunk height measured while shrunk): the old rule used the
   // knob row's height, which changes when the bar shrinks, so the threshold moved under the finger (that needed a 120px dead zone and the bar jumped at different places).
-  const upd=()=>{ queued=false; if(!PHONE){ if(compact){ compact=false; q.classList.remove('compact'); q.style.marginBottom=''; } fullH=0; return; } if(!compact)fullH=q.offsetHeight; if(!fullH)return; const top=sent.getBoundingClientRect().top;
+  const upd=()=>{ queued=false; if(!PHONE){ if(compact){ compact=false; q.classList.remove('compact'); q.style.marginBottom=''; } fullH=0; return; } if(!compact)fullH=q.offsetHeight; if(!fullH)return; const zz=parseFloat(document.body.style.zoom)||1, top=sent.getBoundingClientRect().top/zz;      // Simple view on a computer zooms the body (1.25x): the rect is in zoomed pixels, the heights are not, so the swap point was wrong and the page jumped back while scrolling slowly (trackpad)
     const compH=compHs[ck()];
     if(!compact&&top<=compH-fullH){ compact=true; q.classList.add('compact'); const h=q.offsetHeight; compHs[ck()]=h; q.style.marginBottom=(14+fullH-h)+'px'; }
     else if(compact&&top>compH-fullH+12){ compact=false; q.classList.remove('compact'); q.style.marginBottom=''; }
@@ -1746,6 +1776,7 @@ function junoFit(){
   document.querySelectorAll('#junoRow .jpanel').forEach(p=>{ p.style.zoom=''; p.style.width=full?'max-content':''; if(!p.offsetWidth)return;   // full view: measure the content, not the stretched box
     const zw=(p.parentNode.clientWidth)/Math.max(1,p.scrollWidth);
     if(!full){ const z=Math.min(1,zw); if(z<.999)p.style.zoom=z.toFixed(3); return; }
+    if(document.documentElement.classList.contains('sf1')){ const o=[p.style.getPropertyValue('flex-wrap'),p.style.getPropertyValue('width'),p.style.getPropertyValue('min-width')]; p.style.setProperty('flex-wrap','nowrap','important'); p.style.setProperty('width','max-content','important'); p.style.setProperty('min-width','0','important'); const nat=Math.max(600,p.scrollWidth); ['flex-wrap','width','min-width'].forEach((k,i)=>o[i]?p.style.setProperty(k,o[i]):p.style.removeProperty(k)); p.style.zoom=Math.max(.5,Math.min(1.8,.985*p.parentNode.clientWidth/nat)).toFixed(3); return; }      // MacBook layout (Juno + DeepMind view): the panel's own width (its sections side by side) is stretched to fill the page width; the page and the effects rack stay exactly as in the normal view      // MacBook layout: the panel fills the width whatever the page height
     // Full view: the panel grows (up to 1.8x) to fill the width, as long as the page still fits the screen height
     let lo=Math.min(1,zw), hi=Math.max(lo,Math.min(1.8,zw)); const set=z=>{ p.style.zoom=Math.abs(z-1)>.001?z.toFixed(3):''; fit(); }, fits=z=>{ set(z); return document.documentElement.scrollHeight<=innerHeight+1; };
     if(fits(hi))return; for(let i=0;i<7;i++){ const m=(lo+hi)/2; if(fits(m))lo=m; else hi=m; } set(lo); });
@@ -1757,12 +1788,43 @@ function updJline(on){ const de=document.documentElement; if(PHONE)return; de.cl
 let scMark=null;
 function placeSections(jv){ if(PHONE)return; const sc=[...document.querySelectorAll('#grid .sec')].find(x=>x.dataset.t==='Sidechain'); if(!sc)return;
   if(!scMark){ scMark=document.createComment('sidechain'); sc.parentNode.insertBefore(scMark,sc); }
-  if(jv){ if(sc.parentNode!==scMark.parentNode)scMark.parentNode.insertBefore(sc,scMark); } else if(sc.parentNode!==rowB)rowB.appendChild(sc); }
+  if(sc.parentNode!==rowB)rowB.appendChild(sc); }      // Sidechain stays with the effects in every view (owner)
+// SYNTH-FIRST FIT (17 Nov, from the mock-ups tests/mocks-mbp16-*.js): on computers the synth fills the width in ONE row at the biggest scale where #rowA is a single row (layout ~2267 css px).
+// Below scale .65 (narrow windows) it declines and the older fit takes over. Keyboard: 150 css px at least, grows to fill what is left, never taller than 3.5 x a white key's width.
+// Returns true when it laid the page out. window.__sf = what it did (tests).
+let sfSet='', sfOrig=null, sfBigS=null;
+function sfKeysOpen(){ const d=fold.D.find(x=>x.id==='keys'); return !!(d&&d.open); }
+function sfFit(){
+  const de=document.documentElement; de.classList.remove('sf1','fx5'); window.__sf=null;
+  const restore=()=>{ if(sfOrig&&synthEl.style.width===sfSet){ synthEl.style.width=sfOrig[0]; synthEl.style.minWidth=sfOrig[1]; } sfSet=''; sfOrig=null; };
+  const JV=de.classList.contains('jline'); if(PHONE||!BIG||!de.classList.contains('jfold')||de.classList.contains('simple')||de.classList.contains('wide')||(!JV&&rowA.offsetParent===null)){ restore(); return false; }      // JV = Juno / DeepMind view: its panel is about as wide as the one-row synth, so it gets the same page width and scale (it used to fall back to the 1.25x Big layout and wrap in two rows)
+  if(synthEl.style.width!==sfSet||!sfOrig){ sfOrig=[synthEl.style.width,synthEl.style.minWidth]; }
+  const VW=viewW(), H=innerHeight, MAXW=BIG_PANEL_MAX+100;
+  const wFor=S=>Math.min(MAXW,Math.floor((VW-16)/S));
+  const apply=S=>{ const w=wFor(S)+'px'; synthEl.style.width=w; synthEl.style.minWidth=w; sfSet=w; synthEl.style.transform='scale('+S+')'; fitbox.style.width=(synthEl.offsetWidth*S)+'px'; fitbox.style.height=(synthEl.offsetHeight*S)+'px'; };
+  const oneRow=()=>{ const ks=[...rowA.children].filter(e=>e.offsetParent); return new Set(ks.map(e=>e.offsetTop)).size<=1; };
+  const bottom=()=>synthEl.getBoundingClientRect().bottom+scrollY+14;
+  de.style.setProperty('--kbH','150px');
+  let lo=.5, hi=2; let S;
+  if(JV){ S=Math.max(.5,Math.min(2,(VW-16)/2265)); apply(S); }      // Juno / DeepMind view: the page keeps EXACTLY the normal (one-row synth) layout and effects rack; only the Juno panel itself is stretched to the width (junoFit)      // Juno / DeepMind view: the page is as wide as the (shorter) panel, so its faders fill the window
+  else { apply(hi);
+  if(oneRow())S=hi; else { apply(lo); if(!oneRow()){ restore(); de.style.removeProperty('--kbH'); return false; } for(let i=0;i<12;i++){ const m=(lo+hi)/2; apply(m); if(oneRow())lo=m; else hi=m; } S=lo; } }
+  if(S<(isTablet()?.65:.55)){ restore(); de.style.removeProperty('--kbH'); return false; }
+  apply(S);
+  const fxOpen=!!(fold.D.find(x=>x.id==='effects')||{}).open;
+  const bk=VW+'x'+H; if(VW>=2400&&!fxOpen){ while(bottom()>H+1&&S>1){ S=Math.max(1,S-.01); apply(S); } sfBigS={k:bk,S}; } else if(fxOpen&&sfBigS&&sfBigS.k===bk&&sfBigS.S<S){ S=sfBigS.S; apply(S); }      // the same scale with EFFECTS open as with it closed      // big screens: smaller scale (panel capped + centred) until it fits the height (not with EFFECTS open: then the page scrolls, owner's rule)
+  const cssW=wFor(S); de.classList.add('sf1'); if(cssW>=2000)de.classList.add('fx5'); apply(S);
+  let kh=150; const kbOn=sfKeysOpen();
+  if(kbOn)for(let i=0;i<5;i++){ kh=Math.min(Math.max(150,3.5*(cssW-120)/29),kh+(H-bottom())/S); de.style.setProperty('--kbH',Math.max(150,kh)+'px'); apply(S); }
+  else de.style.removeProperty('--kbH');
+  window.__sf={S:+S.toFixed(3),cssW,kb:Math.round(kh),bottom:Math.round(bottom()),H}; return true;
+}
 // Main full view: both panel rows get ONE zoom, as big as fills the width while the page still fits the screen height; the effects spread out to the same width.
 function mainFit(){
   const de=document.documentElement, rows=[rowA,rowB];
   rows.forEach(r=>{ r.style.zoom=''; r.style.width=''; });
-  if(PHONE||!de.classList.contains('jfold')||de.classList.contains('jline')){ fit(); return; }
+  if(PHONE||!de.classList.contains('jfold')||de.classList.contains('jline')){ sfFit(); fit(); return; }
+  if(sfFit())return;
   if(BIG){ fit(); return; }   // Big view: rows wrap at full size and the page scrolls (no zoom-out to fit the height)
   const gw=document.getElementById('grid').clientWidth;
   // natural width = the widest row that is SHOWING (owner 16 Nov: with SYNTH folded rowA is display:none, its width read 0, the zoom jumped to 2x and the effects ran off the right edge)
@@ -6053,7 +6115,7 @@ function junoRecv(d){
   midiStatus.textContent='Juno 106: '+jin.last;
 }
 function junoSync(){ jsync.forEach(f=>f()); }
-function junoPanel(on){ updJline(on||dm.on); document.body.classList.toggle('juno',on); if(on)junoSync(); if(on||dm.on)fit(); else mainFit(); if(PHONE&&on)setTimeout(()=>jrow.scrollIntoView({block:'start'}),50); }
+function junoPanel(on){ updJline(on||dm.on); document.body.classList.toggle('juno',on); if(on)junoSync(); if(on||dm.on){ fit(); if(!PHONE){ try{ mainFit(); }catch(e){} try{ junoFit(); }catch(e){} } } else mainFit(); if(PHONE&&on)setTimeout(()=>jrow.scrollIntoView({block:'start'}),50); }
 // Both views get the same natural width (the wider of the two), so switching never changes the scale or the space the page uses
 // Desktop panel width cap: the rows wrap inside it, so on a laptop the page is ~full size and scrolls down (it used to be ~1800-2700 px wide and shrank to about half).
 const PANEL_W=1280;
@@ -6064,8 +6126,10 @@ function setSize(l){ sizeLvl=Math.max(0,Math.min(SIZE_Z.length-1,l)); try{ local
 document.getElementById('szDn').onclick=function(){ setSize(sizeLvl-1); this.blur(); };
 document.getElementById('szUp').onclick=function(){ setSize(sizeLvl+1); this.blur(); };
 document.getElementById('szLbl').textContent=Math.round(SIZE_Z[sizeLvl]*100)+'%';
-function bigSet(on){ BIG_PREF=on?'1':'0'; try{ localStorage.setItem('dubChords106.big',BIG_PREF); }catch(e){} lockWidth(); }
+function bigSet(on){ BIG_PREF=on?'1':'0'; lockWidth(); }
 let bigAutoT=0; addEventListener('resize',()=>{ if(PHONE||(BIG_PREF!=='auto'&&!midPlan()))return; clearTimeout(bigAutoT); bigAutoT=setTimeout(()=>{ try{ lockWidth(); }catch(e){} },150); });   // auto: re-decide when the window changes size
+// Juno / DeepMind view buttons in the header: the real ones sit in the SOUND bar, which starts folded on computers, so these press them and copy their lit state
+[['junoTop','junoView'],['dmTop','dmView']].forEach(([t,r])=>{ const tb=document.getElementById(t), rb=document.getElementById(r); if(!tb||!rb)return; tb.onclick=function(){ rb.click(); this.blur(); }; const sync=()=>tb.classList.toggle('on',rb.classList.contains('on')); new MutationObserver(sync).observe(rb,{attributes:true,attributeFilter:['class']}); sync(); });
 document.getElementById('bigBtn').onclick=function(){ bigSet(!BIG); this.blur(); };
 document.getElementById('wideBtn').onclick=function(){ wideSet(!wideOn()); this.blur(); };
 let bigSOver=0;   // foldView picks the scale on big screens (the biggest at which SYNTH + EFFECTS fit open); 0 = the default below
@@ -6076,8 +6140,10 @@ const bigK=VW=>VW>=2400?(bigSOver||Math.min(2,VW/1920)):0;
 // WIDE layout (owner 16 Nov: "utilize the ultrawide ... a way to switch in between because I like both"): button WIDE (header, screens >= 2400 px wide). Auto: on when the window is at least 2.1 : 1 (3440x1440, 5120x1440, 2560x1080);
 // the person's choice is remembered (dubChords106.wide = 1 / 0). Synth + Effects side by side; scale from the window height (the whole page ~1650 css px tall), panel up to WIDE_MAX wide, centred.
 let WIDE_PREF='auto'; try{ const v=localStorage.getItem('dubChords106.wide'); if(v==='1'||v==='0')WIDE_PREF=v; }catch(e){}
-const wideOn=()=>!PHONE&&viewW()>=2400&&(WIDE_PREF==='1'||(WIDE_PREF==='auto'&&viewW()/innerHeight>=2.1));
-const WIDE_MAX=3700, wideScale=()=>Math.max(1,Math.min(2,innerHeight/1650,(viewW()-16)/3300)); let wideApplied=false;
+/* 17 Nov: WIDE is no longer switched on by itself on ultrawide screens (synth-first single column fills them); the WIDE button still turns it on */
+const wideOn=()=>!PHONE&&viewW()>=2400&&WIDE_PREF==='1';
+let bigFoldS=0;      // 17 Nov: the scale foldView picked on big screens (0 = none yet)
+const WIDE_MAX=3700, wideScale=()=>bigFoldS||Math.max(1,Math.min(2,innerHeight/1650,(viewW()-16)/3300)); let wideApplied=false;
 function wideSet(on){ WIDE_PREF=on?'1':'0'; try{ localStorage.setItem('dubChords106.wide',WIDE_PREF); }catch(e){} bigSOver=0; wideApplied=false; lockWidth(); foldView(); }   // scale of the big-screen layout (0 = not a big screen)
 function lockWidth(){ if(PHONE)return; synthEl.style.width=''; synthEl.style.minWidth=''; synthEl.style.transform='none';
   const cl=document.body.classList, wasJ=cl.contains('juno'), wasD=cl.contains('dm'); let w=0;
@@ -6233,7 +6299,7 @@ function dmRecvCC(d){
   if(dmApplyControl(n,val)){ junoSync(); const t=DM_LABELS[n]+' = '+val+'  (channel '+((d[0]&15)+1)+')'; jui.recv.textContent='From the DeepMind: '+t; midiStatus.textContent='DeepMind: '+t; }
   return true;
 }
-function dmPanel(on){ updJline(on||juno.on); const cl=document.body.classList; cl.toggle('dm',on); cl.toggle('juno',on); if(on){ junoSync(); linkMode('dm'); } if(on||juno.on)fit(); else mainFit(); }
+function dmPanel(on){ updJline(on||juno.on); const cl=document.body.classList; cl.toggle('dm',on); cl.toggle('juno',on); if(on){ junoSync(); linkMode('dm'); } if(on||juno.on){ fit(); if(!PHONE){ try{ mainFit(); }catch(e){} try{ junoFit(); }catch(e){} } } else mainFit(); }
 function dmSet(on){
   if(on===dm.on)return;
   if(on&&juno.on)junoSet(false);
@@ -7272,10 +7338,10 @@ setInterval(()=>{ if(xy.open&&!xy.drag)xyDraw(); },150);      // presets / MIDI 
 const fold={D:[],made:false,mem:{},key:''};
 function foldBucket(){ if(PHONE)return !DEVICE_PHONE?'simple':(innerWidth>innerHeight?'phoneSide':'phone');
   if(Math.min(screen.width,screen.height)<1100&&navigator.maxTouchPoints>0)return 'tablet'; const w=viewW(); return 'computer-'+(w<1700?'laptop':w<3000?'monitor':'4k'); }
-const FOLD_BIG={synth:0,effects:1,sound:2,pattern:3,record:4};      // order tried on monitors / 4K (see foldView)
-const FOLD_PRIO={pattern:[1,2],scope:[0,9],sound:[2,1],record:[3,3],synth:[9,4],effects:[9,5]};      // [phone, computer]: the order blocks are tried in on opening
+const FOLD_BIG={synth:0,effects:1,sound:2,pattern:3,record:4,keys:5};      // order tried on monitors / 4K (see foldView)
+const FOLD_PRIO={pattern:[1,2],scope:[0,9],sound:[2,1],record:[3,3],synth:[9,4],effects:[9,5],keys:[9,6]};      // [phone, computer]: the order blocks are tried in on opening
 function foldSet(d,on){ d.open=on; d.els().forEach(e=>e.classList.toggle('fz',!on)); const b=d.bar||d.btn; if(b){ b.classList.toggle('on',on); b.setAttribute('aria-expanded',on); const t=b.querySelector('.ftri'); if(t)t.textContent=on?'▾':'▸'; } }
-function foldRefit(){ try{ if(PHONE)fit(); else mainFit(); }catch(e){} try{ simpleFit(); }catch(e){} }
+function foldRefit(){ try{ if(PHONE)fit(); else mainFit(); }catch(e){} try{ simpleFit(); }catch(e){} try{ if(!PHONE&&document.documentElement.classList.contains('jline'))junoFit(); }catch(e){} }      // Juno / DeepMind view: refit the one-row panel after a fold change (EFFECTS open used to leave it wrapped in two rows)
 function foldMake(){
   if(fold.made)return; fold.made=true;
   const seqtop=document.querySelector('#seq .seqtop'), KEEP_P=['.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#shareBtn','.fpat','#seqSnd'], KEEP_C=['.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#seqSlots','.fpat','#seqSnd'];
@@ -7301,14 +7367,28 @@ function foldMake(){
   const jr=document.getElementById('junoRow');
   bar('synth','Synth','LFO · PWM · DCO 1-3 · sub · HPF · VCF · envelopes · poly-mod',()=>PHONE?[]:[rowA,jr].filter(Boolean),jr||rowA).computerOnly=true;
   bar('effects','Effects','Chorus · dub delay · reverb · flanger · sidechain',()=>PHONE?[]:[rowB],rowB).computerOnly=true;
+  { const kb=document.querySelector('.kbrow'); if(kb)bar('keys','Keys','On-screen keyboard · computer keys · MIDI',()=>PHONE?[]:[kb],kb).computerOnly=true; }      // 17 Nov: the keyboard folds too (computers / tablets)
 }
-function foldTap(d){ foldSet(d,!d.open); fold.mem[d.id]=d.open; try{ localStorage.setItem(fold.key,JSON.stringify(fold.mem)); }catch(e){} foldRefit(); }
+function foldTap(d){ foldSet(d,!d.open); fold.mem[d.id]=d.open;
+  if(!PHONE&&d.id==='effects'&&d.open){ const k=fold.D.find(x=>x.id==='keys'); if(k&&k.open&&fold.mem.keys!==true)foldSet(k,false); }
+  try{ localStorage.setItem(fold.key,JSON.stringify(fold.mem)); }catch(e){} foldRefit();
+  if(!PHONE&&d.id==='effects'&&!d.open&&!('keys' in fold.mem)){ const k=fold.D.find(x=>x.id==='keys'); if(k){ foldSet(k,true); foldRefit(); if(!foldFits(k)){ foldSet(k,false); foldRefit(); } } } }      // effects closed again: the keyboard comes back if it fits
 function foldFits(d){
   const H=innerHeight, kb=document.querySelector('.kbrow');
   if(!PHONE)return !kb||kb.getBoundingClientRect().bottom<=H+1;      // computers: the keyboard (at the end of the page, not pinned) still ends inside the window
   const kbTop=kb?H-kb.getBoundingClientRect().height:H;
   if(d.id==='pattern')return document.getElementById('seq').getBoundingClientRect().bottom<=kbTop-8;
   const r=d.els()[0]&&d.els()[0].getBoundingClientRect(); return !!r&&r.height>0&&r.bottom<=kbTop;
+}
+// Computers: SYNTH always open; the other bars as remembered. KEYS (owner 17 Nov): with EFFECTS open the keyboard stays folded (the page scrolls) unless the person opened it themselves;
+// otherwise it opens by itself only if it fits under the synth (150 css px at least), else it stays behind its bar.
+function sfFold(list,syn){
+  const m=fold.mem, kd=list.find(d=>d.id==='keys');
+  list.forEach(d=>{ if(d!==kd)foldSet(d,d===syn||!!m[d.id]); });
+  if(kd){ foldSet(kd,false); foldRefit();
+    if(m.keys===true||m.keys===false)foldSet(kd,m.keys&&!(m.effects&&m.keys!==true));
+    else if(!m.effects){ foldSet(kd,true); foldRefit(); if(!foldFits(kd))foldSet(kd,false); } }
+  foldRefit();
 }
 function foldView(){      // after load and after every Phone / Full view switch
   foldMake();
@@ -7318,6 +7398,17 @@ function foldView(){      // after load and after every Phone / Full view switch
   fold.D.filter(d=>!use(d)).forEach(d=>foldSet(d,true));      // blocks of the other layout: left open (their bars are hidden)
   const y=scrollY; scrollTo(0,0); list.forEach(d=>foldSet(d,false)); foldRefit();
   let bigFloor=false;
+  if(!PHONE){      // COMPUTERS + TABLETS (owner 17 Nov, "synth is our first priority, fold everything else"): SYNTH is always open and has no bar; SOUND, EFFECTS, RECORD, PATTERN tools and KEYS start folded
+    // (what the person opened before is remembered per screen class). Big screens (>= 2400 px wide): the scale is the biggest (up to 2x) at which the whole page fits the window.
+    const syn=fold.D.find(d=>d.id==='synth'), vw=viewW();
+    sfFold(list,syn);
+    if(BIGSCR){ const W=wideOn(), top=W?Math.min(2,(vw-16)/1700):Math.min(2,vw/1920), cand=[2,1.8,1.6,1.45,1.3,1.2,1.1,1].filter(x=>x<=top+.001); if(!cand.length||cand[0]<top-.001)cand.unshift(top);
+      list.forEach(d=>foldSet(d,d===syn)); foldRefit();      // sizing is done with only the SYNTH open, so opening a bar later scrolls instead of shrinking the controls
+      let pick=cand[cand.length-1]; for(const S of cand){ bigSOver=bigFoldS=S; lockWidth(); foldRefit(); if(document.documentElement.scrollHeight<=innerHeight+1){ pick=S; break; } }
+      bigSOver=bigFoldS=pick; lockWidth();
+      sfFold(list,syn); }
+    scrollTo(0,y); window.__fold=list.map(d=>d.id+':'+(d.open?'open':'shut')).join(' '); return;
+  }
   if(wideOn()){ bigSOver=wideScale(); lockWidth(); list.forEach(d=>foldSet(d,false)); foldRefit(); bigFloor=true; }      // WIDE layout: fixed scale, everything open (the page is about one screen)
   else if(BIGSCR&&!('synth' in fold.mem)&&!('effects' in fold.mem)){      // big screen, nothing chosen yet: the largest scale at which SYNTH and EFFECTS both fit open on the first screen (2x down to a bit over 1x)
     const vw=viewW(), top=Math.min(2,vw/1920), BIGTALL=top>=1.5&&innerHeight>=1800, BIGWIDE=!BIGTALL, cand=(BIGWIDE?[Math.max(1.1,Math.min(top,innerHeight/1200))]:[top,1.7,1.5,1.35,1.2,1.1,1.05,1]).filter(x=>x<=top+.001&&(!BIGTALL||x>=1.5));      // 4K / 5K / 8K (>= 1.5x wide AND >= 1800 px tall): never below 1.5x, SYNTH + EFFECTS open even if the page then scrolls 1.5 screens (owner 16 Nov: "make both"); short wide screens keep the old fit rule

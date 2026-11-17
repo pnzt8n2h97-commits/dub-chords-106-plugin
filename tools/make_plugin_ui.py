@@ -160,7 +160,7 @@ def rep(old, new, count=1):
 rep("a.getFloatTimeDomainData(bufs[ch]); let p=0; for(let i=0;i<bufs[ch].length;i++){ const v=Math.abs(bufs[ch][i]); if(v>p)p=v; }", "let p=window.__lvl?window.__lvl[ch]:0;")
 rep('const P = {};', 'const P = __makeP();')
 # Plugin window: always the full panel scaled to fit the window (no auto "Big view" that scrolls); the Big button still works for the session
-rep("let BIG_PREF='auto'; try{ const v=localStorage.getItem('dubChords106.big'); if(v==='1'||v==='0')BIG_PREF=v; }catch(e){}", "let BIG_PREF='0';")
+rep("let BIG_PREF='auto'; try{ localStorage.removeItem('dubChords106.big'); }catch(e){}", "let BIG_PREF='0';")
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]
 j = s.rindex('</script>')

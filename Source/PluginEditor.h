@@ -108,10 +108,9 @@ public:
         web->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
         setResizable (true, true);
         setResizeLimits (960, 620, 3200, 2200);
-        {   // open big: the page scales its whole panel to the window, so give it most of the screen (1.55:1, like the panel)
+        {   // default window 1600x900 (16:9); shrunk only if the screen is smaller (resizable, 960x620 .. 3200x2200)
             auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
-            const int w = juce::jmin (1800, area.getWidth() - 60), h = juce::jmin (w * 20 / 31 + 32, area.getHeight() - 90);
-            setSize (juce::jmax (960, (h - 32) * 31 / 20), juce::jmax (660, h));
+            setSize (juce::jmax (960, juce::jmin (1600, area.getWidth() - 40)), juce::jmax (620, juce::jmin (900, area.getHeight() - 90)));
         }
         startTimerHz (30);
     }
