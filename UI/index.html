@@ -382,22 +382,23 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .sec h2::after{content:"";flex:1;height:1px;background:var(--fg);opacity:.7}
   .stop{min-height:36px;display:flex;gap:6px;margin-bottom:6px}
   .row{display:flex;gap:6px;align-items:flex-end;flex:1}
-  .sl{display:flex;flex-direction:column;align-items:center;width:50px}
+  .sl{display:flex;flex-direction:column;align-items:center;width:56px}
   .sl .val{font-size:10.5px;color:var(--dim);height:15px;white-space:nowrap}
   .sl .lab{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-top:6px;text-align:center}
-  .vs{position:relative;width:36px;height:var(--vs,140px);background:repeating-linear-gradient(#ffffff40 0 1px,transparent 1px 14px) 5px 0/8px 100% no-repeat,repeating-linear-gradient(#ffffff40 0 1px,transparent 1px 14px) right 5px top 0/8px 100% no-repeat}
-  .vs input{position:absolute;left:3px;top:var(--vs,140px);width:var(--vs,140px);height:32px;margin:0;transform-origin:top left;transform:rotate(-90deg);-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
-  .vs input::-webkit-slider-runnable-track{height:6px;background:#08090b;border-radius:3px;box-shadow:0 0 0 1px #000,0 1px 0 #ffffff1a}
-  .vs input::-moz-range-track{height:6px;background:#08090b;border-radius:3px}
-  .vs input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:32px;margin-top:-13px;border-radius:3px;background:linear-gradient(90deg,#9c9c96,var(--cap) 30%,#fff 50%,var(--cap) 70%,#9c9c96);border:1px solid #000;box-shadow:0 2px 4px #0009}
-  .vs input::-moz-range-thumb{width:14px;height:30px;border-radius:3px;background:var(--cap);border:1px solid #000}
+  .vs{position:relative;width:44px;height:var(--vs,140px);background:repeating-linear-gradient(#ffffff40 0 1px,transparent 1px 14px) 5px 0/8px 100% no-repeat,repeating-linear-gradient(#ffffff40 0 1px,transparent 1px 14px) right 5px top 0/8px 100% no-repeat}
+  .vs input{position:absolute;left:3px;top:var(--vs,140px);width:var(--vs,140px);height:44px;margin:0;transform-origin:top left;transform:rotate(-90deg);-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+  .vs input::-webkit-slider-runnable-track{height:11px;background:#08090b;border-radius:5px;box-shadow:0 0 0 1px #000,0 1px 0 #ffffff1a}
+  .vs input::-moz-range-track{height:11px;background:#08090b;border-radius:5px}
+  .vs input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:42px;margin-top:-15px;border-radius:5px;background:linear-gradient(90deg,#9c9c96,var(--cap) 30%,#fff 50%,var(--cap) 70%,#9c9c96);border:1px solid #000;box-shadow:0 2px 4px #0009}
+  .vs input::-moz-range-thumb{width:24px;height:40px;border-radius:5px;background:var(--cap);border:1px solid #000}
 
   /* BIG SCREENS (owner 17 Nov: "the faders are too little"): taller faders, bigger caps, wider columns, bigger labels. --vs is set in foldView (html.bigf). */
   html.bigf{--vs:230px}
-  html.bigf .sl{width:68px}html.bigf .vs{width:48px}
-  html.bigf .vs input::-webkit-slider-runnable-track{height:9px;border-radius:4px}
-  html.bigf .vs input::-webkit-slider-thumb{width:24px;height:46px;margin-top:-19px;border-radius:4px}
-  html.bigf .vs input::-moz-range-thumb{width:22px;height:44px}
+  html.bigf .sl{width:74px}
+  html.bigf .vs input::-webkit-slider-runnable-track{height:14px;border-radius:7px}
+  html.bigf .vs input::-webkit-slider-thumb{width:32px;height:54px;margin-top:-20px;border-radius:6px}
+  html.bigf .vs input::-moz-range-thumb{width:30px;height:52px}
+  html.bigf .vs{width:56px}
   html.bigf .sl .val{font-size:13px;height:19px}html.bigf .sl .lab{font-size:13px;margin-top:9px}
   /* ---- Studio rack (15 Nov 2026, owner chose style A): the effect sections look like dark-metal rack modules with a lit LED, accent-coloured fader caps and a recessed display. Looks only. ---- */
   .sec.rack{--ac:#4fe3d6;padding:12px 16px 14px;margin:0 6px;border:1px solid #3a434a;border-radius:14px;background:linear-gradient(180deg,#2b3237,#1c2226);box-shadow:0 14px 28px #0008,inset 0 1px 0 #ffffff14}
@@ -7325,8 +7326,26 @@ function foldView(){      // after load and after every Phone / Full view switch
   const BIGFOLD=!PHONE&&viewW()>=1900, _bf=document.documentElement.classList.toggle('bigf',BIGFOLD), use=d=>PHONE?!d.computerOnly:!d.phoneOnly, BIGSCR=!PHONE&&bigK(viewW())>0, pr=d=>BIGSCR&&FOLD_BIG[d.id]!=null?FOLD_BIG[d.id]:FOLD_PRIO[d.id][PHONE?0:1], list=fold.D.filter(use).sort((a,b)=>pr(a)-pr(b));      // big screens (monitor / 4K): SYNTH and EFFECTS are tried first, so they start open; laptops, iPads and phones fold them
   fold.D.filter(d=>!use(d)).forEach(d=>foldSet(d,true));      // blocks of the other layout: left open (their bars are hidden)
   const y=scrollY; scrollTo(0,0); list.forEach(d=>foldSet(d,false)); foldRefit();
-  let bigFloor=false;
+  let bigFloor=false, handled=false;
   if(wideOn()){ bigSOver=wideScale(); lockWidth(); list.forEach(d=>foldSet(d,false)); foldRefit(); bigFloor=true; }      // WIDE layout: fixed scale, everything open (the page is about one screen)
+  else if(!PHONE){      // COMPUTERS, owner 17 Nov: "every view should try to show the FIRST SYNTH ROW, that is our main goal". SYNTH opens first, the faders get the biggest size that keeps that row on screen, and a bar above it (Sound, Pattern) only opens while the row still fits.
+    handled=true; bigFloor=true;
+    const g=id=>fold.D.find(x=>x.id===id), put=(d,on)=>{ foldSet(d,on); foldRefit(); };
+    const rowBottom=()=>{ const A=document.getElementById('rowA'); if(!A||A.classList.contains('fz')||!A.offsetParent)return 0; const r=[...A.children].map(e=>e.getBoundingClientRect()).filter(q=>q.height>0); if(!r.length)return 0; const t0=Math.min(...r.map(q=>q.top)); return Math.max(...r.filter(q=>q.top<t0+4).map(q=>q.bottom)); };
+    const rowFits=()=>rowBottom()<=innerHeight-4;
+    list.forEach(d=>foldSet(d,false)); foldRefit();
+    if(BIGSCR){ bigSOver=Math.min(2,viewW()/1920); lockWidth(); foldRefit(); }
+    const sy=g('synth'); de.style.removeProperty('--vs');
+    put(sy,'synth' in fold.mem?!!fold.mem.synth:true);
+    if(sy.open&&BIGFOLD){ for(const v of [230,205,180,160,140]){ de.style.setProperty('--vs',v+'px'); foldRefit(); if(rowFits())break; } }      // biggest faders that keep the first row on screen
+    ['sound','pattern','effects','record','keys'].forEach(id=>{ const d=g(id); if(!d||!use(d))return;
+      if(id in fold.mem){ put(d,!!fold.mem[id]); return; }
+      if(id==='keys'||BIGFOLD||(id==='record')){ put(d,false); return; }
+      put(d,true);
+      if(id==='sound'||id==='pattern'){ if(sy.open&&!rowFits())put(d,false); }      // above the synth: only while the first synth row still fits
+      else { const r=d.els()[0]&&d.els()[0].getBoundingClientRect(); if(!(r&&r.height>0&&r.bottom<=innerHeight))put(d,false); }      // below it: only if it fits on the first screen too
+    });
+  }
   else if(BIGFOLD){ if(BIGSCR){ bigSOver=Math.min(2,viewW()/1920); lockWidth(); } list.forEach(d=>foldSet(d,false)); foldRefit(); bigFloor=true; }      // big screens, 17 Nov: every bar folded, the biggest scale; the owner's taps (fold.mem) open things again below
   else if(BIGSCR&&!('synth' in fold.mem)&&!('effects' in fold.mem)){      // big screen, nothing chosen yet: the largest scale at which SYNTH and EFFECTS both fit open on the first screen (2x down to a bit over 1x)
     const vw=viewW(), top=Math.min(2,vw/1920), BIGTALL=top>=1.5&&innerHeight>=1800, BIGWIDE=!BIGTALL, cand=(BIGWIDE?[Math.max(1.1,Math.min(top,innerHeight/1200))]:[top,1.7,1.5,1.35,1.2,1.1,1.05,1]).filter(x=>x<=top+.001&&(!BIGTALL||x>=1.5));      // 4K / 5K / 8K (>= 1.5x wide AND >= 1800 px tall): never below 1.5x, SYNTH + EFFECTS open even if the page then scrolls 1.5 screens (owner 16 Nov: "make both"); short wide screens keep the old fit rule
@@ -7334,7 +7353,7 @@ function foldView(){      // after load and after every Phone / Full view switch
     for(const S of cand){ bigSOver=S; lockWidth(); list.forEach(d=>foldSet(d,false)); foldRefit(); ['synth','effects'].forEach(id=>{ const d=fold.D.find(x=>x.id===id); d&&foldSet(d,true); }); foldRefit(); if(foldFits(fold.D.find(x=>x.id==='effects')))break; }
     list.forEach(d=>foldSet(d,false)); foldRefit();
   }
-  list.forEach(d=>{ if(d.id in fold.mem){ foldSet(d,!!fold.mem[d.id]); foldRefit(); return; } if(d.id==='keys'&&!PHONE){ foldSet(d,false); return; } if(BIGFOLD&&!wideOn()){ foldSet(d,false); return; } foldSet(d,true); foldRefit(); if(!d.always&&!bigFloor&&!foldFits(d)){ foldSet(d,false); foldRefit(); } });      // always: open unless the person folded it (the scope)
+  if(!handled)list.forEach(d=>{ if(d.id in fold.mem){ foldSet(d,!!fold.mem[d.id]); foldRefit(); return; } if(d.id==='keys'&&!PHONE){ foldSet(d,false); return; } if(BIGFOLD&&!wideOn()){ foldSet(d,false); return; } foldSet(d,true); foldRefit(); if(!d.always&&!bigFloor&&!foldFits(d)){ foldSet(d,false); foldRefit(); } });      // always: open unless the person folded it (the scope)
   scrollTo(0,y); window.__fold=fold.D.filter(use).map(d=>d.id+':'+(d.open?'open':'shut')).join(' ');      // only the bars of this layout, in page order
 }
 window.foldView=foldView;
