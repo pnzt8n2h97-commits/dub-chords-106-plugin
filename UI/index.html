@@ -184,13 +184,28 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .gclose{float:right;padding:1px 9px;font-size:13px}
   .xypanel{position:fixed!important;right:16px;top:clamp(96px,15vh,170px);bottom:auto;width:clamp(360px,28vw,520px);max-height:calc(100vh - clamp(96px,15vh,170px) - 90px);overflow:auto;z-index:70}      /* up under the title row, big: it used to sit on the keyboard */
   html:not(.phone) .xypanel .xypad{height:clamp(230px,42vh,440px)}
-  .phone .xypanel{left:8px!important;right:8px;top:auto;bottom:8px;width:auto;max-height:62vh;max-height:62svh}
+  .phone .xypanel{left:8px!important;right:8px;top:auto;bottom:8px;width:auto;max-height:80vh;max-height:80svh}
   html.simple .xypanel{left:auto!important;right:16px;top:auto;bottom:16px;width:420px!important;max-width:calc(100% - 16px)}      /* Simple view on a big screen: a panel, not a full-width sheet */
   .xypad{position:relative;height:230px;border-radius:6px;border:1px solid #000;background:radial-gradient(circle at 70% 30%,#2c3a44,#15181d 70%);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;cursor:crosshair;margin:2px 0 8px}
   .phone .fun .knob:has(.kdrum){position:relative}
   .phone .fun .kdrum{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap;font:800 8px/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.06em;color:#9aa0a6;background:#23262b;border:1px solid #3a3e44;border-radius:999px;padding:4px 5px;cursor:pointer}
   .phone .fun .kdrum.on{color:#fff;background:#e8672a;border-color:#e8672a}
-  .phone .xypad{height:min(240px,34vh);height:min(240px,34svh)}
+  .phone .xylead,.phone #xyMsg{display:none}
+  .phone .xypad{height:min(460px,56vh);height:min(460px,56svh);background:radial-gradient(circle at 70% 30%,#3f5a6e,#1a2027 72%);border-color:#f2b632;box-shadow:0 0 0 2px #f2b632,0 0 36px #f2b63266}
+  .phone .xypad .xdot{width:38px;height:38px;margin:-19px 0 0 -19px;box-shadow:0 0 26px 9px #f2b632aa}
+  .xyinvite{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;font:800 13px/1.35 -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:.14em;color:#ffd77a;text-shadow:0 0 12px #f2b533aa;animation:xyinv 1.8s ease-in-out infinite}
+  .xyinvite small{display:block;font-weight:600;font-size:10px;letter-spacing:.08em;color:#cfd3d8;text-shadow:none;margin-top:4px}
+  @keyframes xyinv{50%{opacity:.45}}
+  .xypad .xtrail{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(circle,#ffd77a,#f2b533 60%,#f2b53300 75%);box-shadow:0 0 10px #f2b533aa;pointer-events:none;animation:xtrail .7s ease-out forwards}
+  @keyframes xtrail{to{opacity:0;transform:scale(.3)}}
+  .xypad.touched .xyinvite{display:none}
+  .xylead{margin:0 0 6px;font-size:12px;line-height:1.4;color:#ffd77a}
+  .xyhero{display:none;font-weight:800;letter-spacing:.1em;color:#ffd77a;border-color:#f2b53399;background:linear-gradient(#3a3320,#2a2619)}
+  .phone .seqtop>.xyhero{display:inline-block;padding-left:12px;padding-right:12px}
+  .xyhero.new{animation:xyglow 1.6s ease-in-out infinite}
+  .xyhero.on{box-shadow:inset 0 0 0 2px #f2b533}
+  @keyframes xyglow{50%{box-shadow:0 0 14px #f2b533cc,inset 0 0 0 1px #f2b533}}
+  .phone .seq.compact .seqtop>.xyhero{display:none}
   .xypad[data-edge=l] .xythrow{right:auto;left:0;border-left:0;border-right:1px dashed #f2b53340}
   .xypad[data-edge=t] .xythrow,.xypad[data-edge=b] .xythrow{left:0;right:0;width:auto;height:12%;writing-mode:horizontal-tb;border-left:0}.xypad[data-edge=t] .xythrow{top:0;bottom:auto;border-bottom:1px dashed #f2b53340}.xypad[data-edge=b] .xythrow{bottom:0;top:auto;border-top:1px dashed #f2b53340}
   .xypad .xythrow{position:absolute;top:0;bottom:0;right:0;width:12%;writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;font-size:9.5px;letter-spacing:.16em;color:#f2b53399;background:#f2b5330d;border-left:1px dashed #f2b53340}
@@ -6312,6 +6327,19 @@ document.getElementById('start').onclick=function(){ensureAudio();this.remove();
 if(PHONE)document.getElementById('start').innerHTML='<div style="text-align:center">CLICK / TAP TO START<div style="margin-top:18px;font-size:13px;letter-spacing:.14em;color:var(--orange)">HINT: HIT PLAY ON THE UPPER LEFT</div></div>';      // on a phone the sequencer's PLAY is the way to hear something
 document.getElementById('helpBtn').onclick=function(){ document.body.classList.toggle('showhelp'); this.blur(); fit(); };
 if(/Electron\//.test(navigator.userAgent)){ document.getElementById('start').style.display='none'; try{ ensureAudio(); }catch(e){} }   // the Mac app lets audio start without a click
+// NO FULL-SCREEN GATE (17 Nov): the page opens straight onto the synth. Browsers want one real gesture before audio, so the FIRST tap / key anywhere starts it and still reaches what was touched (capture listeners, nothing is cancelled).
+// iPhone only counts touchend / click as a gesture, so those are listened to as well; if the audio still is not running a moment later, the old TAP TO START screen comes back as the fallback.
+// Shared links (#p=) and the Phone / Full view switch keep their own start screen.
+{ const g=document.getElementById('start');
+  if(g&&!g.dataset.cont&&!/^#p=/.test(location.hash||'')&&!/Electron\//.test(navigator.userAgent)&&!/[?&]gate=1\b/.test(location.search)){
+    g.style.display='none'; const EV=['pointerup','touchend','mouseup','click','keydown'];
+    const off=()=>EV.forEach(e=>removeEventListener(e,first,true));
+    function first(ev){ if(ev.type==='keydown'&&/^(Shift|Control|Alt|Meta|CapsLock)$/.test(ev.key))return; off();
+      try{ g.click(); }catch(e){}                                  // same path as a tap on the old screen: ensureAudio, remove, loop resume, welcomed flag, install-banner timer
+      setTimeout(()=>{ if(ctx&&ctx.state==='running')return;        // browser refused: show the gate again so one more tap works
+        const b=document.body; if(!b||document.getElementById('start'))return;
+        const d=document.createElement('div'); d.id='start'; d.innerHTML='<div style="text-align:center">TAP TO START</div>'; d.onclick=function(){ ensureAudio(); this.remove(); lpWantPlay(); }; b.appendChild(d); },500); }
+    EV.forEach(e=>addEventListener(e,first,true)); } }
 // ---- launch extras (15 Nov 2026): welcome line on the first visit, "install" banner, screen wake lock while playing. None of it runs in the plugin or the Mac / Linux app.
 (()=>{
   if(window.__PLUGIN||/Electron\//.test(navigator.userAgent))return;
@@ -6539,7 +6567,10 @@ const DEMOS={
       {K:'x...x...x...x...',C:'....x..x....x...',O:'..x...x...x...x.',Y:'x...x...x...x...',H:'.x.x.x...x.x.x.x',A:'x...x.......x...','%':'.......5........',r:'.............2..'},
       {C:'....x...........',H:'xxxxxxxxxxxx....',T:'............x...',M:'.............x..',L:'..............xx',A:'....x..........x','%':'.6.6.6.6.6.6....',r:'............2.23'}
     ],[0,0,0,1,0,0,1,2,0,0,0,1,3])},
-  // Steppers: kick on every beat, the 808 snare on beat 3 (the one-drop accent on top of a four-to-the-floor), offbeat hats with ghosts, rim on the "and"s,
+  // Minimal house: one plain 16-step bar on the 909 Kit (kick on every beat, clap on 2 and 4, open hat on the offbeats, closed hat between). No reverb, no echo, no Human.
+  'Minimal house \u00b7 909':{preset:null,chords:false,drum:'909 Kit',
+    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:0,vol:.45,strum:0,porta:0}),
+    seq:()=>kitGrid({K:'x...x...x...x...',C:'....x.......x...',O:'..x...x...x...x.',H:'.x.x.x.x.x.x.x.x',A:'x...x...x...x...'},{})},
   // the pedal splash and ping-pong echoes. Steppers Dub Kit.
   'Steppers · dub kit':{preset:null,chords:false,drum:'Steppers Dub Kit',
     params:()=>({bpm:138,chMode:'Off',dMode:'Ping-pong',div:'1/8',divR:'= L',dFb:.42,dHp:500,dTone:2600,dMix:.14,dWidth:.85,rMix:.08,vol:.45,strum:0,porta:0}),
@@ -6652,7 +6683,7 @@ function demoLoad(name,keepTempo){      // keepTempo: picking a demo from the me
   document.getElementById('demoSel').value=name;
   const wasOn=seq.on;
   seqStop(); releaseAll(); seqPopClose(); fxFlush();
-  const dp=Object.assign({},DEFAULTS,d.params()); if(keepTempo&&!d.ownTempo)dp.bpm=bpm0;      // ownTempo: a demo whose tempo is part of it (Bright Chord Stabs, 122 BPM)
+  const dp=Object.assign({},DEFAULTS,d.params()); if(keepTempo&&!d.ownTempo)dp.bpm=bpm0; if(!d.drum)dp.vol=Math.round((dp.vol||0)*71)/100;      // melodic demos: 3 dB quieter (filter sweeps clipped); the Boost slider can't go below 0, so Volume takes it      // ownTempo: a demo whose tempo is part of it (Bright Chord Stabs, 122 BPM)
   if(DEMO_TRIM[name]!=null)dp.vol=DEMO_TRIM[name];
   applyParams(dp);
   if(!!P.chordOn!==(d.chords!==false))toggleChords();      // Demo 01 plays chords, Acid 02 single notes
@@ -7137,7 +7168,8 @@ function xyRender(){
     const xl=m.fx?'<span class="xlx" style="right:auto;left:'+off('l',8)+';bottom:'+off('b',6)+'">← '+hN+'</span>':'<span class="xlx" style="right:'+off('r',8)+';bottom:'+off('b',6)+'">'+hN+' →</span>';
     const yl='<span class="xly" style="left:'+off('l',5)+';'+(m.fy?'bottom:auto;top:'+off('t',8)+';transform:none':'bottom:'+off('b',8))+'">'+vN+' →</span>';
     const word={r:'right',l:'left',t:'top',b:'bottom'}[E], lo=n=>n==='FILTER'?'filter cutoff':'delay send';
-    h+='<div class="xypad" id="xyPad" data-edge="'+E+'"><div class="xythrow">DELAY THROW</div><i class="xh"></i><i class="xv"></i><b class="xdot"></b>'+xl+yl+'</div>'+
+    h+='<p class="xylead">Touch the pad and slide your finger: the sound opens, closes and echoes under it. Try it while the keys play.</p>';
+    h+='<div class="xypad" id="xyPad" data-edge="'+E+'"><div class="xyinvite">SLIDE YOUR FINGER HERE<small>'+(m.swap?'left / right = filter':'up = brighter')+' \u00b7 '+(m.swap?'up / down = echo':'right = more echo')+'</small></div><div class="xythrow">DELAY THROW</div><i class="xh"></i><i class="xv"></i><b class="xdot"></b>'+xl+yl+'</div>'+
       '<div class="xyrow"><span class="xyread" id="xyRead"></span><button type="button" class="sm'+(xy.ret?' on':'')+'" data-a="ret" title="On: the filter and delay go back to where they were when you let go">RETURN</button>'+
       '<button type="button" class="sm'+(xy.tilt?' on':'')+'" data-a="tilt" title="Tilt the phone: the dot moves the way you tilt (right = right, top away = up)">TILT</button></div>'+
       '<div class="xyrow xymap"><span>Layout</span><button type="button" class="sm'+(m.swap?' on':'')+'" data-a="swap" title="Swap filter and delay send between the two axes">SWAP</button>'+
@@ -7158,13 +7190,14 @@ function xyDraw(){
   const d=pad.querySelector('.xdot'), H=pad.querySelector('.xh'), V=pad.querySelector('.xv');
   const sp=xyToScreen(x,yy); d.style.left=V.style.left=(sp.sx*100)+'%'; d.style.top=H.style.top=((1-sp.sy)*100)+'%';      // through the chosen layout (SWAP / flips)
   pad.classList.toggle('thr',!!throwing);
+  if(xy.drag||xy.tilt){ const now=performance.now(); if(!xy.trT||now-xy.trT>45){ xy.trT=now; const t=document.createElement('i'); t.className='xtrail'; t.style.left=d.style.left; t.style.top=d.style.top; pad.appendChild(t); setTimeout(()=>t.remove(),750); } }
   const r=xyEl.querySelector('#xyRead'); if(r)r.textContent=Math.round(P.fc)+' Hz · send '+(+P.dMix).toFixed(2)+(throwing?' · THROW':'');
 }
 function xyPt(e,pad){ const b=pad.getBoundingClientRect(); return xyFromScreen(clamp((e.clientX-b.left)/b.width,0,1),clamp(1-(e.clientY-b.top)/b.height,0,1)); }      // pad -> value space: x = cutoff from the vertical, y = send from the horizontal (past .88 = throw)
 xyEl.addEventListener('pointerdown',e=>{
   const pad=e.target.closest('#xyPad'); if(!pad)return; e.preventDefault(); ensureAudio();
   pad.setPointerCapture&&pad.setPointerCapture(e.pointerId);
-  const q=xyPt(e,pad); xy.drag={id:e.pointerId,fc:P.fc,dMix:P.dMix,y:q.y}; xySet(q.x,q.y);
+  pad.classList.add('touched'); const q=xyPt(e,pad); xy.drag={id:e.pointerId,fc:P.fc,dMix:P.dMix,y:q.y}; xySet(q.x,q.y);
 });
 xyEl.addEventListener('pointermove',e=>{ if(!xy.drag||e.pointerId!==xy.drag.id)return; const pad=xyEl.querySelector('#xyPad'); if(!pad)return; const q=xyPt(e,pad); xy.drag.y=q.y; xySet(q.x,q.y); });
 function xyUp(e){
@@ -7203,8 +7236,9 @@ function xyOpen(tab){
   xy.tab=tab; xy.open=true; if(tab==='morph'&&!xy.mA){ xy.mA=xyNow(); xy.mAn=''; }
   xyRender(); xyEl.style.display='block';
   document.getElementById('xyBtn').classList.toggle('on',tab==='xy'); document.getElementById('morphBtn').classList.toggle('on',tab==='morph');
+  const hb=document.getElementById('xyHero'); if(hb){ hb.classList.toggle('on',tab==='xy'); hb.classList.remove('new'); try{ localStorage.setItem('dubChords106.xySeen','1'); }catch(e){} }
 }
-function xyClose(){ if(!xy.open)return; xy.open=false; xyEl.style.display='none'; if(xy.tilt)xyTilt(false); if(xy.drag)xyUp(); document.getElementById('xyBtn').classList.remove('on'); document.getElementById('morphBtn').classList.remove('on'); }
+function xyClose(){ if(!xy.open)return; xy.open=false; xyEl.style.display='none'; if(xy.tilt)xyTilt(false); if(xy.drag)xyUp(); document.getElementById('xyBtn').classList.remove('on'); document.getElementById('morphBtn').classList.remove('on'); const hb=document.getElementById('xyHero'); if(hb)hb.classList.remove('on'); }
 xyEl.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t)return; e.stopPropagation(); t.blur();
   if(t.dataset.t){ if(xy.tilt&&t.dataset.t!=='xy')xyTilt(false); xyOpen(t.dataset.t); return; }
@@ -7244,10 +7278,13 @@ function foldSet(d,on){ d.open=on; d.els().forEach(e=>e.classList.toggle('fz',!o
 function foldRefit(){ try{ if(PHONE)fit(); else mainFit(); }catch(e){} try{ simpleFit(); }catch(e){} }
 function foldMake(){
   if(fold.made)return; fold.made=true;
-  const seqtop=document.querySelector('#seq .seqtop'), KEEP_P=['.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#shareBtn','.fpat','#seqSnd'], KEEP_C=['.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#seqSlots','.fpat','#seqSnd'];
+  const seqtop=document.querySelector('#seq .seqtop'), KEEP_P=['.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#shareBtn','.fpat','#seqSnd'], KEEP_C=['.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#seqSlots','.fpat','#seqSnd'];
   const btn=document.createElement('button'); btn.type='button'; btn.className='fpat'; btn.title='Pattern tools: rate, steps, slots A-D, gate, swing, octave, transpose, shift, random, clear, MIDI in, undo, build, edit, CLIP';
   btn.innerHTML='PATTERN <span class="ftri">▸</span>';
   const share=document.getElementById('shareBtn'), rec=document.getElementById('seqRec'); (share&&share.parentNode===seqtop?share:rec).after(btn);
+  if(PHONE){ const xb=document.createElement('button'); xb.type='button'; xb.id='xyHero'; xb.className='xyhero'; xb.textContent='✦ XY PAD'; xb.title='Play the sound with your finger: slide on the pad to open the filter and add echo';
+    let seen=false; try{ seen=!!localStorage.getItem('dubChords106.xySeen'); }catch(e){} if(!seen)xb.classList.add('new');
+    xb.onclick=()=>{ xyOpen('xy'); xb.blur(); }; btn.after(xb); }
   const pat={id:'pattern',btn,open:true,els:()=>{ const K=PHONE?KEEP_P:KEEP_C; return [...seqtop.children].filter(c=>!K.some(s=>c.matches(s))); }};
   btn.onclick=()=>{ foldTap(pat); btn.blur(); }; fold.D.push(pat);
   const bar=(id,title,sum,els,before)=>{ const b=document.createElement('button'); b.type='button'; b.className='fbar'; b.dataset.d=id;
