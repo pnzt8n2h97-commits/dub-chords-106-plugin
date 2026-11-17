@@ -226,7 +226,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.fold:not(.phone) .fbar{gap:12px;margin:0 0 12px;padding:10px 14px;background:linear-gradient(#37393d,#2a2c2f);border:1px solid #000;border-radius:5px;box-shadow:inset 0 1px 0 #ffffff22,0 2px 8px #0008;letter-spacing:.24em}      /* computers (step 2): a strip in the panel's own metal */
   html.fold:not(.phone) .fbar .fsum{letter-spacing:.14em}
   html.fold:not(.phone) #grid>.fbar{margin-bottom:0}      /* #grid spaces its rows with gap already */
-  html:not(.phone) .fbar[data-d=scope],.phone .fbar[data-d=synth],.phone .fbar[data-d=effects]{display:none!important}
+  html:not(.phone) .fbar[data-d=scope],.phone .fbar[data-d=synth],.phone .fbar[data-d=effects],.phone .fbar[data-d=keys]{display:none!important}
   html.big:not(.phone):not(.jline) #rowB.fz{display:none!important}
   html.fold .fbar .ftri{color:var(--orange);letter-spacing:0;width:10px}
   html.fold .fbar .fsum{color:var(--dim);font-weight:400;letter-spacing:.1em;font-size:10px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -385,13 +385,20 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .sl{display:flex;flex-direction:column;align-items:center;width:50px}
   .sl .val{font-size:10.5px;color:var(--dim);height:15px;white-space:nowrap}
   .sl .lab{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-top:6px;text-align:center}
-  .vs{position:relative;width:36px;height:140px;background:repeating-linear-gradient(#ffffff40 0 1px,transparent 1px 14px) 5px 0/8px 100% no-repeat,repeating-linear-gradient(#ffffff40 0 1px,transparent 1px 14px) right 5px top 0/8px 100% no-repeat}
-  .vs input{position:absolute;left:3px;top:140px;width:140px;height:32px;margin:0;transform-origin:top left;transform:rotate(-90deg);-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+  .vs{position:relative;width:36px;height:var(--vs,140px);background:repeating-linear-gradient(#ffffff40 0 1px,transparent 1px 14px) 5px 0/8px 100% no-repeat,repeating-linear-gradient(#ffffff40 0 1px,transparent 1px 14px) right 5px top 0/8px 100% no-repeat}
+  .vs input{position:absolute;left:3px;top:var(--vs,140px);width:var(--vs,140px);height:32px;margin:0;transform-origin:top left;transform:rotate(-90deg);-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
   .vs input::-webkit-slider-runnable-track{height:6px;background:#08090b;border-radius:3px;box-shadow:0 0 0 1px #000,0 1px 0 #ffffff1a}
   .vs input::-moz-range-track{height:6px;background:#08090b;border-radius:3px}
   .vs input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:32px;margin-top:-13px;border-radius:3px;background:linear-gradient(90deg,#9c9c96,var(--cap) 30%,#fff 50%,var(--cap) 70%,#9c9c96);border:1px solid #000;box-shadow:0 2px 4px #0009}
   .vs input::-moz-range-thumb{width:14px;height:30px;border-radius:3px;background:var(--cap);border:1px solid #000}
 
+  /* BIG SCREENS (owner 17 Nov: "the faders are too little"): taller faders, bigger caps, wider columns, bigger labels. --vs is set in foldView (html.bigf). */
+  html.bigf{--vs:230px}
+  html.bigf .sl{width:68px}html.bigf .vs{width:48px}
+  html.bigf .vs input::-webkit-slider-runnable-track{height:9px;border-radius:4px}
+  html.bigf .vs input::-webkit-slider-thumb{width:24px;height:46px;margin-top:-19px;border-radius:4px}
+  html.bigf .vs input::-moz-range-thumb{width:22px;height:44px}
+  html.bigf .sl .val{font-size:13px;height:19px}html.bigf .sl .lab{font-size:13px;margin-top:9px}
   /* ---- Studio rack (15 Nov 2026, owner chose style A): the effect sections look like dark-metal rack modules with a lit LED, accent-coloured fader caps and a recessed display. Looks only. ---- */
   .sec.rack{--ac:#4fe3d6;padding:12px 16px 14px;margin:0 6px;border:1px solid #3a434a;border-radius:14px;background:linear-gradient(180deg,#2b3237,#1c2226);box-shadow:0 14px 28px #0008,inset 0 1px 0 #ffffff14}
   .sec.rack:first-child{padding-left:16px;margin-left:0}
@@ -7272,8 +7279,8 @@ setInterval(()=>{ if(xy.open&&!xy.drag)xyDraw(); },150);      // presets / MIDI 
 const fold={D:[],made:false,mem:{},key:''};
 function foldBucket(){ if(PHONE)return !DEVICE_PHONE?'simple':(innerWidth>innerHeight?'phoneSide':'phone');
   if(Math.min(screen.width,screen.height)<1100&&navigator.maxTouchPoints>0)return 'tablet'; const w=viewW(); return 'computer-'+(w<1700?'laptop':w<3000?'monitor':'4k'); }
-const FOLD_BIG={synth:0,effects:1,sound:2,pattern:3,record:4};      // order tried on monitors / 4K (see foldView)
-const FOLD_PRIO={pattern:[1,2],scope:[0,9],sound:[2,1],record:[3,3],synth:[9,4],effects:[9,5]};      // [phone, computer]: the order blocks are tried in on opening
+const FOLD_BIG={synth:0,effects:1,sound:2,pattern:3,record:4,keys:5};      // order tried on monitors / 4K (see foldView)
+const FOLD_PRIO={pattern:[1,2],scope:[0,9],sound:[2,1],record:[3,3],synth:[9,4],effects:[9,5],keys:[9,6]};      // [phone, computer]: the order blocks are tried in on opening
 function foldSet(d,on){ d.open=on; d.els().forEach(e=>e.classList.toggle('fz',!on)); const b=d.bar||d.btn; if(b){ b.classList.toggle('on',on); b.setAttribute('aria-expanded',on); const t=b.querySelector('.ftri'); if(t)t.textContent=on?'▾':'▸'; } }
 function foldRefit(){ try{ if(PHONE)fit(); else mainFit(); }catch(e){} try{ simpleFit(); }catch(e){} }
 function foldMake(){
@@ -7301,6 +7308,7 @@ function foldMake(){
   const jr=document.getElementById('junoRow');
   bar('synth','Synth','LFO · PWM · DCO 1-3 · sub · HPF · VCF · envelopes · poly-mod',()=>PHONE?[]:[rowA,jr].filter(Boolean),jr||rowA).computerOnly=true;
   bar('effects','Effects','Chorus · dub delay · reverb · flanger · sidechain',()=>PHONE?[]:[rowB],rowB).computerOnly=true;
+  { const kbr=document.querySelector('.kbrow'); if(kbr)bar('keys','Keys','Keyboard · pitch bend · mod wheel · octave',()=>PHONE?[]:[kbr],kbr).computerOnly=true; }      // owner 17 Nov: the keyboard always folds on computers (folded by default; the phone keeps its pinned keys)
 }
 function foldTap(d){ foldSet(d,!d.open); fold.mem[d.id]=d.open; try{ localStorage.setItem(fold.key,JSON.stringify(fold.mem)); }catch(e){} foldRefit(); }
 function foldFits(d){
@@ -7314,18 +7322,19 @@ function foldView(){      // after load and after every Phone / Full view switch
   foldMake();
   const de=document.documentElement; de.classList.add('fold');
   fold.key='dubChords106.fold.'+foldBucket(); fold.mem={}; try{ fold.mem=JSON.parse(localStorage.getItem(fold.key)||'{}')||{}; }catch(e){}
-  const use=d=>PHONE?!d.computerOnly:!d.phoneOnly, BIGSCR=!PHONE&&bigK(viewW())>0, pr=d=>BIGSCR&&FOLD_BIG[d.id]!=null?FOLD_BIG[d.id]:FOLD_PRIO[d.id][PHONE?0:1], list=fold.D.filter(use).sort((a,b)=>pr(a)-pr(b));      // big screens (monitor / 4K): SYNTH and EFFECTS are tried first, so they start open; laptops, iPads and phones fold them
+  const BIGFOLD=!PHONE&&viewW()>=1900, _bf=document.documentElement.classList.toggle('bigf',BIGFOLD), use=d=>PHONE?!d.computerOnly:!d.phoneOnly, BIGSCR=!PHONE&&bigK(viewW())>0, pr=d=>BIGSCR&&FOLD_BIG[d.id]!=null?FOLD_BIG[d.id]:FOLD_PRIO[d.id][PHONE?0:1], list=fold.D.filter(use).sort((a,b)=>pr(a)-pr(b));      // big screens (monitor / 4K): SYNTH and EFFECTS are tried first, so they start open; laptops, iPads and phones fold them
   fold.D.filter(d=>!use(d)).forEach(d=>foldSet(d,true));      // blocks of the other layout: left open (their bars are hidden)
   const y=scrollY; scrollTo(0,0); list.forEach(d=>foldSet(d,false)); foldRefit();
   let bigFloor=false;
   if(wideOn()){ bigSOver=wideScale(); lockWidth(); list.forEach(d=>foldSet(d,false)); foldRefit(); bigFloor=true; }      // WIDE layout: fixed scale, everything open (the page is about one screen)
+  else if(BIGFOLD){ if(BIGSCR){ bigSOver=Math.min(2,viewW()/1920); lockWidth(); } list.forEach(d=>foldSet(d,false)); foldRefit(); bigFloor=true; }      // big screens, 17 Nov: every bar folded, the biggest scale; the owner's taps (fold.mem) open things again below
   else if(BIGSCR&&!('synth' in fold.mem)&&!('effects' in fold.mem)){      // big screen, nothing chosen yet: the largest scale at which SYNTH and EFFECTS both fit open on the first screen (2x down to a bit over 1x)
     const vw=viewW(), top=Math.min(2,vw/1920), BIGTALL=top>=1.5&&innerHeight>=1800, BIGWIDE=!BIGTALL, cand=(BIGWIDE?[Math.max(1.1,Math.min(top,innerHeight/1200))]:[top,1.7,1.5,1.35,1.2,1.1,1.05,1]).filter(x=>x<=top+.001&&(!BIGTALL||x>=1.5));      // 4K / 5K / 8K (>= 1.5x wide AND >= 1800 px tall): never below 1.5x, SYNTH + EFFECTS open even if the page then scrolls 1.5 screens (owner 16 Nov: "make both"); short wide screens keep the old fit rule
     bigFloor=true;      // short wide screens: everything open at a scale from the window height (innerHeight / 1200, 1.1x at least), the page scrolls like 4K
     for(const S of cand){ bigSOver=S; lockWidth(); list.forEach(d=>foldSet(d,false)); foldRefit(); ['synth','effects'].forEach(id=>{ const d=fold.D.find(x=>x.id===id); d&&foldSet(d,true); }); foldRefit(); if(foldFits(fold.D.find(x=>x.id==='effects')))break; }
     list.forEach(d=>foldSet(d,false)); foldRefit();
   }
-  list.forEach(d=>{ if(d.id in fold.mem){ foldSet(d,!!fold.mem[d.id]); foldRefit(); return; } foldSet(d,true); foldRefit(); if(!d.always&&!bigFloor&&!foldFits(d)){ foldSet(d,false); foldRefit(); } });      // always: open unless the person folded it (the scope)
+  list.forEach(d=>{ if(d.id in fold.mem){ foldSet(d,!!fold.mem[d.id]); foldRefit(); return; } if(d.id==='keys'&&!PHONE){ foldSet(d,false); return; } if(BIGFOLD&&!wideOn()){ foldSet(d,false); return; } foldSet(d,true); foldRefit(); if(!d.always&&!bigFloor&&!foldFits(d)){ foldSet(d,false); foldRefit(); } });      // always: open unless the person folded it (the scope)
   scrollTo(0,y); window.__fold=fold.D.filter(use).map(d=>d.id+':'+(d.open?'open':'shut')).join(' ');      // only the bars of this layout, in page order
 }
 window.foldView=foldView;
