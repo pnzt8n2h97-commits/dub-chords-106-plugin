@@ -221,6 +221,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   /* FOLDING BARS (phones, 16 Nov 2026): a block folds to its bar (.fz = folded away) */
   .fz{display:none!important}
   .fbar,.fpat{display:none}
+  html.fold.tabfold .fbar[data-d=synth]{display:flex!important} html.fold.tabfold .fbar[data-d=keys]{display:none!important}      /* 18 Nov: tablets get the SYNTH bar back (16 Nov folding) */
   html.fold .fbar{display:flex;align-items:center;gap:10px;width:100%;color:#f4f4ef;font:700 12px/1 "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;cursor:pointer;text-align:left}
   html.fold.phone .fbar{margin:0 0 8px;padding:12px 14px;background:#23262b;border:1px solid var(--line);border-radius:8px;letter-spacing:.16em}
   html.fold:not(.phone) .fbar{gap:12px;margin:0 0 12px;padding:10px 14px;background:linear-gradient(#37393d,#2a2c2f);border:1px solid #000;border-radius:5px;box-shadow:inset 0 1px 0 #ffffff22,0 2px 8px #0008;letter-spacing:.24em}      /* computers (step 2): a strip in the panel's own metal */
@@ -401,6 +402,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   /* 17 Nov synth-first: ONE-ROW synth (html.sf1, set by sfFit), Chorus always first, compact 5-column effects row (html.fx5), shorter Delay card (computers / tablets, not Juno / DeepMind view) */
   html.sf1:not(.phone):not(.jline) #rowA{justify-content:space-between!important}
   html:not(.phone) #rowB>.sec[data-t="Chorus"]{order:-2!important}
+  html.tabfold:not(.phone) #rowB>.sec[data-t="Chorus"]{order:0!important}      /* 18 Nov (owner): tablets use the Simple view's effect order: Dub Delay + Reverb on top, Chorus / Flanger / Sidechain below */
   html.fx5:not(.phone) #rowB{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;row-gap:10px!important}
   html.fx5:not(.phone) #rowB>.sec{grid-column:auto!important;grid-row:auto!important;margin:0!important}
   html.fx5:not(.phone) #rowB canvas.fxview{height:64px!important}
@@ -416,7 +418,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html:not(.phone) #rowB .sec.d .stop .seg{right:78px}
   html:not(.phone) #rowB .sec.d .stop .seg{position:absolute;top:10px;right:74px;height:auto;display:flex;width:auto}
   html:not(.phone) #rowB .sec.d .stop .seg button{height:24px;padding:0 7px;font-size:9.5px}
-  html:not(.phone) #rowB .sec.d .stop .sel:first-child .lab,html:not(.phone) #rowB .sec.d .stop .sel:nth-child(3){display:none}
+  html:not(.phone) #rowB .sec.d .stop .sel:first-child .lab,html:not(.phone) #rowB .sec.d .stop .sel[data-k="dMode"]{display:none}      /* 18 Nov: was :nth-child(3), which also hid the Flanger Before / After delay switch */
 
   /* ---- Studio rack (15 Nov 2026, owner chose style A): the effect sections look like dark-metal rack modules with a lit LED, accent-coloured fader caps and a recessed display. Looks only. ---- */
   .sec.rack{--ac:#4fe3d6;padding:12px 16px 14px;margin:0 6px;border:1px solid #3a434a;border-radius:14px;background:linear-gradient(180deg,#2b3237,#1c2226);box-shadow:0 14px 28px #0008,inset 0 1px 0 #ffffff14}
@@ -845,7 +847,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
       <label>Swing<input type="range" id="seqSwing" min="50" max="72" value="50"></label>
       <span class="seqoct"><button id="seqOctDn">&minus;</button><b id="seqOct">0</b><button id="seqOctUp">+</button><small>OCT</small></span>
       <span class="seqoct" title="Transpose every step: in a scale mode one step is one scale degree, so the melody stays in key. Recorded by REC like anything else."><button id="seqTrDn">&minus;</button><small>TRANSPOSE</small><button id="seqTrUp">+</button></span>
-      <span class="seqoct" title="Shift the whole pattern one step earlier or later (it wraps round), to move its starting point. To start on one particular step, tap its note name and choose START HERE."><button id="seqShL">&#9664;</button><small>SHIFT</small><button id="seqShR">&#9654;</button></span>
+      <span class="seqoct" title="Shift the whole pattern one step earlier or later (it wraps round), to move its starting point. To start on one particular step, tap its note name and choose START HERE."><button id="seqShL"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true" style="display:inline-block;vertical-align:-1px"><path d="M8 0v10L0 5z" fill="currentColor"/></svg></button><small>SHIFT</small><button id="seqShR"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true" style="display:inline-block;vertical-align:-1px"><path d="M1 0v10l8-5z" fill="currentColor"/></svg></button></span>
       <button id="seqRnd" title="A new pattern that follows music theory: a chord progression in the current scale on an even, syncopated rhythm. With Chord mode off it writes a melody.">RANDOM</button>
       <button id="seqClr" title="Clear all steps">CLEAR</button>
       <button id="seqMidiIn" title="Import a MIDI file (.mid) into the sequencer: notes and chords land on the steps, note lengths become holds, the file's tempo is used. You can also drop a .mid file on the page.">MIDI IN</button><input type="file" id="seqMidiFile" hidden>
@@ -895,10 +897,10 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
     </div>
     <div class="tg">
       <div><div class="tabs"><button id="tabPre" class="tab on">Presets</button><button id="tabJuno" class="tab">Juno 106</button><button id="tabDub" class="tab">Dub Stabs</button><button id="tabPad" class="tab">Dub Pads</button><button id="tabBass" class="tab">Bass</button><button id="tabKeys" class="tab">Keys</button><button id="tabMotion" class="tab">Motion</button><button id="tabDrums" class="tab">Drums</button><button id="tabUser" class="tab">User</button></div>
-        <div class="pickrow"><button id="patchPrev" class="pbtn" title="Previous patch ( ← or [ )">&#9664;</button>
+        <div class="pickrow"><button id="patchPrev" class="pbtn" title="Previous patch ( ← or [ )"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true" style="display:inline-block;vertical-align:-1px"><path d="M8 0v10L0 5z" fill="currentColor"/></svg></button>
         <div class="pickbox"><select id="preset"></select><select id="junoSel" style="display:none"></select><select id="dubSel" style="display:none"></select><select id="padSel" style="display:none"></select><select id="bassSel" style="display:none"></select><select id="keysSel" style="display:none"></select><select id="motSel" style="display:none"></select><select id="drumSel" style="display:none"></select>
         <div id="userPane" style="display:none"><select id="userSel"></select></div></div>
-        <button id="patchNext" class="pbtn" title="Next patch ( → or ] )">&#9654;</button><span id="patchCount"></span><button id="autoPrev" type="button" title="Auto preview: play a note each time you step to another patch (◀ ▶, [ ], arrows, or a new tab). Off by default.">AUTO</button></div>
+        <button id="patchNext" class="pbtn" title="Next patch ( → or ] )"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true" style="display:inline-block;vertical-align:-1px"><path d="M1 0v10l8-5z" fill="currentColor"/></svg></button><span id="patchCount"></span><button id="autoPrev" type="button" title="Auto preview: play a note each time you step to another patch (◀ ▶, [ ], arrows, or a new tab). Off by default.">AUTO</button></div>
         <div id="userPane2" style="display:none">
           <div class="urow"><input id="userName" type="text" placeholder="patch name" maxlength="24"><button id="userSave">Save</button><button id="userLoad">Load</button><button id="userDel">Del</button><button id="userExp" title="Download a backup of everything: your patches, sequencer pattern and MIDI map">&#8681;</button><button id="userImp" title="Load patches from a file">&#8679;</button><input id="userFile" type="file" accept=".json,application/json" style="display:none"></div>
           <div id="userNote"></div></div></div>
@@ -1809,7 +1811,7 @@ function sfFit(){
   if(JV){ S=Math.max(.5,Math.min(2,(VW-16)/2265)); apply(S); }      // Juno / DeepMind view: the page keeps EXACTLY the normal (one-row synth) layout and effects rack; only the Juno panel itself is stretched to the width (junoFit)      // Juno / DeepMind view: the page is as wide as the (shorter) panel, so its faders fill the window
   else { apply(hi);
   if(oneRow())S=hi; else { apply(lo); if(!oneRow()){ restore(); de.style.removeProperty('--kbH'); return false; } for(let i=0;i<12;i++){ const m=(lo+hi)/2; apply(m); if(oneRow())lo=m; else hi=m; } S=lo; } }
-  if(S<(innerWidth>innerHeight?.38:(isTablet()?.65:.55))){ restore(); de.style.removeProperty('--kbH'); return false; }      // the smaller floor (.38) only for landscape screens; portrait tablets keep the stacked layout (it fits them)
+  if(S<(isTablet()?.65:innerWidth>innerHeight?.38:.55)){ restore(); de.style.removeProperty('--kbH'); return false; }      // the smaller floor (.38) only for landscape computer windows (mouse); tablets keep .65 = bigger two-row layout that scrolls (owner 17 Nov night: iPad at .51 was too small to use)
   apply(S);
   const fxOpen=!!(fold.D.find(x=>x.id==='effects')||{}).open;
   const bk=VW+'x'+H; if(VW>=2400&&!fxOpen){ while(bottom()>H+1&&S>1){ S=Math.max(1,S-.01); apply(S); } sfBigS={k:bk,S}; } else if(fxOpen&&sfBigS&&sfBigS.k===bk&&sfBigS.S<S){ S=sfBigS.S; apply(S); }      // the same scale with EFFECTS open as with it closed      // big screens: smaller scale (panel capped + centred) until it fits the height (not with EFFECTS open: then the page scrolls, owner's rule)
@@ -6135,6 +6137,7 @@ document.getElementById('wideBtn').onclick=function(){ wideSet(!wideOn()); this.
 let bigSOver=0;   // foldView picks the scale on big screens (the biggest at which SYNTH + EFFECTS fit open); 0 = the default below
 // Monitors 1700-2399 px wide in Big view (folding step 3, ported from d7a5de0, 16 Nov): scale = width / 1536 (at least 1.25 = as before, A- / A+ multiply it), panel laid out at the width that fills the window (1920 -> 1.25x; it was 1280 px wide with ~240 px dark strips each side). Laptops (< 1700) and 2400+ (bigK) unchanged.
 const midPlan=()=>{ const VW=viewW(); if(!BIG||VW<1700||VW>=2400)return null; const s=Math.min(2,Math.max(1.25,VW/1536))*SIZE_Z[sizeLvl]; return {s,w:Math.round((VW-24)/s)}; };
+const tabFold=()=>isTablet()&&Math.min(screen.width,screen.height)>=600;      // real tablets only (phones in Full view are <500): 16 Nov folding, 18 Nov
 const isTablet=()=>Math.min(screen.width,screen.height)<1100&&navigator.maxTouchPoints>0;
 const bigK=VW=>VW>=2400?(bigSOver||Math.min(2,VW/1920)):0;
 // WIDE layout (owner 16 Nov: "utilize the ultrawide ... a way to switch in between because I like both"): button WIDE (header, screens >= 2400 px wide). Auto: on when the window is at least 2.1 : 1 (3440x1440, 5120x1440, 2560x1080);
@@ -7394,11 +7397,12 @@ function foldView(){      // after load and after every Phone / Full view switch
   foldMake();
   const de=document.documentElement; de.classList.add('fold');
   fold.key='dubChords106.fold.'+foldBucket(); fold.mem={}; try{ fold.mem=JSON.parse(localStorage.getItem(fold.key)||'{}')||{}; }catch(e){}
-  const use=d=>PHONE?!d.computerOnly:!d.phoneOnly, BIGSCR=!PHONE&&bigK(viewW())>0, pr=d=>BIGSCR&&FOLD_BIG[d.id]!=null?FOLD_BIG[d.id]:FOLD_PRIO[d.id][PHONE?0:1], list=fold.D.filter(use).sort((a,b)=>pr(a)-pr(b));      // big screens (monitor / 4K): SYNTH and EFFECTS are tried first, so they start open; laptops, iPads and phones fold them
+  const use=d=>PHONE?!d.computerOnly:!d.phoneOnly&&!(d.id==='keys'&&tabFold()),      /* tablets: keyboard always open, no KEYS bar (16 Nov) */ BIGSCR=!PHONE&&bigK(viewW())>0, pr=d=>BIGSCR&&FOLD_BIG[d.id]!=null?FOLD_BIG[d.id]:FOLD_PRIO[d.id][PHONE?0:1], list=fold.D.filter(use).sort((a,b)=>pr(a)-pr(b));      // big screens (monitor / 4K): SYNTH and EFFECTS are tried first, so they start open; laptops, iPads and phones fold them
   fold.D.filter(d=>!use(d)).forEach(d=>foldSet(d,true));      // blocks of the other layout: left open (their bars are hidden)
   const y=scrollY; scrollTo(0,0); list.forEach(d=>foldSet(d,false)); foldRefit();
   let bigFloor=false;
-  if(!PHONE){      // COMPUTERS + TABLETS (owner 17 Nov, "synth is our first priority, fold everything else"): SYNTH is always open and has no bar; SOUND, EFFECTS, RECORD, PATTERN tools and KEYS start folded
+  document.documentElement.classList.toggle('tabfold',!PHONE&&tabFold());      // 18 Nov (owner: "iPad sucks, put it back like yesterday"): touch tablets skip synth-first and use the 16 Nov folding (everything folds, keyboard visible)
+  if(!PHONE&&!tabFold()){      // COMPUTERS (owner 17 Nov, "synth is our first priority, fold everything else"): SYNTH is always open and has no bar; SOUND, EFFECTS, RECORD, PATTERN tools and KEYS start folded
     // (what the person opened before is remembered per screen class). Big screens (>= 2400 px wide): the scale is the biggest (up to 2x) at which the whole page fits the window.
     const syn=fold.D.find(d=>d.id==='synth'), vw=viewW();
     sfFold(list,syn);
