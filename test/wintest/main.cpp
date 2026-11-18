@@ -61,8 +61,12 @@ int main (int argc, char** argv)
     if (keepOpen > 0 && p->hasEditor())
     {
         std::unique_ptr<AudioProcessorEditor> ed (p->createEditorIfNeeded());
+        for (auto& d : Desktop::getInstance().getDisplays().displays)      // what JUCE thinks of the screen (DPI test reads these lines)
+            printf ("DISPLAY scale=%.2f dpi=%.0f total=%dx%d user=%dx%d primary=%d\n", d.scale, d.dpi, d.totalArea.getWidth(), d.totalArea.getHeight(), d.userArea.getWidth(), d.userArea.getHeight(), (int) d.isMain);
+        printf ("EDITOR size=%dx%d\n", ed->getWidth(), ed->getHeight());
         DocumentWindow w ("Dub Chords 106 (WinTest)", Colours::black, DocumentWindow::allButtons);
         w.setUsingNativeTitleBar (true); w.setContentNonOwned (ed.get(), true); w.setVisible (true); w.centreWithSize (ed->getWidth(), ed->getHeight() + 30);
+        printf ("WINDOW bounds=%dx%d at %d,%d\n", w.getWidth(), w.getHeight(), w.getX(), w.getY());
         const auto end = Time::getMillisecondCounter() + (uint32) keepOpen * 1000;
         while (Time::getMillisecondCounter() < end) MessageManager::getInstance()->runDispatchLoopUntil (50);
         w.clearContentComponent();

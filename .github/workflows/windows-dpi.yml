@@ -1,0 +1,43 @@
+name: Windows DPI test (manual)
+# Opens the plugin window at several Windows display-scaling levels and screenshots each. Start it by hand from the Actions tab.
+on: workflow_dispatch
+jobs:
+  dpi:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: JUCE 8.0.12
+        run: git clone --depth 1 --branch 8.0.12 https://github.com/juce-framework/JUCE.git JUCE
+      - name: WebView2 SDK (NuGet)
+        shell: pwsh
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.1901.177 -OutputDirectory "$env:RUNNER_TEMP\nuget"
+      - name: Build
+        run: |
+          cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="${{ runner.temp }}\nuget"
+          cmake --build build --config Release --target DubChords_VST3 WinTest --parallel
+      - name: Matrix (resolution x scaling)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $vst = (Resolve-Path "build/DubChords_artefacts/Release/VST3/Dub Chords 106.vst3").Path
+          $exe = (Resolve-Path "build/WinTest_artefacts/Release/WinTest.exe").Path
+          New-Item -ItemType Directory -Force out | Out-Null
+          powershell -NoProfile -File tools/win-shot.ps1 out\start-default.png | Tee-Object out\log.txt -Append
+          foreach ($res in @(@(1920,1080), @(1366,768))) {
+            foreach ($pct in 100,125,150,200) {
+              $tag = "$($res[0])x$($res[1])-at-$pct"
+              "=== $tag ===" | Tee-Object out\log.txt -Append
+              powershell -NoProfile -File tools/win-dpi.ps1 -Scale $pct -Width $res[0] -Height $res[1] 2>&1 | Tee-Object out\log.txt -Append
+              Start-Sleep -Seconds 4
+              $p = Start-Process -FilePath $exe -ArgumentList "`"$vst`"","16" -PassThru -RedirectStandardOutput "out\wintest-$tag.txt" -NoNewWindow
+              Start-Sleep -Seconds 12
+              powershell -NoProfile -File tools/win-shot.ps1 "out\$tag.png" 2>&1 | Tee-Object out\log.txt -Append
+              $p.WaitForExit()
+              Select-String -Path "out\wintest-$tag.txt" -Pattern "DISPLAY|EDITOR|WINDOW|FAIL" | ForEach-Object { $_.Line } | Tee-Object out\log.txt -Append
+            }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dpi-test
+          path: out
