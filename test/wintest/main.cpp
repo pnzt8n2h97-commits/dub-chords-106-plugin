@@ -9,6 +9,15 @@ static float peakOf (const AudioBuffer<float>& b, int from, int n) { float p = 0
 
 int main (int argc, char** argv)
 {
+    // DPI test: "WinTest <vst3> <secs> aware" makes this process per-monitor-v2 DPI aware BEFORE JUCE starts (like a modern DAW);
+    // without it the process is DPI-unaware (like an old host), which Windows bitmap-stretches at 125% / 150%.
+    if (argc > 3 && String (argv[3]) == "aware")
+    {
+        DynamicLibrary u32 ("user32.dll");
+        using SetCtx = int (__stdcall*) (void*);
+        if (auto f = (SetCtx) u32.getFunction ("SetProcessDpiAwarenessContext")) printf ("DPI awareness set to per-monitor v2: %d\n", f ((void*) (intptr_t) -4));
+    }
+    else printf ("DPI awareness: default (unaware)\n");
     ScopedJuceInitialiser_GUI init;
     if (argc < 2) { printf ("usage: WinTest <vst3> [seconds]\n"); return 2; }
     const int keepOpen = argc > 2 ? atoi (argv[2]) : 10;

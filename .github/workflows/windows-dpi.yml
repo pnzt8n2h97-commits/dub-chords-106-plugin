@@ -23,17 +23,18 @@ jobs:
           $exe = (Resolve-Path "build/WinTest_artefacts/Release/WinTest.exe").Path
           New-Item -ItemType Directory -Force out | Out-Null
           powershell -NoProfile -File tools/win-shot.ps1 out\start-default.png | Tee-Object out\log.txt -Append
-          foreach ($res in @(@(1920,1080), @(1366,768))) {
-            foreach ($pct in 100,125,150,200) {
-              $tag = "$($res[0])x$($res[1])-at-$pct"
+          foreach ($cfg in @(@(1920,1080,100), @(1920,1080,125), @(1920,1080,150), @(1920,1080,200), @(1366,768,125))) {
+            foreach ($mode in "unaware","aware") {
+              $tag = "$($cfg[0])x$($cfg[1])-at-$($cfg[2])-$mode"
               "=== $tag ===" | Tee-Object out\log.txt -Append
-              powershell -NoProfile -File tools/win-dpi.ps1 -Scale $pct -Width $res[0] -Height $res[1] 2>&1 | Tee-Object out\log.txt -Append
+              powershell -NoProfile -File tools/win-dpi.ps1 -Scale $cfg[2] -Width $cfg[0] -Height $cfg[1] 2>&1 | Tee-Object out\log.txt -Append
               Start-Sleep -Seconds 4
-              $p = Start-Process -FilePath $exe -ArgumentList "`"$vst`"","16" -PassThru -RedirectStandardOutput "out\wintest-$tag.txt" -NoNewWindow
+              $extra = if ($mode -eq "aware") { "aware" } else { "default" }
+              $p = Start-Process -FilePath $exe -ArgumentList "`\"$vst`\"","16",$extra -PassThru -RedirectStandardOutput "out\wintest-$tag.txt" -NoNewWindow
               Start-Sleep -Seconds 12
               powershell -NoProfile -File tools/win-shot.ps1 "out\$tag.png" 2>&1 | Tee-Object out\log.txt -Append
               $p.WaitForExit()
-              Select-String -Path "out\wintest-$tag.txt" -Pattern "DISPLAY|EDITOR|WINDOW|FAIL" | ForEach-Object { $_.Line } | Tee-Object out\log.txt -Append
+              Select-String -Path "out\wintest-$tag.txt" -Pattern "DPI|DISPLAY|EDITOR|WINDOW|FAIL" | ForEach-Object { $_.Line } | Tee-Object out\log.txt -Append
             }
           }
       - uses: actions/upload-artifact@v4
