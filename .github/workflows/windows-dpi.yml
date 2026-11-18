@@ -30,7 +30,7 @@ jobs:
               powershell -NoProfile -File tools/win-dpi.ps1 -Scale $cfg[2] -Width $cfg[0] -Height $cfg[1] 2>&1 | Tee-Object out\log.txt -Append
               Start-Sleep -Seconds 4
               $extra = if ($mode -eq "aware") { "aware" } else { "default" }
-              $p = Start-Process -FilePath $exe -ArgumentList "`\"$vst`\"","16",$extra -PassThru -RedirectStandardOutput "out\wintest-$tag.txt" -NoNewWindow
+              $p = Start-Process -FilePath $exe -ArgumentList "`"$vst`"","16",$extra -PassThru -RedirectStandardOutput "out\wintest-$tag.txt" -NoNewWindow
               Start-Sleep -Seconds 12
               powershell -NoProfile -File tools/win-shot.ps1 "out\$tag.png" 2>&1 | Tee-Object out\log.txt -Append
               $p.WaitForExit()
