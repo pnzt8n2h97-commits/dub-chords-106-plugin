@@ -57,6 +57,14 @@ public:
             .withEventListener ("loopPlay",   [this] (juce::var v) { proc.looper.playing.store ((bool) v.getProperty ("on", true)); pushLoop (true); })
             .withEventListener ("loopLayer",  [this] (juce::var v) { proc.looper.setLayer ((int) v.getProperty ("i", -1), (float) (double) v.getProperty ("vol", 1.0), (bool) v.getProperty ("mute", false)); })
             .withEventListener ("loopExport", [this] (juce::var v) { exportLoop (v.getProperty ("mode", "wav").toString() == "stems"); })
+            .withEventListener ("winH", [this] (juce::var v)      // keyboard folded: the window shrinks to the synth (you see more of the DAW); unfolded: the height you had comes back
+            {
+                if ((bool) v.getProperty ("restore", false)) { if (tallH > 0) setSize (getWidth(), tallH); tallH = 0; return; }
+                const int h = (int) v.getProperty ("h", 0) + 32;      // + the Import / Export bar on top
+                if (h < 200 || h >= getHeight()) return;
+                if (tallH == 0) tallH = getHeight();
+                setSize (getWidth(), juce::jmax (300, h));
+            })
             .withEventListener ("setParam", [this] (juce::var v)
             {
                 if (auto* prm = proc.apvts.getParameter (v.getProperty ("id", {}).toString()))
@@ -107,7 +115,7 @@ public:
         };
         web->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
         setResizable (true, true);
-        setResizeLimits (960, 620, 3200, 2200);
+        setResizeLimits (960, 300, 3200, 2200);      // min height 300 (18 Nov): with the keyboard folded the window shrinks to the synth
         {   // default window 1600x900 (16:9); shrunk only if the screen is smaller (resizable, 960x620 .. 3200x2200)
             auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
             setSize (juce::jmax (960, juce::jmin (1600, area.getWidth() - 40)), juce::jmax (620, juce::jmin (900, area.getHeight() - 90)));
@@ -115,6 +123,7 @@ public:
         startTimerHz (30);
     }
     ~DubChordsEditor() override { stopTimer(); }
+    int tallH = 0;      // the window height before the keyboard was folded (0 = not shrunk)
 
     void resized() override
     {

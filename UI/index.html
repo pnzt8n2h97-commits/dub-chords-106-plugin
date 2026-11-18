@@ -821,6 +821,15 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .phone body.dv .seq.compact .fun,.phone body.kv .seq.compact .fun{display:none}
   .phone body.dv .keys,.phone body.kv .keys{height:clamp(84px,15vh,110px);height:clamp(84px,15svh,110px)}
   .phone body.dv .phoneOct,.phone body.kv .phoneOct{display:none}
+  #sizeCtl .zmLbl{font:800 10px Helvetica,Arial,sans-serif;letter-spacing:.12em;color:#9aa3a8;margin-right:5px;align-self:center}
+  html.focus #seq{display:none!important}
+  html.focus[data-focus=effects]:not(.fx5):not(.phone) #rowB{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:14px!important}
+  html.focus[data-focus=effects]:not(.fx5):not(.phone) #rowB>.sec{grid-column:span 2!important;order:0!important;margin:0!important;min-width:0}
+  html.focus[data-focus=effects]:not(.fx5):not(.phone) #rowB>.sec[data-t="Dub delay"],html.focus[data-focus=effects]:not(.fx5):not(.phone) #rowB>.sec[data-t="Reverb"]{grid-column:span 3!important;order:-1!important}
+  html.focus #synth header,html.focus #rowC,html.focus .fbar:not(.fkeep){display:none!important}      /* focus: only the chosen section (+ its bar) and the keyboard */
+  html.focus.fx5[data-focus=effects]:not(.phone) #rowB{grid-template-columns:.95fr 2.05fr 2.05fr 1.1fr 1.1fr!important}
+  #focusBar{position:fixed;top:10px;right:14px;z-index:400;display:flex;align-items:center;gap:12px;background:#17181bf0;border:1px solid #e8692b;border-radius:8px;padding:7px 8px 7px 14px;box-shadow:0 8px 24px #000a;font:800 12px Helvetica,Arial,sans-serif;letter-spacing:.12em;color:#fff}
+  #focusBar b{color:#e8692b} #focusBar span{text-transform:uppercase} #focusBar #focusZ{font-style:normal;color:#9aa3a8} #focusBar button{font:800 11px Helvetica,Arial,sans-serif;letter-spacing:.08em;background:#e8692b;color:#fff;border:0;border-radius:5px;padding:8px 11px;cursor:pointer} #focusBar button i{font-style:normal;opacity:.75;margin-left:6px}
 </style>
 </head>
 <body>
@@ -870,7 +879,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
     <button id="dmTop" class="fsTop led" title="DeepMind view (same as DEEPMIND VIEW in the SOUND bar)">DeepMind</button>
     <button id="bigBtn" class="fsTop" title="Big view: everything at full size, the rows wrap and the page scrolls">Big view</button>
     <button id="wideBtn" class="fsTop" style="display:none" title="Wide layout for ultrawide screens: Synth and Effects side by side, so the whole interface shows at once. Off = stacked (bigger, scrolls). Remembered.">Wide</button>
-    <span id="sizeCtl" title="Text size in Big view (keys - and =)"><button id="szDn" class="fsTop">A&minus;</button><button id="szUp" class="fsTop">A+</button><i id="szLbl">100%</i></span>
+    <span id="sizeCtl" title="Zoom: everything bigger or smaller (keys - and =). Tip: double-click a section bar (SYNTH, EFFECTS...) to zoom into just that section."><b class="zmLbl">ZOOM</b><button id="szDn" class="fsTop" aria-label="Zoom out">&minus;</button><i id="szLbl">100%</i><button id="szUp" class="fsTop" aria-label="Zoom in">+</button></span>
     <button id="viewBtn" class="fsTop" style="display:none"></button>
     <button id="resetBtn" class="fsTop" title="Forget the saved session and go back to the opening sound" style="display:none">Reset</button>
     <button id="fsBtn" class="fsTop" title="Hide the browser bars (Esc to leave)" style="display:none">Full screen</button>
@@ -1815,6 +1824,7 @@ function sfFit(){
   apply(S);
   const fxOpen=!!(fold.D.find(x=>x.id==='effects')||{}).open;
   const bk=VW+'x'+H; if(VW>=2400&&!fxOpen){ while(bottom()>H+1&&S>1){ S=Math.max(1,S-.01); apply(S); } sfBigS={k:bk,S}; } else if(fxOpen&&sfBigS&&sfBigS.k===bk&&sfBigS.S<S){ S=sfBigS.S; apply(S); }      // the same scale with EFFECTS open as with it closed      // big screens: smaller scale (panel capped + centred) until it fits the height (not with EFFECTS open: then the page scrolls, owner's rule)
+  { const Z=SIZE_Z[sizeLvl]; if(Math.abs(Z-1)>.01){ S=Math.max(.3,Math.min(3,S*Z)); apply(S); } }      // 18 Nov: ZOOM (- / +) scales the one-row layout too (it used to change only the label here); above 100% the rows wrap and the page scrolls
   const cssW=wFor(S); de.classList.add('sf1'); if(cssW>=2000)de.classList.add('fx5'); apply(S);
   let kh=150; const kbOn=sfKeysOpen();
   if(kbOn)for(let i=0;i<5;i++){ kh=Math.min(Math.max(150,3.5*(cssW-120)/29),kh+(H-bottom())/S); de.style.setProperty('--kbH',Math.max(150,kh)+'px'); apply(S); }
@@ -6128,6 +6138,45 @@ function setSize(l){ sizeLvl=Math.max(0,Math.min(SIZE_Z.length-1,l)); try{ local
 document.getElementById('szDn').onclick=function(){ setSize(sizeLvl-1); this.blur(); };
 document.getElementById('szUp').onclick=function(){ setSize(sizeLvl+1); this.blur(); };
 document.getElementById('szLbl').textContent=Math.round(SIZE_Z[sizeLvl]*100)+'%';
+// 18 Nov (owner: "people complain the controls are small"): FOCUS ZOOM. Double-click a section bar (SYNTH, EFFECTS, SOUND...): only that section and the keyboard stay open
+// and the page zooms in as far as the window height allows. Double-click again, Esc or the BACK button returns to the folds and zoom you had (the zoom choice is not saved).
+let focusSt=null, focusPre=null;
+document.addEventListener('mousedown',e=>{ if(PHONE||!fold.made||focusSt)return; const b=e.target.closest&&e.target.closest('.fbar');
+  if(e.detail===2&&focusPre&&Date.now()-focusPre.t<600&&Math.hypot(e.clientX-focusPre.x,e.clientY-focusPre.y2)<12){ e.preventDefault(); focusOn(focusPre.id); return; }      // the 2nd press of a double-click on a bar, even if the 1st click moved the bar (big screens rescale when a section opens)
+  if(b&&e.detail<=1)focusPre={t:Date.now(),id:b.dataset.d,x:e.clientX,y2:e.clientY,open:fold.D.map(d=>[d,d.open]),y:scrollY}; },true);
+function focusOn(id){
+  if(PHONE||!fold.made)return; if(focusSt){ focusOff(); return; }
+  focusSt=focusPre&&Date.now()-focusPre.t<1500?{open:focusPre.open,y:focusPre.y}:{open:fold.D.map(d=>[d,d.open]),y:scrollY}; focusPre=null; focusSt.t0=Date.now();
+  fold.D.forEach(d=>{ if(d.phoneOnly)return; foldSet(d,d.id===id||(d.id==='keys'&&(window.__PLUGIN?!!(focusSt.open.find(([x])=>x===d)||[0,d.open])[1]:true))); });      // plugin (owner 18 Nov): the keyboard stays as it was (folded = you see more of your DAW); the web page opens it
+  fold.D.forEach(d=>{ const b=d.bar||d.btn; if(b)b.classList.toggle('fkeep',d.id===id||d.id==='keys'); });
+  document.documentElement.classList.add('focus'); document.documentElement.dataset.focus=id; scrollTo(0,0); focusFit();
+  const t=(fold.D.find(d=>d.id===id)||{}).bar; let fb=document.getElementById('focusBar');
+  if(!fb){ fb=document.createElement('div'); fb.id='focusBar'; document.body.appendChild(fb); }
+  fb.innerHTML='<b>FOCUS</b><span></span><i id="focusZ"></i><button type="button">&#10005; BACK TO FULL SYNTH <i>Esc</i></button>'; fb.querySelector('span').textContent=t?t.querySelector('b').textContent:id;
+  fb.querySelector('button').onclick=focusOff; scrollTo(0,0); focusFit();
+}
+// focus layout: the page laid out at width (window / S) and scaled by S, the biggest S (up to 3x) at which it fits the window height; keys 150 css px
+function focusFit(){
+  const de=document.documentElement, VW=viewW(), H=innerHeight; de.classList.remove('sf1'); de.classList.toggle('fx5',de.dataset.focus==='effects'); de.style.setProperty('--kbH','150px');      // (a folded keyboard takes no room: the section scales up into it)
+  const apply=S=>{ const w=Math.floor((VW-16)/S)+'px'; synthEl.style.width=w; synthEl.style.minWidth=w; synthEl.style.transform='scale('+S+')'; fitbox.style.width=(synthEl.offsetWidth*S)+'px'; fitbox.style.height=(synthEl.offsetHeight*S)+'px'; };
+  const clipped=()=>[...document.querySelectorAll('#rowB>.sec,#rowA>.sec')].some(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+2);      // a module whose controls no longer fit its column
+  const ok=()=>synthEl.getBoundingClientRect().bottom+scrollY<=H-6&&!clipped();
+  const best=()=>{ let lo=.4, hi=3; apply(hi); if(ok())return hi; for(let i=0;i<14;i++){ const m=(lo+hi)/2; apply(m); if(ok())lo=m; else hi=m; } return lo; };
+  let S=best();
+  if(de.dataset.focus==='effects'){ de.classList.remove('fx5'); const S2=best(); if(S2>=S)S=S2; else de.classList.add('fx5'); }      // effects: five in a row, or Delay + Reverb on top and three below, whichever is bigger
+  apply(S);
+  const lb=document.getElementById('focusZ'); if(lb)lb.textContent=Math.round(S*100)+'%';
+}
+function focusOff(){
+  if(!focusSt)return; const st=focusSt; focusSt=null;
+  st.open.forEach(([d,o])=>foldSet(d,o)); synthEl.style.minWidth='';
+  document.documentElement.classList.remove('focus'); delete document.documentElement.dataset.focus; document.querySelectorAll('.fkeep').forEach(b=>b.classList.remove('fkeep')); const fb=document.getElementById('focusBar'); if(fb)fb.remove();
+  document.getElementById('szLbl').textContent=Math.round(SIZE_Z[sizeLvl]*100)+'%'; lockWidth(); foldRefit(); scrollTo(0,st.y);
+}
+document.addEventListener('click',e=>{ if(!focusSt)return; const b=e.target.closest&&e.target.closest('.fbar'); if(!b)return; e.stopPropagation(); e.preventDefault();
+  if(b.dataset.d==='keys'&&e.detail<=1){ const d=fold.D.find(x=>x.id==='keys'); if(d){ foldSet(d,!d.open); focusFit(); } } },true);      // in focus a single click only folds / unfolds the KEYBOARD (the section grows into the space); a double-click leaves focus      // in focus the bars don't fold on a single click (a double-click leaves focus)
+document.addEventListener('dblclick',e=>{ const b=e.target.closest&&e.target.closest('.fbar'); if(!b||PHONE)return; e.preventDefault(); if(focusSt&&Date.now()-focusSt.t0<700)return; focusOn(b.dataset.d); },true);      // entering happens on the 2nd press (above); this one leaves focus
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&focusSt){ e.preventDefault(); focusOff(); } });
 function bigSet(on){ BIG_PREF=on?'1':'0'; lockWidth(); }
 let bigAutoT=0; addEventListener('resize',()=>{ if(PHONE||(BIG_PREF!=='auto'&&!midPlan()))return; clearTimeout(bigAutoT); bigAutoT=setTimeout(()=>{ try{ lockWidth(); }catch(e){} },150); });   // auto: re-decide when the window changes size
 // Juno / DeepMind view buttons in the header: the real ones sit in the SOUND bar, which starts folded on computers, so these press them and copy their lit state
@@ -7081,6 +7130,7 @@ refreshKeys();
 const synthEl=document.getElementById('synth');
 const fitbox=document.getElementById('fitbox');
 function fit(){
+  if(typeof focusSt!=='undefined'&&focusSt&&!PHONE){ focusFit(); return; }
   synthEl.style.transform='none';
   if(PHONE){ fitbox.style.width='100%'; fitbox.style.height='auto'; return; }   // phone: real size, panels fold instead
   // Computer: scaled to fit the width, as before. If that leaves room below (full screen on a 16:10 MacBook leaves a strip), the keyboard grows to fill it.
@@ -7568,6 +7618,11 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
     let dp=''; try{ dp=JSON.stringify(drumProg()); }catch(x){}
     if(lastDP===null)lastDP=dp;       // the first look: what the song already has stays (the page does not restore its Drums tab yet)
     else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp,name:drumVoice||''}); } },250);
+  // 18 Nov (owner: "people wanna see their DAW"): folding the KEYBOARD shrinks the plugin window to the synth; unfolding gives the height back. Not in focus (focus fills the window).
+  { let t=0; const of=foldSet; foldSet=function(d,on){ const was=d.open; of(d,on);
+      if(d.id==='keys'&&was!==on&&window.__LIVE&&!(typeof focusSt!=='undefined'&&focusSt)){ clearTimeout(t); t=setTimeout(()=>{
+        if(on)J.emitEvent('winH',{restore:true});
+        else J.emitEvent('winH',{h:Math.ceil(document.getElementById('fitbox').getBoundingClientRect().bottom+scrollY+18)}); },150); } }; }
   J.emitEvent('ready',{});
 })();
 </script>

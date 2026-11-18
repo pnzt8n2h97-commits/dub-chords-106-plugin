@@ -147,6 +147,11 @@ HOOKS = r'''
     let dp=''; try{ dp=JSON.stringify(drumProg()); }catch(x){}
     if(lastDP===null)lastDP=dp;       // the first look: what the song already has stays (the page does not restore its Drums tab yet)
     else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp,name:drumVoice||''}); } },250);
+  // 18 Nov (owner: "people wanna see their DAW"): folding the KEYBOARD shrinks the plugin window to the synth; unfolding gives the height back. Not in focus (focus fills the window).
+  { let t=0; const of=foldSet; foldSet=function(d,on){ const was=d.open; of(d,on);
+      if(d.id==='keys'&&was!==on&&window.__LIVE&&!(typeof focusSt!=='undefined'&&focusSt)){ clearTimeout(t); t=setTimeout(()=>{
+        if(on)J.emitEvent('winH',{restore:true});
+        else J.emitEvent('winH',{h:Math.ceil(document.getElementById('fitbox').getBoundingClientRect().bottom+scrollY+18)}); },150); } }; }
   J.emitEvent('ready',{});
 })();
 '''
