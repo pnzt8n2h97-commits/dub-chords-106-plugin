@@ -2,6 +2,7 @@ name: Windows VST3
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'NOTES-*', 'TEST-REPORT-*', 'IDEAS-*']   # notes-only pushes do not rebuild
   workflow_dispatch:
 jobs:
   build:
