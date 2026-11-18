@@ -159,8 +159,7 @@ def rep(old, new, count=1):
 # LED meter: the page's analysers are the silent stand-in, so read the peaks the plugin sends ('level' event, 30 Hz) instead
 rep("a.getFloatTimeDomainData(bufs[ch]); let p=0; for(let i=0;i<bufs[ch].length;i++){ const v=Math.abs(bufs[ch][i]); if(v>p)p=v; }", "let p=window.__lvl?window.__lvl[ch]:0;")
 rep('const P = {};', 'const P = __makeP();')
-# Plugin window: always the full panel scaled to fit the window (no auto "Big view" that scrolls); the Big button still works for the session
-rep("let BIG_PREF='auto'; try{ localStorage.removeItem('dubChords106.big'); }catch(e){}", "let BIG_PREF='0';")
+# (17 Nov night) BIG_PREF stays 'auto' like the web: the synth-first fit (sfFit: one-row synth, compact effects row, keyboard folds) only runs in Big view. Was forced '0' since 11 Nov.
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]
 j = s.rindex('</script>')

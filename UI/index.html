@@ -990,7 +990,7 @@ let PHONE=(()=>{ const q=new URLSearchParams(location.search).get('phone'); if(q
   let v=null; try{ v=localStorage.getItem(VIEW_KEY); }catch(e){} return v==='phone'||(DEVICE_PHONE&&v!=='full'); })();   // v==='phone': the Simple view button on a computer
 document.documentElement.classList.toggle('phone',PHONE);
 // Big view: 'auto' (default) turns it on by itself when the normal panel would be shrunk too small to use (laptops); the button pins it on or off.
-let BIG_PREF='0';      // the BIG VIEW choice is NOT remembered any more: a click on it lasts until the page is reloaded, so one accidental click can never trap the page in a bad layout (owner, 17 Nov)
+let BIG_PREF='auto'; try{ localStorage.removeItem('dubChords106.big'); }catch(e){}      // the BIG VIEW choice is NOT remembered any more: a click on it lasts until the page is reloaded, so one accidental click can never trap the page in a bad layout (owner, 17 Nov)
 let BIG=BIG_PREF==='1'; document.documentElement.classList.toggle('big',BIG);
 const BIG_AUTO_BELOW=.8;
 function viewW(){ const c=document.documentElement.clientWidth; return innerWidth-c>30?c:innerWidth; }      // the screen's width: on a tablet / phone innerWidth grows with a too-wide panel (iPad: 945 on an 810 screen), a computer keeps innerWidth   // auto: Big view when the normal panel would be scaled below 80%
@@ -1805,11 +1805,11 @@ function sfFit(){
   const oneRow=()=>{ const ks=[...rowA.children].filter(e=>e.offsetParent); return new Set(ks.map(e=>e.offsetTop)).size<=1; };
   const bottom=()=>synthEl.getBoundingClientRect().bottom+scrollY+14;
   de.style.setProperty('--kbH','150px');
-  let lo=.5, hi=2; let S;
+  let lo=.35, hi=2; let S;      // 17 Nov night (owner, option A): narrow screens (tablets in landscape, Windows 150% = 1240 px, the 960 px plugin minimum) keep the ONE-ROW synth, just smaller, instead of the old two-row layout that scrolled off the screen
   if(JV){ S=Math.max(.5,Math.min(2,(VW-16)/2265)); apply(S); }      // Juno / DeepMind view: the page keeps EXACTLY the normal (one-row synth) layout and effects rack; only the Juno panel itself is stretched to the width (junoFit)      // Juno / DeepMind view: the page is as wide as the (shorter) panel, so its faders fill the window
   else { apply(hi);
   if(oneRow())S=hi; else { apply(lo); if(!oneRow()){ restore(); de.style.removeProperty('--kbH'); return false; } for(let i=0;i<12;i++){ const m=(lo+hi)/2; apply(m); if(oneRow())lo=m; else hi=m; } S=lo; } }
-  if(S<(isTablet()?.65:.55)){ restore(); de.style.removeProperty('--kbH'); return false; }
+  if(S<(innerWidth>innerHeight?.38:(isTablet()?.65:.55))){ restore(); de.style.removeProperty('--kbH'); return false; }      // the smaller floor (.38) only for landscape screens; portrait tablets keep the stacked layout (it fits them)
   apply(S);
   const fxOpen=!!(fold.D.find(x=>x.id==='effects')||{}).open;
   const bk=VW+'x'+H; if(VW>=2400&&!fxOpen){ while(bottom()>H+1&&S>1){ S=Math.max(1,S-.01); apply(S); } sfBigS={k:bk,S}; } else if(fxOpen&&sfBigS&&sfBigS.k===bk&&sfBigS.S<S){ S=sfBigS.S; apply(S); }      // the same scale with EFFECTS open as with it closed      // big screens: smaller scale (panel capped + centred) until it fits the height (not with EFFECTS open: then the page scrolls, owner's rule)
