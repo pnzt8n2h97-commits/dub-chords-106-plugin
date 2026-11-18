@@ -7506,7 +7506,7 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   const J=window.__J; if(!J)return;
   try{ document.getElementById('start').style.display='none'; ensureAudio(); }catch(e){}
   // the host (GarageBand) records, loops and routes MIDI: hide the web page's own recorder / MIDI-input panels (the looper stays: the plugin records and plays the layers)
-  try{ ['recBarBox'].forEach(k=>{ const e=document.getElementById(k); if(e) e.style.display='none'; });
+  try{ const rb=document.getElementById('recBarBox'); if(rb){ rb.dataset.mode='loop'; ['rmRec','rmLoop','recBtn'].forEach(k=>{ const e=document.getElementById(k); if(e){ const t=k==='recBtn'?e:(e.closest('.rmode')||e); t.style.display='none'; } }); }
     const mb=document.getElementById('midiBtn'); if(mb){ const sc=mb.closest('.sec'); if(sc) sc.style.display='none'; } }catch(e){}
   const known=window.__KNOWN; let seqOnNow=false, lastG='', lastS='';
   const inbound=fn=>{ window.__INBOUND=true; try{ fn(); }finally{ window.__INBOUND=false; } };
