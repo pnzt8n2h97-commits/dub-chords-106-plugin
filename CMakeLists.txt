@@ -6,7 +6,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0")
 add_subdirectory(JUCE)
 
-# Mac: AU + VST3. Windows: VST3 only, with the Edge WebView2 browser linked statically (no extra DLL to ship).
+# Mac: AU + VST3. Windows: VST3 + Standalone, with the Edge WebView2 browser linked statically (no extra DLL to ship).
 if(APPLE)
     set(DUB_FORMATS AU VST3)
     set(DUB_WEBVIEW2 FALSE)
@@ -16,7 +16,7 @@ elseif(UNIX)
     set(DUB_WEBVIEW2 FALSE)
     set(DUB_MIDI_OUT FALSE)
 else()
-    set(DUB_FORMATS VST3)
+    set(DUB_FORMATS VST3 Standalone)     # Windows: VST3 plugin and (19 Nov 2026) a standalone app
     set(DUB_WEBVIEW2 TRUE)
     set(DUB_MIDI_OUT FALSE)
 endif()
