@@ -56,8 +56,10 @@ jobs:
       - name: Standalone smoke test (starts, stays up 12 s, screenshot)
         shell: pwsh
         run: |
+          (New-Object -ComObject Shell.Application).MinimizeAll()
           $p = Start-Process -FilePath "build/DubChords_artefacts/Release/Standalone/Dub Chords 106.exe" -PassThru
-          Start-Sleep -Seconds 12
+          Start-Sleep -Seconds 15
+          Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "window: " + $_.ProcessName + " | " + $_.MainWindowTitle }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
