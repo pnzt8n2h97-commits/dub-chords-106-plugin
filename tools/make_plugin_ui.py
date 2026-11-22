@@ -3,7 +3,7 @@
 The page keeps the web app's look and controls; the audio engine is swapped for a silent stand-in (the plugin makes the sound) and
 the controls talk to the plugin through the JUCE event bridge. Run after the web app changes:  python3 tools/make_plugin_ui.py"""
 import sys, os
-SRC = os.environ.get('DC_SRC') or os.path.expanduser('~/Desktop/dub-chords/index.html')
+SRC = os.environ.get('DC_SRC') or os.path.expanduser('~/Desktop/DubChords/dub-chords/index.html')
 DST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'UI', 'index.html')
 s = open(SRC, encoding='utf-8').read()
 
@@ -116,7 +116,12 @@ HOOKS = r'''
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm;
     const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length)lp.layers.push({vol:1,mute:false});
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
-    const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|'); if(key!==lpKey){ lpKey=key; lpUI(); lpRefreshGains(); }
+    const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|');
+    if(key!==lpKey){ const had=lpKey?+lpKey.split('|')[5]:0; lpKey=key;
+      LL.forEach((x,i)=>{ const l=lp.layers[i]; if(Array.isArray(x.eq))l.eq=x.eq.map(v=>+v); if(Array.isArray(x.fx))l.fx=x.fx.map(v=>Math.round(+v)); l.flt=Math.round(+x.flt||0); });      // the mixer strips as the plugin has them
+      lp.layers.forEach(l=>{ if(!l.met)l.met={pk:0,fftSize:512,getFloatTimeDomainData(b){ b.fill(0); b[0]=this.pk; }}; });      // strip meters: the peaks come from the plugin ('loopMeters')
+      lpUI(); lpRefreshGains(); try{ lpMeterRun(); }catch(x){}
+      if(!had&&LL.length)setTimeout(()=>{ try{ mixFocusUpd(true); }catch(x){} },0); }      // the first layer: the mixer opens in focus, like the web
     loopProg.style.width=(e.state>=2?e.pos*100:0)+'%';
     const n=e.n+1;
     if(e.state===1) lpSay(e.layer?'Layer '+n+' starts when the loop comes round. Play now.':'Count-in…  recording starts on the next bar line. Play now.');
@@ -132,7 +137,11 @@ HOOKS = r'''
   loopWav.onclick=()=>{ J.emitEvent('loopExport',{mode:'wav'}); loopWav.blur(); };
   loopStems.onclick=()=>{ J.emitEvent('loopExport',{mode:'stems'}); loopStems.blur(); };
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
-  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l)}); };
+  // mixer strips (21 Nov): level, mute, EQ, FILTER, DELAY / REVERB of a layer go to the plugin; the knobs call lpPersist, which the plugin has no use for otherwise
+  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0]}); };
+  lpPersist=function(){ lp.layers.forEach(lpApplyGain); };
+  lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
+  J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); });
   lpSay('Press play in GarageBand, then LOOP: it records from the next bar line and repeats; + LAYER adds more.');
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
   const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
@@ -148,9 +157,11 @@ HOOKS = r'''
     if(lastDP===null)lastDP=dp;       // the first look: what the song already has stays (the page does not restore its Drums tab yet)
     else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp,name:drumVoice||''}); } },250);
   // 18 Nov (owner: "people wanna see their DAW"): folding the KEYBOARD shrinks the plugin window to the synth; unfolding gives the height back. Not in focus (focus fills the window).
+  // 21 Nov: STEPS (the step pads) the same way: either folded = the window fits what is left; both open = the height you had.
   { let t=0; const of=foldSet; foldSet=function(d,on){ const was=d.open; of(d,on);
-      if(d.id==='keys'&&was!==on&&window.__LIVE&&!(typeof focusSt!=='undefined'&&focusSt)){ clearTimeout(t); t=setTimeout(()=>{
-        if(on)J.emitEvent('winH',{restore:true});
+      if((d.id==='keys'||d.id==='steps')&&was!==on&&window.__LIVE&&!(typeof focusSt!=='undefined'&&focusSt)){ clearTimeout(t); t=setTimeout(()=>{
+        const open=id=>{ const x=fold.D.find(y=>y.id===id); return !x||x.open; };
+        if(open('keys')&&open('steps'))J.emitEvent('winH',{restore:true});
         else J.emitEvent('winH',{h:Math.ceil(document.getElementById('fitbox').getBoundingClientRect().bottom+scrollY+18)}); },150); } }; }
   J.emitEvent('ready',{});
 })();

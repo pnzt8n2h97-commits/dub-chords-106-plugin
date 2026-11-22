@@ -70,7 +70,7 @@ target_link_libraries(HostTest PRIVATE "-framework CoreAudioKit" juce::juce_audi
 juce_add_console_app(LooperTest PRODUCT_NAME "LooperTest")
 target_sources(LooperTest PRIVATE test/loopertest/main.cpp)
 target_compile_definitions(LooperTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
-target_link_libraries(LooperTest PRIVATE juce::juce_core juce::juce_recommended_config_flags)
+target_link_libraries(LooperTest PRIVATE juce::juce_core juce::juce_dsp juce::juce_recommended_config_flags)
 
 # Windows: load the built VST3 like a DAW, check the sound + state, open the editor for a screenshot (test/wintest; CI only)
 if(WIN32)

@@ -121,7 +121,7 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     for (auto& b : air) b.reset();
     airDb = -1; gateG = 0; gateX = 0; gateLeft = 0;
     freeTime = 0;
-    looper.prepare (sampleRate); clickGen.prepare (sampleRate); looper.noteCounter = &synth.notesStarted;
+    looper.prepare (sampleRate, juce::jmax (4096, samplesPerBlock)); clickGen.prepare (sampleRate); looper.noteCounter = &synth.notesStarted;
 }
 
 bool DubChordsProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -263,7 +263,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         if (l.isLocked()) { synth.setPatterns (arpPat, seqPat, seqSlots); patSeen = patVersion.load(); }
     }
 
-    double ppq = 0, barBeats = 4; bool synced = false, hostDriven = false;
+    double ppq = 0, barBeats = 4, cyc0 = 0, cyc1 = 0; bool synced = false, hostDriven = false, cycOn = false;
     if (auto* ph = getPlayHead())
         if (auto pos = ph->getPosition())
         {
@@ -271,6 +271,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
                 if (auto b = pos->getBpm()) if (*b > 1) { manualBpm.store (*b, std::memory_order_relaxed); hostDriven = true; }
             if (auto ts = pos->getTimeSignature()) if (ts->denominator > 0) barBeats = ts->numerator * 4.0 / ts->denominator;
             if (auto p = pos->getPpqPosition()) { ppq = *p; synced = pos->getIsPlaying(); }
+            if (pos->getIsLooping()) if (auto lp = pos->getLoopPoints()) { cycOn = lp->ppqEnd > lp->ppqStart; cyc0 = lp->ppqStart; cyc1 = lp->ppqEnd; }      // the host's cycle: the looper follows it
         }
     bpm = manualBpm.load (std::memory_order_relaxed);      // the box's tempo; the host's while it plays (copied in above)
     hostLock.store (hostDriven, std::memory_order_relaxed);
@@ -299,7 +300,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         renderFx (l + start, r + start, len, ppqHere, synced);
         const int lst = looper.state.load();
         const double lTgt = looper.armTarget.load(), lOrg = looper.recOrigin.load(), pps = bpm / 60.0 / sr;
-        looper.process (l + start, r + start, len, ppqHere, bpm, barBeats, synced);
+        looper.process (l + start, r + start, len, ppqHere, bpm, barBeats, synced, cycOn, cyc0, cyc1);
         if (synced)       // count-in + metronome: after the looper, so the clicks are heard but not recorded
         {
             const bool cOn = clickOn.load();

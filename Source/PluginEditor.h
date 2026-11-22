@@ -55,14 +55,23 @@ public:
             .withEventListener ("loopUndo",   [this] (juce::var) { proc.looper.undo(); pushLoop (true); })
             .withEventListener ("loopClear",  [this] (juce::var) { proc.looper.clear(); pushLoop (true); })
             .withEventListener ("loopPlay",   [this] (juce::var v) { proc.looper.playing.store ((bool) v.getProperty ("on", true)); pushLoop (true); })
-            .withEventListener ("loopLayer",  [this] (juce::var v) { proc.looper.setLayer ((int) v.getProperty ("i", -1), (float) (double) v.getProperty ("vol", 1.0), (bool) v.getProperty ("mute", false)); })
+            .withEventListener ("loopLayer",  [this] (juce::var v)
+            {
+                const int i = (int) v.getProperty ("i", -1);
+                proc.looper.setLayer (i, (float) (double) v.getProperty ("vol", 1.0), (bool) v.getProperty ("mute", false));
+                const juce::var eq = v.getProperty ("eq", {}), fx = v.getProperty ("fx", {});      // mixer strip (21 Nov): EQ dB LOW / MID / HIGH, FILTER, DELAY / REVERB %
+                auto at = [] (const juce::var& a, int k) { return a.isArray() && k < a.size() ? (float) (double) a[k] : 0.0f; };
+                if (eq.isArray() || fx.isArray() || v.hasProperty ("flt"))
+                    proc.looper.setStrip (i, at (eq, 0), at (eq, 1), at (eq, 2), (float) (double) v.getProperty ("flt", 0.0), at (fx, 0) / 100.0f, at (fx, 1) / 100.0f);
+            })
             .withEventListener ("loopExport", [this] (juce::var v) { exportLoop (v.getProperty ("mode", "wav").toString() == "stems"); })
-            .withEventListener ("winH", [this] (juce::var v)      // keyboard folded: the window shrinks to the synth (you see more of the DAW); unfolded: the height you had comes back
+            .withEventListener ("winH", [this] (juce::var v)      // keyboard and / or STEPS folded: the window shrinks to the synth (you see more of the DAW); unfolded: the height you had comes back
             {
                 if ((bool) v.getProperty ("restore", false)) { if (tallH > 0) setSize (getWidth(), tallH); tallH = 0; return; }
                 const int h = (int) v.getProperty ("h", 0) + 32;      // + the Import / Export bar on top
-                if (h < 200 || h >= getHeight()) return;
-                if (tallH == 0) tallH = getHeight();
+                if (h < 200) return;
+                if (tallH == 0) { if (h >= getHeight()) return; tallH = getHeight(); }
+                if (h >= tallH) { setSize (getWidth(), tallH); tallH = 0; return; }      // STEPS / KEYS opened again: grow, never past the height you had
                 setSize (getWidth(), juce::jmax (300, h));
             })
             .withEventListener ("setParam", [this] (juce::var v)
@@ -159,7 +168,13 @@ private:
         o->setProperty ("pos", (double) ps); o->setProperty ("playing", pl); o->setProperty ("layer", kl);
         o->setProperty ("bars", lo.bars.load()); o->setProperty ("bpm", lo.bpm0.load());
         juce::Array<juce::var> ls;
-        for (int i = 0; i < n; ++i) if (auto* ly = lo.layerIfAny (i)) { auto* e = new juce::DynamicObject(); e->setProperty ("vol", (double) ly->vol.load()); e->setProperty ("mute", ly->mute.load()); ls.add (juce::var (e)); }
+        for (int i = 0; i < n; ++i) if (auto* ly = lo.layerIfAny (i))
+        {
+            auto* e = new juce::DynamicObject(); e->setProperty ("vol", (double) ly->vol.load()); e->setProperty ("mute", ly->mute.load());
+            juce::Array<juce::var> eq, fx; for (auto& g : ly->strip.eq) eq.add ((double) g.load()); fx.add ((double) ly->strip.sendD.load() * 100.0); fx.add ((double) ly->strip.sendR.load() * 100.0);
+            e->setProperty ("eq", eq); e->setProperty ("fx", fx); e->setProperty ("flt", (double) ly->strip.flt.load());      // the page shows the strips as the plugin has them (after the editor reopens)
+            ls.add (juce::var (e));
+        }
         o->setProperty ("layers", ls);
         web->emitEventIfBrowserIsVisible ("loop", juce::var (o));
     }
@@ -187,12 +202,8 @@ private:
             {
                 auto f = fc.getResult(); if (f == juce::File()) return;
                 auto& lo2 = proc.looper; if (lo2.numLayers() != nl) return;
-                std::vector<float> L ((size_t) N, 0.0f), R ((size_t) N, 0.0f); bool any = false; float pk = 0;
-                for (int k = 0; k < nl; ++k)
-                {
-                    auto* ly = lo2.layer (k); if (ly->mute.load()) continue; any = true; const float v = ly->vol.load();
-                    for (int i = 0; i < N; ++i) { L[(size_t) i] += ly->d[0][(size_t) i] * v; R[(size_t) i] += ly->d[1][(size_t) i] * v; }
-                }
+                std::vector<float> L, R; float pk = 0;
+                const bool any = lo2.renderMix (L, R);      // EQ / FILTER / fader / DELAY + REVERB, like the live mix
                 if (! any) { status.setText ("Every layer is muted, so the mix would be silent", juce::dontSendNotification); return; }
                 for (int i = 0; i < N; ++i) pk = juce::jmax (pk, std::abs (L[(size_t) i]), std::abs (R[(size_t) i]));
                 writeWav (f.withFileExtension ("wav"), L.data(), R.data(), N, rate, pk > 0 ? 0.891f / pk : 1.0f);   // peak at -1 dBFS
@@ -244,6 +255,8 @@ private:
         if (showGeneric) return;
         pushChanged();
         pushLoop (false); proc.looper.purge();
+        { const int nl = proc.looper.count.load();      // strip meters (21 Nov): each layer's peak after its fader since the last tick
+          if (nl > 0) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
         { const int sr2 = proc.takeSeqRec(); if (sr2 >= 0) { auto* o = new juce::DynamicObject(); o->setProperty ("go", sr2 == 1); web->emitEventIfBrowserIsVisible ("seqrec", juce::var (o)); } }

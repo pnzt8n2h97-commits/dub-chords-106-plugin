@@ -5,13 +5,22 @@
 // - Layers play back after the instrument, indexed by the host's PPQ position, so they stay locked to GarageBand's transport
 //   (loop / locate / tempo change follow the host; a tempo change varispeeds the layers). Silent while the transport is stopped.
 // - A new layer records the instrument only, never the old layers. Layers are unlimited (memory only: ~1 MB per bar per layer).
+// - Recording is written by the host's POSITION (owner 18 Nov: a layer came out "mid measure" in GarageBand): every sample goes to the loop position the host
+//   reports, the same way playback reads, so a cycle jump, a locate or a start off the bar line can never shift a layer. A recording is done when every sample
+//   of the loop has been written once (or after two loop lengths of playing, if the host kept jumping inside the loop: the unplayed part stays silent).
+// - Host cycle (owner 18 Nov: "follow"): if the cycle is on when LOOP is pressed, the loop IS the cycle (its start and length, 1 beat .. 64 bars) instead of N bars.
+//   The count-in counts played beats, not positions, so it also works when the cycle jumps back in the middle of it.
 // - Tempo follow (time stretch, same pitch): every layer keeps its original recording (at bpm0). When the host tempo has stood still for ~0.5 s
 //   and is more than 0.6 % away from the tempo a layer's buffer was made for, a worker thread re-stretches the layer FROM ITS ORIGINAL (WSOLA, LoopStretch.h,
 //   port of the web looper) and the audio thread swaps to the new buffer with a 30 ms crossfade. Meanwhile (and for small changes) playback is varispeed,
 //   as before. Exports (WAV / STEMS) are the original recordings.
-// Threads: the message thread calls request / cancel / undo / clear / setLayer; the audio thread calls process.
+// - MIXER (21 Nov 2026, port of the web loop mixer): every layer goes through its EQ + DJ FILTER (LoopMix.h), then its fader; DELAY / REVERB sends (after
+//   the fader) feed one shared tape delay + reverb. The settings come from the page (setStrip); peaks after the fader go back to the page's strip meters.
+//   The WAV mix export (renderMix) runs the same chain offline; STEMS stay as recorded.
+// Threads: the message thread calls request / cancel / undo / clear / setLayer / setStrip / renderMix; the audio thread calls process.
 #include <juce_core/juce_core.h>
 #include "LoopStretch.h"
+#include "LoopMix.h"
 #include <array>
 #include <algorithm>
 #include <atomic>
@@ -28,6 +37,8 @@ public:
     struct Layer
     {
         std::vector<float> d[2]; int N = 0; std::atomic<float> vol { 1.f }; std::atomic<bool> mute { false };   // d / N: the original recording (at HostLooper::bpm0)
+        loopmix::Strip strip;                          // EQ / FILTER / sends (page) + the strip meter's peak
+        loopmix::StripDsp dsp;                         // audio thread only
         std::atomic<Buf*> cur { nullptr };            // what plays now (nullptr = the original); owned by curOwner
         double obpm = 120, ospb = 24000;               // the tempo the original was recorded at (a layer added later may differ from the first one) and its samples per beat
         std::atomic<double> pbpm { 0 };               // the tempo cur was made for (the original's tempo when cur is nullptr)
@@ -46,7 +57,12 @@ public:
     HostLooper() : worker (*this) {}
     ~HostLooper() { abortStretch.store (true); worker.stopThread (30000); }
 
-    void prepare (double sampleRate) { sr = sampleRate; if (! worker.isThreadRunning()) worker.startThread(); }
+    void prepare (double sampleRate, int maxBlock = 4096)
+    {
+        sr = sampleRate; if (! worker.isThreadRunning()) worker.startThread();
+        cap = juce::jmax (512, maxBlock); for (auto* v : { &tL, &tR, &sdL, &sdR, &srL, &srR }) v->assign ((size_t) cap, 0.0f);
+        fx.prepare (sr, cap); fxTail = 0;
+    }
 
     // ---------------- message thread ----------------
     bool request (int nBars, bool asLayer)
@@ -61,14 +77,18 @@ public:
         while ((int) owned.size() > cnt) { toGrave (std::move (owned.back())); owned.pop_back(); }   // a stale, never-published recording
         if (! asLayer)
         {
-            bars.store (nBars); bpm0.store (hostBpm.load());
+            bpm0.store (hostBpm.load());
             spb0 = sr * 60.0 / hostBpm.load();
-            loopBeats = nBars * hostBarBeats.load();
+            const double bb = hostBarBeats.load(), c0 = hostCycleStart.load(), c1 = hostCycleEnd.load();
+            useCycle = hostCycleOn.load() && c1 - c0 >= 1.0 && c1 - c0 <= 64.0 * bb;
+            if (useCycle) { loopBeats = c1 - c0; cycleOrg = c0; bars.store (juce::jmax (1, (int) std::lround (loopBeats / bb))); }
+            else          { loopBeats = nBars * bb; bars.store (nBars); }
         }
         auto l = std::make_shared<Layer>();
         l->obpm = hostBpm.load(); l->ospb = sr * 60.0 / l->obpm; l->pbpm.store (l->obpm);
         l->N = juce::jmax (16, (int) std::lround (loopBeats * l->ospb));
         for (auto& v : l->d) v.assign ((size_t) l->N + (size_t) sr, 0.0f);
+        cov.assign ((size_t) l->N, 0); beatsLeft = -1.0e30;
         recPtr.store (l.get()); owned.push_back (l);
         cancelReq.store (false); kindLayer.store (asLayer); say (MNone); pos.store (0);
         armTarget.store (-1.0e30);
@@ -99,6 +119,59 @@ public:
         const juce::ScopedLock sl (lock);
         if (i >= 0 && i < count.load() && i < (int) owned.size()) { owned[(size_t) i]->vol.store (juce::jlimit (0.0f, 1.25f, v)); owned[(size_t) i]->mute.store (m); }
     }
+    // the mixer strip of layer i (EQ dB LOW / MID / HIGH, FILTER -100..100, sends 0..1)
+    void setStrip (int i, float lo, float mid, float hi, float flt, float sd, float sv)
+    {
+        const juce::ScopedLock sl (lock);
+        if (i < 0 || i >= (int) owned.size()) return;
+        auto& st = owned[(size_t) i]->strip;
+        st.eq[0].store (juce::jlimit (-12.0f, 12.0f, lo)); st.eq[1].store (juce::jlimit (-12.0f, 12.0f, mid)); st.eq[2].store (juce::jlimit (-12.0f, 12.0f, hi));
+        st.flt.store (juce::jlimit (-100.0f, 100.0f, flt)); st.sendD.store (juce::jlimit (0.0f, 1.0f, sd)); st.sendR.store (juce::jlimit (0.0f, 1.0f, sv));
+    }
+    // the strip meter: the biggest peak (after the fader) since the last call
+    float takePeak (int i) { const juce::ScopedLock sl (lock); return i >= 0 && i < count.load() && i < (int) owned.size() ? owned[(size_t) i]->strip.peak.exchange (0.0f) : 0.0f; }
+    // WAV mix export (message thread, idle): every audible layer through its EQ / FILTER (two loops in, the second out, so the filters are already running
+    // at the seam), times its fader; the sends through a fresh delay + reverb over three loops, the last one out (the tails wrap round like they do live).
+    bool renderMix (std::vector<float>& L, std::vector<float>& R)
+    {
+        if (state.load() != Idle) return false;
+        std::vector<std::shared_ptr<Layer>> snap;
+        { const juce::ScopedLock sl (lock); for (int i = 0; i < count.load() && i < (int) owned.size(); ++i) snap.push_back (owned[(size_t) i]); }
+        if (snap.empty()) return false;
+        const int N = snap[0]->N; const int B = 2048; L.assign ((size_t) N, 0.0f); R.assign ((size_t) N, 0.0f);
+        std::vector<float> DL ((size_t) N, 0.0f), DR ((size_t) N, 0.0f), RL ((size_t) N, 0.0f), RR ((size_t) N, 0.0f), a ((size_t) 2 * N), b ((size_t) 2 * N);
+        bool any = false, sends = false;
+        for (auto& l : snap)
+        {
+            if (l->mute.load()) continue; any = true; const float v = l->vol.load();
+            for (int i = 0; i < 2 * N; ++i) { const int k = (i % N) < l->N ? i % N : 0; a[(size_t) i] = l->d[0][(size_t) k]; b[(size_t) i] = l->d[1][(size_t) k]; }
+            loopmix::StripDsp d; for (int o = 0; o < 2 * N; o += B) d.process (l->strip, sr, a.data() + o, b.data() + o, juce::jmin (B, 2 * N - o), false);
+            const float sd = l->strip.sendD.load() * v, sv = l->strip.sendR.load() * v; sends = sends || sd > 0 || sv > 0;
+            for (int i = 0; i < N; ++i)
+            {
+                const float x = a[(size_t) (N + i)], y = b[(size_t) (N + i)];
+                L[(size_t) i] += x * v; R[(size_t) i] += y * v; DL[(size_t) i] += x * sd; DR[(size_t) i] += y * sd; RL[(size_t) i] += x * sv; RR[(size_t) i] += y * sv;
+            }
+        }
+        if (! any) return false;
+        if (sends)
+        {
+            auto f = std::make_unique<loopmix::SendFx>(); f->prepare (sr, B);
+            std::vector<float> z0 ((size_t) B, 0.0f), z1 ((size_t) B, 0.0f), z2 ((size_t) B, 0.0f), z3 ((size_t) B, 0.0f), o0 ((size_t) B), o1 ((size_t) B);
+            for (int t = 0; t < 600 && f->irLength() == 0; ++t) { std::fill (z2.begin(), z2.end(), 0.0f); std::fill (z3.begin(), z3.end(), 0.0f); f->process (z0.data(), z1.data(), z2.data(), z3.data(), o0.data(), o1.data(), 64, bpm0.load()); juce::Thread::sleep (5); }      // the convolver loads its IR on a background thread
+            f->reset();
+            std::vector<float> dl ((size_t) B), dr ((size_t) B), rl ((size_t) B), rr ((size_t) B), ol ((size_t) B), orr ((size_t) B);
+            for (int pass = 0; pass < 3; ++pass)
+                for (int o = 0; o < N; o += B)
+                {
+                    const int m = juce::jmin (B, N - o);
+                    for (int i = 0; i < m; ++i) { dl[(size_t) i] = DL[(size_t) (o + i)]; dr[(size_t) i] = DR[(size_t) (o + i)]; rl[(size_t) i] = RL[(size_t) (o + i)]; rr[(size_t) i] = RR[(size_t) (o + i)]; ol[(size_t) i] = orr[(size_t) i] = 0.0f; }
+                    f->process (dl.data(), dr.data(), rl.data(), rr.data(), ol.data(), orr.data(), m, bpm0.load());
+                    if (pass == 2) for (int i = 0; i < m; ++i) { L[(size_t) (o + i)] += ol[(size_t) i]; R[(size_t) (o + i)] += orr[(size_t) i]; }
+                }
+        }
+        return true;
+    }
     // layers for export (only while idle)
     int numLayers() const { return state.load() == Idle ? juce::jmin (count.load(), (int) owned.size()) : 0; }
     const Layer* layer (int i) const { return owned[(size_t) i].get(); }
@@ -113,57 +186,137 @@ public:
 
     // ---------------- audio thread ----------------
     // L / R hold the instrument's output for this block; the looper records it, then adds the layers.
-    void process (float* L, float* R, int n, double ppq0, double tempo, double barBeats, bool hostPlay)
+    // cycleOn / cyc0 / cyc1: the host's cycle (loop) region in PPQ, if it reports one.
+    void process (float* L, float* R, int n, double ppq0, double tempo, double barBeats, bool hostPlay, bool cycleOn = false, double cyc0 = 0, double cyc1 = 0)
     {
         hostBpm.store (tempo); hostBarBeats.store (barBeats); hostPlaying.store (hostPlay);
+        hostCycleOn.store (cycleOn); hostCycleStart.store (cyc0); hostCycleEnd.store (cyc1);
         int st = state.load (std::memory_order_acquire);
         if (st != Idle && cancelReq.exchange (false) && st != Tail) { toIdle (MCancelled); st = Idle; }
         if (! hostPlay)
         {
             if (st == Armed || st == Recording) toIdle (MHostStopped);
             else if (st == Tail) { fold (recIdx - recPtr.load()->N); toIdle (MDone); }
+            wasPlaying = false;
             return;
         }
         const int cnt = count.load (std::memory_order_acquire);
         const double pps = tempo / 60.0 / sr;
-        int from = 0, pubAt = -1; Layer* pub = nullptr;
+        int from = 0, pubAt = -1; Layer* pub = nullptr; double pubBeats = 0.0;
+
+        // PLAY ALWAYS GOES BACK TO 1 (owner 18 Nov: the loop "resumed" mid phrase when GarageBand played from elsewhere): when the host starts playing,
+        // or jumps while playing (a locate, NOT the cycle wrapping round), the phrase starts again from its beginning at the bar line where playback
+        // starts (the next one if it starts inside a bar; silent until then). All layers move together, so they never slide against each other.
+        {
+            bool restart = ! wasPlaying;
+            if (wasPlaying && std::abs (ppq0 - lastEnd) > 0.05)
+            {
+                const bool wrap = cycleOn && cyc1 > cyc0 && lastEnd >= cyc1 - 0.05 && std::abs (ppq0 - (lastEnd - (cyc1 - cyc0))) < 0.05;
+                if (! wrap) restart = true;
+            }
+            wasPlaying = true; lastEnd = ppq0 + n * pps;
+            if (restart && cnt > 0)
+            {
+                if (st == Recording) { toIdle (MCancelled); st = Idle; }       // a locate in the middle of a layer: that take is dropped
+                if (st == Idle || st == Armed)
+                {
+                    const double bb = barBeats > 0 ? barBeats : 4.0;
+                    originPpq = std::ceil ((ppq0 - 1e-3) / bb) * bb; recOrigin.store (originPpq);
+                    waitStart = ppq0 < originPpq - 1e-9;
+                    if (st == Armed) beatsLeft = -1.0e30;                          // an armed layer counts in to the new phrase start
+                }
+            }
+        }
 
         if (st == Armed)
         {
+            // the loop start (first loop: the next bar line, or the cycle start when following the cycle; a layer: the loop start), at least a full
+            // four-beat count-in away, like the web. Counted in played beats, so a cycle jump during the count-in does not move it.
             const bool lay = kindLayer.load();
-            const double grid = lay ? loopBeats : barBeats, org = lay ? originPpq : 0.0;
-            if (armTarget.load() < -1.0e29)        // the first block of this arming: the bar line (loop start for a layer) at least a full four-beat count-in away, like the web
-                armTarget.store (org + std::ceil ((ppq0 + 4.1 - org) / grid - 1e-9) * grid);
-            const double bPpq = armTarget.load();
-            const double di = std::ceil ((bPpq - ppq0) / pps - 1e-6);
-            if (di < n) { from = juce::jmax (0, (int) di); recIdx = 0; if (! lay) originPpq = bPpq; recOrigin.store (originPpq); st = Recording; state.store (Recording); }
+            const double grid = (lay || useCycle) ? loopBeats : barBeats, org = lay ? originPpq : (useCycle ? cycleOrg : 0.0);
+            if (beatsLeft < -1.0e29)
+            {
+                double p = std::fmod (ppq0 - org, grid); if (p < 0) p += grid;
+                double left = grid - p; if (left > grid - 1e-6) left = 0.0;
+                while (left < 4.1) left += grid;
+                beatsLeft = left;
+            }
+            armTarget.store (ppq0 + beatsLeft);                                 // in this block's PPQ: the count-in clicks use it
+            const double di = std::ceil (beatsLeft / pps - 1e-6);
+            if (di < n)
+            {
+                from = juce::jmax (0, (int) di);
+                if (! lay) { const double sp = ppq0 + from * pps; originPpq = org + std::round ((sp - org) / grid) * grid; }
+                recOrigin.store (originPpq); recIdx = 0; lastIdx = -1; covered = 0; recBeats = 0.0;
+                st = Recording; state.store (Recording);
+            }
+            else beatsLeft -= n * pps;
         }
         if (st == Recording || st == Tail)
         {
             Layer* r = recPtr.load(); const int N = r->N, total = N + (int) sr;
+            const double spb = r->ospb;
             for (int j = from; j < n; ++j)
             {
-                r->d[0][(size_t) recIdx] = L[j]; r->d[1][(size_t) recIdx] = R[j]; ++recIdx;
-                if (recIdx == N && st == Recording)
+                if (st == Recording)
                 {
-                    float pk = 0; for (int i = 0; i < N; ++i) pk = juce::jmax (pk, std::abs (r->d[0][(size_t) i]), std::abs (r->d[1][(size_t) i]));
-                    if (pk < 1e-3f) { toIdle (MNothing); st = Idle; break; }
-                    slots[(size_t) cnt] = r; count.store (cnt + 1, std::memory_order_release);   // it plays from the next sample on
-                    pub = r; pubAt = j + 1; st = Tail; state.store (Tail);
-                    countAtEnd = noteCounter ? noteCounter->load() : 0;
+                    double lp = std::fmod (ppq0 + j * pps - originPpq, loopBeats); if (lp < 0) lp += loopBeats;      // where the host is in the loop
+                    int idx = (int) std::floor (lp * spb + 0.5); if (idx >= N) idx -= N;
+                    if (lastIdx >= 0 && (idx - lastIdx + N) % N == 2) put (r, (lastIdx + 1) % N, L[j], R[j]);       // rounding skipped one sample
+                    put (r, idx, L[j], R[j]); lastIdx = idx; recBeats += pps;
+                    if (covered >= N || recBeats >= 2.0 * loopBeats)
+                    {
+                        float pk = 0; for (int i = 0; i < N; ++i) pk = juce::jmax (pk, std::abs (r->d[0][(size_t) i]), std::abs (r->d[1][(size_t) i]));
+                        if (pk < 1e-3f) { toIdle (MNothing); st = Idle; break; }
+                        slots[(size_t) cnt] = r; count.store (cnt + 1, std::memory_order_release);   // it plays from the next sample on
+                        pub = r; pubAt = j + 1; pubBeats = std::fmod (lp + pps, loopBeats);
+                        st = Tail; state.store (Tail); recIdx = N;
+                        countAtEnd = noteCounter ? noteCounter->load() : 0;
+                    }
                 }
-                if (recIdx >= total) { fold ((int) sr); toIdle (MDone); st = Idle; break; }
+                else
+                {
+                    r->d[0][(size_t) recIdx] = L[j]; r->d[1][(size_t) recIdx] = R[j]; ++recIdx;     // the 1 s tail, in time order
+                    if (recIdx >= total) { fold ((int) sr); toIdle (MDone); st = Idle; break; }
+                }
             }
-            if (st == Recording) pos.store ((float) recIdx / (float) N);
+            if (st == Recording) pos.store ((float) covered / (float) N);
             else if (st == Tail) pos.store (1.0f);
         }
         else pos.store (0.0f);
 
         if (playing.load() && (cnt > 0 || pub))
         {
-            double p0 = std::fmod (ppq0 - originPpq, loopBeats); if (p0 < 0) p0 += loopBeats;      // beats into the loop at the start of the block
-            for (int k = 0; k < cnt; ++k) { Layer* l = slots[(size_t) k]; if (! l->mute.load()) mixLayer (l, L, R, n, 0, p0, pps, l->vol.load()); }
-            if (pub && pubAt < n && ! pub->mute.load()) mixLayer (pub, L, R, n, pubAt, 0.0, pps, pub->vol.load());
+            int m0 = 0;                                                    // after a restart inside a bar: silent until the phrase starts
+            if (waitStart) { const double d = (originPpq - ppq0) / pps; if (d >= n) m0 = n; else { m0 = juce::jmax (0, (int) std::ceil (d - 1e-6)); waitStart = false; } }
+            double p0 = std::fmod (ppq0 + m0 * pps - originPpq, loopBeats); if (p0 < 0) p0 += loopBeats;      // beats into the loop at sample m0
+            const bool canMix = n <= cap; bool anySend = false;
+            if (canMix) for (auto* v : { &sdL, &sdR, &srL, &srR }) std::fill (v->begin(), v->begin() + n, 0.0f);
+            auto one = [&] (Layer* l, int from, double beats)      // one layer: its buffer -> EQ + FILTER -> fader -> out, and into the sends
+            {
+                if (l->mute.load()) return;
+                const float g = l->vol.load();
+                if (! canMix) { mixLayer (l, L, R, n, from, beats, pps, g); return; }      // a block bigger than prepared for: no mixer this block
+                std::fill (tL.begin(), tL.begin() + n, 0.0f); std::fill (tR.begin(), tR.begin() + n, 0.0f);
+                mixLayer (l, tL.data(), tR.data(), n, from, beats, pps, 1.0f);
+                l->dsp.process (l->strip, sr, tL.data(), tR.data(), n);
+                const float sd = l->strip.sendD.load (std::memory_order_relaxed) * g, sv = l->strip.sendR.load (std::memory_order_relaxed) * g; float pk = 0;
+                for (int j = 0; j < n; ++j)
+                {
+                    const float a = tL[(size_t) j] * g, b = tR[(size_t) j] * g; L[j] += a; R[j] += b; pk = juce::jmax (pk, std::abs (a), std::abs (b));
+                    if (sd > 0) { sdL[(size_t) j] += tL[(size_t) j] * sd; sdR[(size_t) j] += tR[(size_t) j] * sd; }
+                    if (sv > 0) { srL[(size_t) j] += tL[(size_t) j] * sv; srR[(size_t) j] += tR[(size_t) j] * sv; }
+                }
+                if (pk > l->strip.peak.load (std::memory_order_relaxed)) l->strip.peak.store (pk, std::memory_order_relaxed);
+                anySend = anySend || sd > 0 || sv > 0;
+            };
+            if (m0 < n) for (int k = 0; k < cnt; ++k) one (slots[(size_t) k], m0, p0);
+            if (pub && pubAt < n) one (pub, pubAt, pubBeats);
+            if (canMix)
+            {
+                if (anySend) fxTail = (int) (sr * 4.0); else fxTail -= n;      // the shared effects run while anything is sent and for 4 s after (the tails)
+                if (fxTail > 0) fx.process (sdL.data(), sdR.data(), srL.data(), srR.data(), L, R, n, tempo);
+            }
             for (int j = 0; j < n; ++j)                         // many layers add up: soft ceiling above 0.9
             {
                 for (float* x : { &L[j], &R[j] }) { const float a = std::abs (*x); if (a > 0.9f) *x = std::copysign (0.9f + 0.1f * std::tanh ((a - 0.9f) * 10.0f), *x); }
@@ -220,8 +373,20 @@ private:
     void say (Msg m) { msg.store (m); msgSeq.fetch_add (1); }
     void toGrave (std::shared_ptr<void> l) { const juce::ScopedLock sl (lock); grave.emplace_back (std::move (l), juce::Time::getMillisecondCounterHiRes()); }
 
+    loopmix::SendFx fx; int cap = 4096, fxTail = 0; std::vector<float> tL, tR, sdL, sdR, srL, srR;   // mixer: shared sends + scratch (audio thread)
     double sr = 48000, spb0 = 24000, loopBeats = 16, originPpq = 0;   // samples per beat at the first recording, loop length in beats, loop start (host PPQ)
     int recIdx = 0;
+    // position-based recording (audio thread; cov is sized by request before Armed is published)
+    void put (Layer* r, int i, float a, float b)
+    {
+        r->d[0][(size_t) i] = a; r->d[1][(size_t) i] = b;
+        if (! cov[(size_t) i]) { cov[(size_t) i] = 1; ++covered; }
+    }
+    std::vector<uint8_t> cov; int covered = 0, lastIdx = -1; double recBeats = 0, beatsLeft = -1.0e30;
+    bool useCycle = false; double cycleOrg = 0;                        // the loop follows the host cycle (set by request for the first loop)
+    bool wasPlaying = false, waitStart = false; double lastEnd = -1.0e30;   // play-restart detection (audio thread)
+    std::atomic<bool> hostCycleOn { false };
+    std::atomic<double> hostCycleStart { 0 }, hostCycleEnd { 0 };
     std::atomic<Layer*> recPtr { nullptr };
     std::atomic<bool> cancelReq { false }, hostPlaying { false };
     std::atomic<double> hostBpm { 120 }, hostBarBeats { 4 };
