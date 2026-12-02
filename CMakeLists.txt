@@ -85,3 +85,12 @@ if(WIN32 OR DUB_WINTEST)      # DUB_WINTEST=ON builds it on a Mac too, to reprod
     target_compile_definitions(WinTest PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
     target_link_libraries(WinTest PRIVATE juce::juce_audio_processors juce::juce_gui_extra juce::juce_recommended_config_flags)
 endif()
+
+# JunoFit: finds the Juno-view settings closest to each built-in preset by rendering with the plugin's engine (tools/junofit; not part of the plugin).
+# Build with -DDUB_JUNOFIT=ON, then: JunoFit <export.json> <out.json> [shard shards]
+if(DUB_JUNOFIT)
+    juce_add_console_app(JunoFit PRODUCT_NAME "JunoFit")
+    target_sources(JunoFit PRIVATE tools/junofit/main.cpp)
+    target_compile_definitions(JunoFit PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(JunoFit PRIVATE DubChords DubSamples juce::juce_dsp juce::juce_recommended_config_flags)
+endif()
