@@ -7834,7 +7834,9 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
       if(!el||el.nodeType!==1||el.disabled||Date.now()-scrolled<300)return;
       e.preventDefault();
       const dy=e.deltaY||(e.shiftKey?e.deltaX:0), dx=e.deltaY?e.deltaX:(e.shiftKey?0:e.deltaX);      // macOS turns Shift+wheel into a sideways scroll
-      const px=Math.abs(dy)>=Math.abs(dx)?-dy:dx, dn=px*(e.deltaMode===1?40:1)/(e.shiftKey?4000:1000); if(!dn)return;
+      let px=(Math.abs(dy)>=Math.abs(dx)?-dy:dx)*(e.deltaMode===1?40:1); const wd=e.wheelDeltaY||e.wheelDeltaX||0;
+      if(px&&wd&&wd%120===0)px=Math.sign(px)*40*Math.abs(wd)/120;      // a mouse-wheel click: 120 everywhere, but 40 px on Mac, 100 on Windows (WebView2): count clicks, so one = 4% on every system
+      const dn=px/(e.shiftKey?4000:1000); if(!dn)return;
       if(el._wheel){ el._wheel(dn); return; }
       const lo=parseFloat(el.min)||0, hi=el.max===''?100:parseFloat(el.max), st=el.step==='any'?(hi-lo)/1000:(parseFloat(el.step)||1);
       el._wacc=(el._wacc||0)+dn*(hi-lo); const k=Math.trunc(el._wacc/st); if(!k)return; el._wacc-=k*st;      // stepped sliders move in whole steps
