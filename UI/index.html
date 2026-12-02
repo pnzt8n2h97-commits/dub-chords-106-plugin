@@ -6068,10 +6068,17 @@ function junoLedByModel(p,fcJ){      // true when the filter's envelope is the o
   return junoCurveGap(T,fil)+JUNO_MARGIN<junoCurveGap(T,amp);
 }
 // How loud one oscillator at level 1 is after a filter at fc (harmonics up to the cutoff, middle C), with the synth's own gains: a square is two saws at 0.8, the sub 1.2x (makeVoice).
-function junoWaveAmp(w,fc,pw=.5){
-  const H=clamp(Math.floor(fc/262),1,48), d=clamp(pw||.5,.05,.95); let s=0;
-  for(let n=1;n<=H;n++){ const a=w==='sawtooth'?2/Math.PI/n:w==='triangle'?(n%2?8/(Math.PI*Math.PI*n*n):0):w==='sine'?(n===1?1:0):.8*4/(Math.PI*n)*Math.abs(Math.sin(n*Math.PI*d)); s+=a*a; }
-  return Math.sqrt(s);
+function junoWaveAmp(w,fc,pw=.5){ return Math.sqrt(junoHarm(w,fc,pw).reduce((a,x)=>a+x*x,0)); }
+function junoHarm(w,fc,pw=.5){      // the same, harmonic by harmonic
+  const H=clamp(Math.floor(fc/262),1,48), d=clamp(pw||.5,.05,.95), h=[];
+  for(let n=1;n<=H;n++)h.push(w==='sawtooth'?2/Math.PI/n:w==='triangle'?(n%2?8/(Math.PI*Math.PI*n*n):0):w==='sine'?(n===1?1:0):.8*4/(Math.PI*n)*Math.abs(Math.sin(n*Math.PI*d)));
+  return h;
+}
+// Loudness of a set of oscillators [{w,l,o,d}] after the filter. Ones at the same pitch (same octave, detune within 2 cents) start in phase and add up harmonic by harmonic;
+// detuned ones drift in and out of phase, so their powers add. (2 Dec 2026: the Juno view drops detune, so its saw + pulse add in phase: about +3 to +6 dB, mostly in the bass.)
+function junoLoud(oscs,fc,pw){
+  const groups={}; oscs.forEach(x=>{ const k=x.o+':'+Math.round(x.d/2); const h=junoHarm(x.w,fc*Math.pow(2,-x.o),x.w==='square'?pw:.5).map(v=>v*x.l); const g=groups[k]=groups[k]||[]; h.forEach((v,i)=>g[i]=(g[i]||0)+v); });
+  return Math.sqrt(Object.values(groups).reduce((a,g)=>a+g.reduce((b,v)=>b+v*v,0),0));
 }
 function junoTranslate(p){
   const q={}, gone=[], near=(a,b)=>Math.max(a,b)/Math.max(.001,Math.min(a,b))<1.6;
@@ -6095,8 +6102,8 @@ function junoTranslate(p){
   const organ=softL/allL>=.6&&p.fc>=2000;
   if(organ){ pulse=Math.max(saw,pulse); saw=0; q.fc=1100; q.fkey=1; q.pw=1/3; q.pwMod=0; }
   // 2 Dec 2026: keep the loudness by what gets through the filter, not by slider levels (through a low cutoff a pulse is about twice as loud as a saw at the same level, so sine / triangle -> pulse came out 2-5 dB louder).
-  const lvlIn=Math.sqrt(osc.reduce((a,x)=>a+(x.l*junoWaveAmp(x.w,p.fc,p.pw))**2,0)+(1.2*p.subL*junoWaveAmp(p.subW,2*p.fc,.5))**2), subOut=1.2*sub*junoWaveAmp(p.subW,2*q.fc,.5);
-  const wOut=(saw?junoWaveAmp('sawtooth',q.fc):0)**2+(pulse?junoWaveAmp('square',q.fc,q.pw??p.pw):0)**2, lvlK=wOut?clamp(Math.sqrt(Math.max(0,lvlIn*lvlIn-subOut*subOut)/(.49*wOut)),.35,1.4):1;
+  const lvlIn=Math.hypot(junoLoud(osc,p.fc,p.pw),1.2*p.subL*junoWaveAmp(p.subW,2*p.fc,.5)), subOut=1.2*sub*junoWaveAmp(p.subW,2*q.fc,.5);
+  const wOut=junoLoud([saw&&{w:'sawtooth',l:.7,o:0,d:0},pulse&&{w:'square',l:.7,o:0,d:0}].filter(Boolean),q.fc,q.pw??p.pw), lvlK=wOut?clamp(Math.sqrt(Math.max(0,lvlIn*lvlIn-subOut*subOut))/wOut,.35,1.4):1;
   Object.assign(q,{o1w:'sawtooth',o1l:saw?.7*lvlK:0,o2w:'square',o2l:pulse?clamp(.7*lvlK,0,1):0,o3l:0,o1o:clamp(main,-1,1),o2o:clamp(main,-1,1),o3o:0,o1d:0,o2d:0,o3d:0,subL:sub,pmEnv:0,pmOsc:0});
   const e=[['fA','aA'],['fD','aD'],['fS','aS'],['fR','aR']], split=e.some(([f,a])=>!near(p[f]+.02,p[a]+.02));
   // One ADSR for both. Normally it follows the amp. But when the filter envelope is the point of the patch (a real sweep that moves more than
@@ -6110,7 +6117,8 @@ function junoTranslate(p){
   if(p.lfoW!=='triangle'&&(p.vib>0||p.lfoD>0||p.pwMod>0))gone.push('LFO shape (the 106 has a triangle)'); q.lfoW='triangle';
   if(p.strum>0)gone.push('strum'); q.strum=0;
   Object.assign(q,{chMix:.7,chDepth:1,chRate:1});
-  q.hpfM=JUNO_HPFM[junoHpfPos(p)]; q.hpf=20;
+  // 2 Dec 2026 (owner found it): the patch's own high-pass stays. Snapping it to the 106's Flat / 240 / 720 Hz threw away most patches' low cut (60-150 Hz -> Flat),
+  // so the bass came back (Deepchord Fog +10 dB). The HPF switch still shows the nearest 106 position, and pressing one sets that 106 mode.
   return {q,gone};
 }
 const junoBtn=document.getElementById('junoView'), junoNote=document.getElementById('junoNote');
