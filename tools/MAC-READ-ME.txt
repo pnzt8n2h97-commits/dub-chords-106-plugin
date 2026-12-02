@@ -22,6 +22,13 @@ PRESETS
   They are in the SOUND bar (open when the plugin opens): pick a bank tab
   (PRESETS, JUNO 106, DUB STABS, DUB PADS, BASS, ...) and use the list or the < > arrows.
 
+KNOBS AND FADERS
+  Drag up / down, or scroll over one with the mouse wheel (Shift = fine). Double-click = default.
+
+EVERYTHING IS TOO BIG
+  ZOOM - at the top, or the - key. The plugin always opens at 100% again.
+  Zoomed into one section (after a double-click on a section bar)? Click BACK TO FULL SYNTH or press Esc.
+
 MOUSE DOES NOT CLICK, BUT THE TRACKPAD DOES
   Mouse apps (Logi Options+, SteerMouse, Mac Mouse Fix, ...) can get in the way.
   Quit the mouse app, restart the DAW and try again - and please tell us which app it was.
