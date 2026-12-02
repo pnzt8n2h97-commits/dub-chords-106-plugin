@@ -45,6 +45,7 @@ int main (int argc, char** argv)
         {
             buf.clear(); midi.clear();
             if (blk == 0 && note) midi.addEvent (MidiMessage::noteOn (1, 60, (uint8) 100), 0);
+            if (note && blk == (int) (sec * 48000 / 512) - 1) midi.addEvent (MidiMessage::noteOff (1, 60), 511);      // let go like a DAW: a still-held key is not played again, so later presets would only hear the old note fade
             p->processBlock (buf, midi);
             for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) { const float v = buf.getSample (c, i); if (! std::isfinite (v)) bad = true; sumSq += v * v; ++n; }
             pk = jmax (pk, peakOf (buf, 0, 512));

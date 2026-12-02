@@ -79,7 +79,7 @@ target_compile_definitions(LooperTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
 target_link_libraries(LooperTest PRIVATE juce::juce_core juce::juce_dsp juce::juce_recommended_config_flags)
 
 # Windows: load the built VST3 like a DAW, check the sound + state, open the editor for a screenshot (test/wintest; CI only)
-if(WIN32)
+if(WIN32 OR DUB_WINTEST)      # DUB_WINTEST=ON builds it on a Mac too, to reproduce a CI failure
     juce_add_console_app(WinTest PRODUCT_NAME "WinTest")
     target_sources(WinTest PRIVATE test/wintest/main.cpp)
     target_compile_definitions(WinTest PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
