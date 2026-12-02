@@ -1,0 +1,29 @@
+DUB CHORDS 106 - Mac plugin (Apple Silicon + Intel, macOS 11 or newer)
+
+INSTALL
+  AU   (Logic, GarageBand, Ableton, ...):  copy "Dub Chords 106.component" to
+       ~/Library/Audio/Plug-Ins/Components
+  VST3 (Ableton, Reaper, Bitwig, Cubase, ...):  copy "Dub Chords 106.vst3" to
+       ~/Library/Audio/Plug-Ins/VST3
+  (In Finder: Go > Go to Folder..., paste the path. Create the folder if it is missing.)
+  Then restart your DAW.
+
+"DAMAGED" / "UNIDENTIFIED DEVELOPER" / THE DAW DOES NOT LIST IT
+  This beta is not notarized by Apple yet, so macOS blocks it after a download.
+  Quit your DAW, open Terminal and paste:
+    xattr -cr ~/Library/Audio/Plug-Ins/Components/"Dub Chords 106.component" ~/Library/Audio/Plug-Ins/VST3/"Dub Chords 106.vst3"
+  Then open the DAW again and rescan plug-ins.
+
+ABLETON LIVE
+  Settings > Plug-Ins: turn on "Use VST3 Plug-In System Folders" (VST3) and / or
+  "Use Audio Units v2" (AU), then Rescan. Find it under Plug-Ins > DubChords.
+
+PRESETS
+  They are in the SOUND bar (open when the plugin opens): pick a bank tab
+  (PRESETS, JUNO 106, DUB STABS, DUB PADS, BASS, ...) and use the list or the < > arrows.
+
+MOUSE DOES NOT CLICK, BUT THE TRACKPAD DOES
+  Mouse apps (Logi Options+, SteerMouse, Mac Mouse Fix, ...) can get in the way.
+  Quit the mouse app, restart the DAW and try again - and please tell us which app it was.
+
+Feedback: instagram.com/dubchords106

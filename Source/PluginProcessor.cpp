@@ -10,6 +10,8 @@ DubChordsProcessor::DubChordsProcessor()
 {
     refs.bind (apvts);
     rebuildPatterns();
+    setCurrentProgram (0);      // 2 Dec 2026: a new instance starts on the first preset (Basic stab); a saved project's state replaces it
+    freshPreset = true;
 }
 
 // Same cleaning as the web app's cleanGroove / seqClean: anything malformed falls back to the app's defaults.
@@ -362,6 +364,7 @@ void DubChordsProcessor::setCurrentProgram (int i)
     if (i < 0 || i >= DubPresets::kNumPatches) return;
     if (justRestored && i == currentProgram) { justRestored = false; return; }
     justRestored = false;
+    freshPreset = false;
     currentProgram = i;
     const auto& p = DubPresets::kPatches[i];
     for (int k = 0; k < DubPresets::kNumKeys; ++k)
@@ -462,6 +465,7 @@ void DubChordsProcessor::setStateInformation (const void* data, int size)
             rebuildPatterns();
             apvts.replaceState (state);
             justRestored = true;
+            freshPreset = false;
         }
 }
 

@@ -7815,6 +7815,10 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
         const open=id=>{ const x=fold.D.find(y=>y.id===id); return !x||x.open; };
         if(open('keys')&&open('steps'))J.emitEvent('winH',{restore:true});
         else J.emitEvent('winH',{h:Math.ceil(document.getElementById('fitbox').getBoundingClientRect().bottom+scrollY+18)}); },150); } }; }
+  // 2 Dec 2026 (an Ableton user never found the presets: SOUND started folded): SOUND (scale, chords, PATCHES) opens when the plugin opens, unless the person folded it before
+  { const soundOpen=()=>{ try{ const d=fold.D.find(x=>x.id==='sound'); if(fold.made&&!PHONE&&d&&!d.open&&!('sound' in fold.mem)){ foldSet(d,true); foldRefit(); } }catch(e){} };
+    const ofv=foldView; foldView=function(){ ofv(); soundOpen(); }; soundOpen(); }      // foldView folds SOUND on computers (synth first); the plugin opens it again after every fold pass
+  J.addEventListener('presetName',e=>{ try{ if([...presetSel.options].some(o=>o.value===e.name)){ presetSel.value=e.name; patchCountUpd(); } }catch(x){} });      // 2 Dec 2026: a new instance shows the preset it starts on (Basic stab)
   J.emitEvent('ready',{});
 })();
 </script>

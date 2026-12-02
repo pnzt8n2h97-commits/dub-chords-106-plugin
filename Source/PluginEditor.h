@@ -25,6 +25,8 @@ public:
                 sent.clear(); pushChanged();
                 if (proc.patchGroove.isNotEmpty() || proc.patchSeq.isNotEmpty()) pushPattern();
                 seenVer = proc.patternVersion();
+                if (proc.freshPreset)      // a new instance: the page shows the first preset's name (program names are "Bank: name")
+                { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.getProgramName (0).fromFirstOccurrenceOf (": ", false, false)); web->emitEventIfBrowserIsVisible ("presetName", juce::var (o)); }
                 if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("initDone", juce::var (new juce::DynamicObject()));
                 pushLoop (true);
@@ -76,6 +78,7 @@ public:
             })
             .withEventListener ("setParam", [this] (juce::var v)
             {
+                proc.freshPreset = false;      // edited: the preset name no longer describes the sound
                 if (auto* prm = proc.apvts.getParameter (v.getProperty ("id", {}).toString()))
                 {
                     float norm = 0.0f;
