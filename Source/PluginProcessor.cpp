@@ -11,7 +11,6 @@ DubChordsProcessor::DubChordsProcessor()
     refs.bind (apvts);
     rebuildPatterns();
     setCurrentProgram (0);      // 2 Dec 2026: a new instance starts on the first preset (Basic stab); a saved project's state replaces it
-    freshPreset = true;
 }
 
 // Same cleaning as the web app's cleanGroove / seqClean: anything malformed falls back to the app's defaults.
@@ -364,7 +363,7 @@ void DubChordsProcessor::setCurrentProgram (int i)
     if (i < 0 || i >= DubPresets::kNumPatches) return;
     if (justRestored && i == currentProgram) { justRestored = false; return; }
     justRestored = false;
-    freshPreset = false;
+    presetName = getProgramName (i).fromFirstOccurrenceOf (": ", false, false);      // program names are "Bank: name"
     currentProgram = i;
     const auto& p = DubPresets::kPatches[i];
     for (int k = 0; k < DubPresets::kNumKeys; ++k)
@@ -442,6 +441,7 @@ void DubChordsProcessor::getStateInformation (juce::MemoryBlock& dest)
     state.setProperty ("patchView", patchView, nullptr);
     state.setProperty ("drumProg", drumProgJson, nullptr);
     state.setProperty ("drumName", drumName, nullptr);
+    state.setProperty ("presetName", presetName, nullptr);
     state.setProperty ("synthSweep", (double) getSynthSweep(), nullptr);
     state.setProperty ("stateVersion", 1, nullptr);   // bump when the saved layout changes; older versions load by param ID
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
@@ -464,8 +464,8 @@ void DubChordsProcessor::setStateInformation (const void* data, int size)
             setSynthSweep (state.hasProperty ("synthSweep") ? (float) (double) state.getProperty ("synthSweep") : -1.0f);
             rebuildPatterns();
             apvts.replaceState (state);
+            presetName = state.getProperty ("presetName").toString();      // an older song: blank, as before
             justRestored = true;
-            freshPreset = false;
         }
 }
 

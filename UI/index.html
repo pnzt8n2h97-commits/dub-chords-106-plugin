@@ -1029,6 +1029,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   try{ Element.prototype.requestFullscreen=undefined; Element.prototype.webkitRequestFullscreen=undefined; }catch(e){}
   const J=window.__JUCE__&&window.__JUCE__.backend; window.__J=J;
   window.__LIVE=false; window.__INBOUND=false; window.__KNOWN={};
+  try{ localStorage.removeItem('dubChords106.sizeLvl'); }catch(e){}      // 2 Dec 2026: the plugin opens at ZOOM 100% every time (like BIG VIEW, not remembered): a user zoomed to 175% with = / ZOOM + and every reopen was HUGE
   window.__makeP=function(){ return new Proxy({},{ set(t,k,v){ const old=t[k]; t[k]=v; if(J&&window.__LIVE&&!window.__INBOUND&&window.__KNOWN[k]&&old!==v) J.emitEvent('setParam',{id:k,value:v}); return true; } }); };
 })();
 </script>
@@ -1774,6 +1775,7 @@ function phoneLayout(on){      // the phone layout's folded cards; built once, t
     dial.addEventListener('pointermove',e=>{ if(!dial.hasPointerCapture(e.pointerId))return;
       const n=n0+((y0-e.clientY)+(e.clientX-x0))/180;      // about 180 px of drag = full turn
       setters[k](fromN(n)); d.on&&d.on(); });
+    dial._wheel=dn=>{ setters[k](fromN(clamp(toN(P[k])+dn,0,1))); d.on&&d.on(); };      // scroll to turn (plugin)
     const up=()=>w.classList.remove('on'); dial.addEventListener('pointerup',up); dial.addEventListener('pointercancel',up);
     if(k==='fc'){      // DRUMS pill under the big FILTER knob: the filter also darkens the drums (the VCF group's Drums switch, which is not on this screen)
       const pill=document.createElement('button'); pill.type='button'; pill.className='kdrum'; pill.textContent='DRUMS'; pill.title='Also filter the drums with this knob';
@@ -1919,7 +1921,7 @@ function applyParams(set){
   if(!juno.on&&!dm.on){ applyParamsRaw(set); return; }
   const V=juno.on?juno:dm, keep=[...PERF,'scale','rootKey','cSize','chType','vol'], rest=withoutKeys(set,keep), live={};
   keep.forEach(k=>{ if(k in set)live[k]=set[k]; });
-  Object.assign(V.base,rest); if(juno.on)junoApply(); else dmApply(); if(Object.keys(live).length)applyParamsRaw(live);
+  Object.assign(V.base,rest); if(juno.on&&'fc' in rest)juno.lift=true; if(juno.on)junoApply(); else dmApply(); if(Object.keys(live).length)applyParamsRaw(live);      // a new patch in the Juno view gets the lift
 }
 const presetSel=document.getElementById('preset');
 Object.keys(PRESETS).forEach(n=>{const o=document.createElement('option');o.textContent=n;presetSel.appendChild(o)});
@@ -2831,6 +2833,7 @@ function dvKnob(parent,label,col,size,sp){
   c.onpointermove=e=>{ if(y0==null)return; const n=clamp(n0+(y0-e.clientY)/(e.shiftKey?600:180),0,1); moved=true; sp.set(fromN(n)); draw(); };
   c.onpointerup=c.onpointercancel=()=>{ if(y0==null)return; y0=null; if(moved&&sp.after)sp.after(); };
   c.ondblclick=()=>{ if(sp.def!=null){ sp.set(sp.def); draw(); if(sp.after)sp.after(); } };
+  c._wheel=dn=>{ sp.set(fromN(clamp(toN(sp.get())+dn,0,1))); draw(); if(sp.after)sp.after(); };      // scroll to turn (plugin)
   draw(); return d;
 }
 const fHz=f=>!f?'off':f>=1000?(f/1000).toFixed(f>=10000?0:1)+'k':Math.round(f)+'';
@@ -3529,6 +3532,7 @@ document.querySelectorAll('#grid .sec.rack .sl').forEach(sl=>{
   el.addEventListener('pointerdown',e=>{ e.preventDefault(); el.setPointerCapture(e.pointerId); el.focus({preventScroll:true}); y0=e.clientY; x0=e.clientX; n0=(parseFloat(r.value)-lo)/(hi-lo);
     const t=Date.now(); if(t-tap<300){ const dv=c.d.v, nv=c.d.log?Math.log(dv/c.d.min)/Math.log(c.d.max/c.d.min):dv; put((nv-lo)/(hi-lo)); } tap=t; });
   el.addEventListener('pointermove',e=>{ if(!el.hasPointerCapture(e.pointerId))return; put(n0+((y0-e.clientY)+(e.clientX-x0))/(e.shiftKey?600:180)); });
+  el._wheel=dn=>put((parseFloat(r.value)-lo)/(hi-lo)+dn);      // scroll to turn (plugin)
   el.addEventListener('keydown',e=>{ const d=e.key==='ArrowUp'||e.key==='ArrowRight'?1:e.key==='ArrowDown'||e.key==='ArrowLeft'?-1:0; if(d){ e.preventDefault(); put((parseFloat(r.value)-lo)/(hi-lo)+d*.02); } });
   if(['rSize','rMix','dFb','dMix'].includes(k))el.classList.add('big');
   sl.insertBefore(el,vs); RKS.push(draw); draw();
@@ -4550,7 +4554,7 @@ function loadSelected(){      // a saved patch also brings back the view it was 
   const n=userSel.value; if(!n||!userPatches[n])return; const p=userPatches[n], v=p.view; fxFlush();
   if(v){ if(v!=='juno'&&juno.on)junoSet(false); if(v!=='deepmind'&&dm.on)dmSet(false); }      // leave the other view first, so the patch loads as it is
   loadSnapshot(p);
-  if(v==='juno'&&!juno.on)junoSet(true); else if(v==='deepmind'&&!dm.on)dmSet(true);
+  if(v==='juno'&&!juno.on)junoSet(true,true); else if(v==='deepmind'&&!dm.on)dmSet(true);
   userName.value=n;
 }
 document.getElementById('userSave').onclick=function(){
@@ -4908,7 +4912,8 @@ function lpKnob(lab,ac,get,set,o){      // small ring knob: bipolar -12..+12 dB 
   el.addEventListener('pointermove',e=>{ if(!el.hasPointerCapture(e.pointerId))return; put(v0+((y0-e.clientY)+(e.clientX-x0))*(hi-lo)/(e.shiftKey?600:160)); });
   el.addEventListener('dblclick',()=>put(0));
   el.addEventListener('keydown',e=>{ const d=e.key==='ArrowUp'||e.key==='ArrowRight'?1:e.key==='ArrowDown'||e.key==='ArrowLeft'?-1:0; if(d){ e.preventDefault(); put(get()+d*stp); } });
-  el._set=put; w.append(el,em,nm); draw(); return w;
+  el._set=put; { let acc=0; el._wheel=dn=>{ acc+=dn*(hi-lo); const k=Math.trunc(acc/stp); if(k){ acc-=k*stp; put(get()+k*stp); } }; }      // scroll to turn (plugin): whole steps
+  w.append(el,em,nm); draw(); return w;
 }
 function lpMixUI(){      // a console: one vertical channel strip per layer, EQ knobs (HIGH / MID / LOW) on top, M S, level fader, name
   loopMix.innerHTML=''; loopMix.style.display=lp.layers.length?'flex':'none';
@@ -6033,7 +6038,7 @@ seqSync(); window.__seqReady=true;      // refreshKeys() (run on every Scale / K
 // the 106's 0-127 steps (as far as each slider's own step allows). What it cannot keep is listed under the buttons. The exact HPF frequencies and the 7-bit mapping of our units are estimates until a real
 // 106 is measured. Nothing else is touched: tempo, scale, key, chord, volume and the sequencer stay yours, and turning it off puts the patch back exactly.
 const JUNO_Q=['fc','fq','famt','fkey','aA','aD','aS','aR','lfoR','lfoDel','lfoD','vib','pwMod','pw','nzL','subL'], JUNO_HPFM=['Boost','Flat','240 Hz','720 Hz'];
-const JUNO_SOFT_K=.5, JUNO_ENV_G=.75, JUNO_LED_R=.3, JUNO_PICK=2, JUNO_MARGIN=1.5;      // JUNO_PICK: 0 = the old fixed rule for which envelope the 106's one ADSR follows, 1 = the loudness-curve estimate only, 2 = either
+const JUNO_SOFT_K=.5, JUNO_ENV_G=.75, JUNO_LED_R=.3, JUNO_PICK=2, JUNO_MARGIN=1.5, JUNO_OPEN=1.25;      // JUNO_PICK: 0 = the old fixed rule for which envelope the 106's one ADSR follows, 1 = the loudness-curve estimate only, 2 = either
 const junoHpfPos=p=>{ const i=JUNO_HPFM.indexOf(p.hpfM); return i>=0?i:(p.hpf<=150?1:p.hpf<=330?2:3); };   // the 106's HPF switch: 0 bass boost, 1 flat, 2 = 240 Hz, 3 = 720 Hz
 // Which envelope should the 106's single ADSR follow? A rough estimate of how loud the patch is over time (volume envelope x how much of a saw's harmonics the filter lets through,
 // from the synth's own envelope shapes), worked out for the patch itself and for each choice, then the choice that stays closest to the patch is used. No audio is rendered.
@@ -6102,7 +6107,8 @@ function junoTranslate(p){
 }
 const junoBtn=document.getElementById('junoView'), junoNote=document.getElementById('junoNote');
 function junoApply(){
-  const r=junoTranslate(juno.base); applyParamsRaw(Object.assign({},juno.base,r.q));   // the whole patch, with the Juno changes on top (q alone left filter, LFO, PWM... at whatever was loaded before)
+  // 2 Dec 2026 (owner): presets sounded a little dull in Juno view: the filter opens a little (x1.25, about 4 semitones), once per patch (juno.lift)
+  const r=junoTranslate(juno.base); if(juno.lift)r.q.fc=clamp(r.q.fc*JUNO_OPEN,40,16000); applyParamsRaw(Object.assign({},juno.base,r.q));   // the whole patch, with the Juno changes on top (q alone left filter, LFO, PWM... at whatever was loaded before)
   JUNO_Q.forEach(k=>{ if(ctl[k]&&ctl[k].r)setNorm(k,Math.round(norm(k)*127)/127); });     // the 106's 7-bit steps
   [['fA','aA'],['fD','aD'],['fS','aS'],['fR','aR']].forEach(([f,x])=>setters[f](P[x]));      // one ADSR: the filter follows the amp, step for step
   junoSync(); juno.applied=viewSnap(juno.base);
@@ -6351,10 +6357,10 @@ function viewRestore(V){
   Object.keys(V.base).forEach(k=>{ const a=V.applied[k], c=P[k]; const same=typeof a==='number'&&typeof c==='number'?Math.abs(a-c)<=1e-6*Math.max(1,Math.abs(a)):a===c; if(same&&c!==V.base[k])back[k]=V.base[k]; });
   if(Object.keys(back).length)applyParamsRaw(back);
 }
-function junoSet(on){
+function junoSet(on,restored){      // restored: a saved Juno-view sound (user patch, link, session) already has the Juno changes, so it is not brightened again
   if(on===juno.on)return;
   if(on&&dm.on)dmSet(false);
-  if(on){ juno.base=withoutKeys(Object.fromEntries(Object.keys(setters).map(k=>[k,P[k]])),[...PERF,'scale','rootKey','cSize','chType','vol']); juno.on=true; junoApply(); junoPanel(true); junoNote.style.display=''; }
+  if(on){ juno.base=withoutKeys(Object.fromEntries(Object.keys(setters).map(k=>[k,P[k]])),[...PERF,'scale','rootKey','cSize','chType','vol']); juno.on=true; juno.lift=!restored; junoApply(); junoPanel(true); junoNote.style.display=''; }
   else{ juno.on=false; viewRestore(juno); juno.base=juno.applied=null;      // the patch comes back (your own moves in the view stay)
     junoPanel(false); junoNote.style.display='none'; }
   junoBtn.classList.toggle('on',on);
@@ -7109,7 +7115,7 @@ demoInit();
     try{ fxFlush(); }catch(e){}
     const v=c.view; if(v!=='juno'&&juno.on)junoSet(false); if(v!=='deepmind'&&dm.on)dmSet(false);
     loadSnapshot(c);
-    if(v==='juno'&&!juno.on)junoSet(true); else if(v==='deepmind'&&!dm.on)dmSet(true);
+    if(v==='juno'&&!juno.on)junoSet(true,true); else if(v==='deepmind'&&!dm.on)dmSet(true);
     const go=async()=>{ try{ ensureAudio(); if(ctx.state==='suspended')await ctx.resume(); if(!seq.on&&seq.steps.some(x=>x.s>0))seqEl.play.click(); }catch(e){} };
     const gate=document.getElementById('start');      // the synth's own tap-to-start screen: on a shared link it says what is about to play and starts the pattern too
     if(gate&&gate.isConnected&&getComputedStyle(gate).display!=='none'){
@@ -7818,7 +7824,22 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   // 2 Dec 2026 (an Ableton user never found the presets: SOUND started folded): SOUND (scale, chords, PATCHES) opens when the plugin opens, unless the person folded it before
   { const soundOpen=()=>{ try{ const d=fold.D.find(x=>x.id==='sound'); if(fold.made&&!PHONE&&d&&!d.open&&!('sound' in fold.mem)){ foldSet(d,true); foldRefit(); } }catch(e){} };
     const ofv=foldView; foldView=function(){ ofv(); soundOpen(); }; soundOpen(); }      // foldView folds SOUND on computers (synth first); the plugin opens it again after every fold pass
-  J.addEventListener('presetName',e=>{ try{ if([...presetSel.options].some(o=>o.value===e.name)){ presetSel.value=e.name; patchCountUpd(); } }catch(x){} });      // 2 Dec 2026: a new instance shows the preset it starts on (Basic stab)
+  J.addEventListener('presetName',e=>{ try{ const S=SELS(), w=[curTab(),'pre',...Object.keys(S)].find(k=>k!=='user'&&[...S[k].options].some(o=>o.value===e.name)); if(w){ showTab(w); S[w].value=e.name; patchCountUpd(); } }catch(x){} });      // the plugin says which patch is playing (new instance, reopened window, reopened song)
+  Object.entries(SELS()).forEach(([w,s])=>{ const o=s.onchange; if(!o||w==='user'||w==='drum')return; s.onchange=function(){ const r=o.apply(this,arguments); try{ if(window.__LIVE&&s.value)J.emitEvent('presetPicked',{name:s.value}); }catch(x){} return r; }; });      // 2 Dec 2026: tell the plugin the patch you picked, so a reopened window shows it (it showed blank and [ ] restarted at Basic stab)
+  // 2 Dec 2026: scroll over a knob or fader to turn it (up / right = more; Shift = fine). One mouse-wheel click (40 px in WebKit) = 4%.
+  // A wheel that starts while the page is still scrolling keeps scrolling the page, so scrolling past a knob never changes the sound.
+  { let scrolled=0; addEventListener('scroll',()=>{ scrolled=Date.now(); },true);
+    document.addEventListener('wheel',e=>{ try{
+      let el=e.target; while(el&&el.nodeType===1&&!el._wheel&&!(el.tagName==='INPUT'&&el.type==='range'))el=el.parentElement;
+      if(!el||el.nodeType!==1||el.disabled||Date.now()-scrolled<300)return;
+      e.preventDefault();
+      const dy=e.deltaY||(e.shiftKey?e.deltaX:0), dx=e.deltaY?e.deltaX:(e.shiftKey?0:e.deltaX);      // macOS turns Shift+wheel into a sideways scroll
+      const px=Math.abs(dy)>=Math.abs(dx)?-dy:dx, dn=px*(e.deltaMode===1?40:1)/(e.shiftKey?4000:1000); if(!dn)return;
+      if(el._wheel){ el._wheel(dn); return; }
+      const lo=parseFloat(el.min)||0, hi=el.max===''?100:parseFloat(el.max), st=el.step==='any'?(hi-lo)/1000:(parseFloat(el.step)||1);
+      el._wacc=(el._wacc||0)+dn*(hi-lo); const k=Math.trunc(el._wacc/st); if(!k)return; el._wacc-=k*st;      // stepped sliders move in whole steps
+      el.value=parseFloat(el.value)+k*st; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true}));
+    }catch(x){} },{passive:false,capture:true}); }
   J.emitEvent('ready',{});
 })();
 </script>

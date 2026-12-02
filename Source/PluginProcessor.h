@@ -42,7 +42,7 @@ public:
     juce::String importPatchJson (const juce::String& text);     // returns the loaded patch's name, or empty on failure
     juce::String patchGroove, patchSeq, patchView;
     juce::String drumName;          // the drum / kit picked in the page's Drums tab, saved so a reopened song shows it
-    bool freshPreset = false;       // a new instance still on patch 0, nothing restored or edited: the page shows its name
+    juce::String presetName;        // the patch the sound came from (page's patch list or the host's program), cleared by an edit; saved so a reopened window / song shows it
     juce::String drumProgJson;      // the Voice drum / kit the page sent (DrumVoice.h); saved with the song
     void setSynthSweep (float v) { synth.synthSweep.store (v); }
     void setSlotQueue (int k) { synth.slotQueue.store (k); }

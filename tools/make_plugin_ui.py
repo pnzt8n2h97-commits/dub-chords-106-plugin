@@ -24,6 +24,7 @@ SHIM = r'''<script>
   try{ Element.prototype.requestFullscreen=undefined; Element.prototype.webkitRequestFullscreen=undefined; }catch(e){}
   const J=window.__JUCE__&&window.__JUCE__.backend; window.__J=J;
   window.__LIVE=false; window.__INBOUND=false; window.__KNOWN={};
+  try{ localStorage.removeItem('dubChords106.sizeLvl'); }catch(e){}      // 2 Dec 2026: the plugin opens at ZOOM 100% every time (like BIG VIEW, not remembered): a user zoomed to 175% with = / ZOOM + and every reopen was HUGE
   window.__makeP=function(){ return new Proxy({},{ set(t,k,v){ const old=t[k]; t[k]=v; if(J&&window.__LIVE&&!window.__INBOUND&&window.__KNOWN[k]&&old!==v) J.emitEvent('setParam',{id:k,value:v}); return true; } }); };
 })();
 </script>
@@ -166,7 +167,22 @@ HOOKS = r'''
   // 2 Dec 2026 (an Ableton user never found the presets: SOUND started folded): SOUND (scale, chords, PATCHES) opens when the plugin opens, unless the person folded it before
   { const soundOpen=()=>{ try{ const d=fold.D.find(x=>x.id==='sound'); if(fold.made&&!PHONE&&d&&!d.open&&!('sound' in fold.mem)){ foldSet(d,true); foldRefit(); } }catch(e){} };
     const ofv=foldView; foldView=function(){ ofv(); soundOpen(); }; soundOpen(); }      // foldView folds SOUND on computers (synth first); the plugin opens it again after every fold pass
-  J.addEventListener('presetName',e=>{ try{ if([...presetSel.options].some(o=>o.value===e.name)){ presetSel.value=e.name; patchCountUpd(); } }catch(x){} });      // 2 Dec 2026: a new instance shows the preset it starts on (Basic stab)
+  J.addEventListener('presetName',e=>{ try{ const S=SELS(), w=[curTab(),'pre',...Object.keys(S)].find(k=>k!=='user'&&[...S[k].options].some(o=>o.value===e.name)); if(w){ showTab(w); S[w].value=e.name; patchCountUpd(); } }catch(x){} });      // the plugin says which patch is playing (new instance, reopened window, reopened song)
+  Object.entries(SELS()).forEach(([w,s])=>{ const o=s.onchange; if(!o||w==='user'||w==='drum')return; s.onchange=function(){ const r=o.apply(this,arguments); try{ if(window.__LIVE&&s.value)J.emitEvent('presetPicked',{name:s.value}); }catch(x){} return r; }; });      // 2 Dec 2026: tell the plugin the patch you picked, so a reopened window shows it (it showed blank and [ ] restarted at Basic stab)
+  // 2 Dec 2026: scroll over a knob or fader to turn it (up / right = more; Shift = fine). One mouse-wheel click (40 px in WebKit) = 4%.
+  // A wheel that starts while the page is still scrolling keeps scrolling the page, so scrolling past a knob never changes the sound.
+  { let scrolled=0; addEventListener('scroll',()=>{ scrolled=Date.now(); },true);
+    document.addEventListener('wheel',e=>{ try{
+      let el=e.target; while(el&&el.nodeType===1&&!el._wheel&&!(el.tagName==='INPUT'&&el.type==='range'))el=el.parentElement;
+      if(!el||el.nodeType!==1||el.disabled||Date.now()-scrolled<300)return;
+      e.preventDefault();
+      const dy=e.deltaY||(e.shiftKey?e.deltaX:0), dx=e.deltaY?e.deltaX:(e.shiftKey?0:e.deltaX);      // macOS turns Shift+wheel into a sideways scroll
+      const px=Math.abs(dy)>=Math.abs(dx)?-dy:dx, dn=px*(e.deltaMode===1?40:1)/(e.shiftKey?4000:1000); if(!dn)return;
+      if(el._wheel){ el._wheel(dn); return; }
+      const lo=parseFloat(el.min)||0, hi=el.max===''?100:parseFloat(el.max), st=el.step==='any'?(hi-lo)/1000:(parseFloat(el.step)||1);
+      el._wacc=(el._wacc||0)+dn*(hi-lo); const k=Math.trunc(el._wacc/st); if(!k)return; el._wacc-=k*st;      // stepped sliders move in whole steps
+      el.value=parseFloat(el.value)+k*st; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true}));
+    }catch(x){} },{passive:false,capture:true}); }
   J.emitEvent('ready',{});
 })();
 '''
@@ -179,6 +195,15 @@ def rep(old, new, count=1):
 # LED meter: the page's analysers are the silent stand-in, so read the peaks the plugin sends ('level' event, 30 Hz) instead
 rep("a.getFloatTimeDomainData(bufs[ch]); let p=0; for(let i=0;i<bufs[ch].length;i++){ const v=Math.abs(bufs[ch][i]); if(v>p)p=v; }", "let p=window.__lvl?window.__lvl[ch]:0;")
 rep('const P = {};', 'const P = __makeP();')
+# 2 Dec 2026: scroll to turn: each knob type gets _wheel(fraction of its range); the wheel handler is in HOOKS
+rep("  el.addEventListener('pointermove',e=>{ if(!el.hasPointerCapture(e.pointerId))return; put(n0+((y0-e.clientY)+(e.clientX-x0))/(e.shiftKey?600:180)); });",
+    "  el.addEventListener('pointermove',e=>{ if(!el.hasPointerCapture(e.pointerId))return; put(n0+((y0-e.clientY)+(e.clientX-x0))/(e.shiftKey?600:180)); });\n  el._wheel=dn=>put((parseFloat(r.value)-lo)/(hi-lo)+dn);      // scroll to turn (plugin)")
+rep('  el._set=put; w.append(el,em,nm);',
+    '  el._set=put; { let acc=0; el._wheel=dn=>{ acc+=dn*(hi-lo); const k=Math.trunc(acc/stp); if(k){ acc-=k*stp; put(get()+k*stp); } }; }      // scroll to turn (plugin): whole steps\n  w.append(el,em,nm);')
+rep("    const up=()=>w.classList.remove('on'); dial.addEventListener('pointerup',up);",
+    "    dial._wheel=dn=>{ setters[k](fromN(clamp(toN(P[k])+dn,0,1))); d.on&&d.on(); };      // scroll to turn (plugin)\n    const up=()=>w.classList.remove('on'); dial.addEventListener('pointerup',up);")
+rep('  c.ondblclick=()=>{ if(sp.def!=null){ sp.set(sp.def); draw(); if(sp.after)sp.after(); } };',
+    '  c.ondblclick=()=>{ if(sp.def!=null){ sp.set(sp.def); draw(); if(sp.after)sp.after(); } };\n  c._wheel=dn=>{ sp.set(fromN(clamp(toN(sp.get())+dn,0,1))); draw(); if(sp.after)sp.after(); };      // scroll to turn (plugin)')
 # (17 Nov night) BIG_PREF stays 'auto' like the web: the synth-first fit (sfFit: one-row synth, compact effects row, keyboard folds) only runs in Big view. Was forced '0' since 11 Nov.
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]

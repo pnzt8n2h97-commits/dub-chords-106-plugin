@@ -25,8 +25,7 @@ public:
                 sent.clear(); pushChanged();
                 if (proc.patchGroove.isNotEmpty() || proc.patchSeq.isNotEmpty()) pushPattern();
                 seenVer = proc.patternVersion();
-                if (proc.freshPreset)      // a new instance: the page shows the first preset's name (program names are "Bank: name")
-                { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.getProgramName (0).fromFirstOccurrenceOf (": ", false, false)); web->emitEventIfBrowserIsVisible ("presetName", juce::var (o)); }
+                if (proc.presetName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.presetName); web->emitEventIfBrowserIsVisible ("presetName", juce::var (o)); }
                 if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("initDone", juce::var (new juce::DynamicObject()));
                 pushLoop (true);
@@ -38,6 +37,7 @@ public:
             })
             .withEventListener ("cc", [this] (juce::var v)
                 { sendMidi (juce::MidiMessage::controllerEvent (1, (int) v.getProperty ("cc", 0), (int) v.getProperty ("val", 0))); })
+            .withEventListener ("presetPicked", [this] (juce::var v) { proc.presetName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("synthSweep", [this] (juce::var v) { proc.setSynthSweep ((float) (double) v.getProperty ("v", -1.0)); })
             .withEventListener ("manualBpm", [this] (juce::var v) { proc.manualBpm.store (juce::jlimit (20.0, 400.0, (double) v.getProperty ("v", 120.0))); })
@@ -78,7 +78,7 @@ public:
             })
             .withEventListener ("setParam", [this] (juce::var v)
             {
-                proc.freshPreset = false;      // edited: the preset name no longer describes the sound
+                proc.presetName.clear();      // edited: the preset name no longer describes the sound (a patch pick sends its params first, then presetPicked)
                 if (auto* prm = proc.apvts.getParameter (v.getProperty ("id", {}).toString()))
                 {
                     float norm = 0.0f;
