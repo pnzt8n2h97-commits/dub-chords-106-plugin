@@ -6038,7 +6038,7 @@ seqSync(); window.__seqReady=true;      // refreshKeys() (run on every Scale / K
 // the 106's 0-127 steps (as far as each slider's own step allows). What it cannot keep is listed under the buttons. The exact HPF frequencies and the 7-bit mapping of our units are estimates until a real
 // 106 is measured. Nothing else is touched: tempo, scale, key, chord, volume and the sequencer stay yours, and turning it off puts the patch back exactly.
 const JUNO_Q=['fc','fq','famt','fkey','aA','aD','aS','aR','lfoR','lfoDel','lfoD','vib','pwMod','pw','nzL','subL'], JUNO_HPFM=['Boost','Flat','240 Hz','720 Hz'];
-const JUNO_SOFT_K=.5, JUNO_ENV_G=.75, JUNO_LED_R=.3, JUNO_PICK=2, JUNO_MARGIN=1.5, JUNO_OPEN=1.25;      // JUNO_PICK: 0 = the old fixed rule for which envelope the 106's one ADSR follows, 1 = the loudness-curve estimate only, 2 = either
+const JUNO_SOFT_K=.5, JUNO_ENV_G=.75, JUNO_LED_R=.3, JUNO_PICK=2, JUNO_MARGIN=1.5, JUNO_OPEN=1.25, JUNO_ATK_T=.5, JUNO_ENV_MIN=.5;      // JUNO_PICK: 0 = the old fixed rule for which envelope the 106's one ADSR follows, 1 = the loudness-curve estimate only, 2 = either
 const junoHpfPos=p=>{ const i=JUNO_HPFM.indexOf(p.hpfM); return i>=0?i:(p.hpf<=150?1:p.hpf<=330?2:3); };   // the 106's HPF switch: 0 bass boost, 1 flat, 2 = 240 Hz, 3 = 720 Hz
 // Which envelope should the 106's single ADSR follow? A rough estimate of how loud the patch is over time (volume envelope x how much of a saw's harmonics the filter lets through,
 // from the synth's own envelope shapes), worked out for the patch itself and for each choice, then the choice that stays closest to the patch is used. No audio is rendered.
@@ -6067,6 +6067,12 @@ function junoLedByModel(p,fcJ){      // true when the filter's envelope is the o
   const fil=junoCurve({aA:p.fA,aD:p.fD,aS:p.fS,aR:p.fR,gate:true,fc:fcJ,famt:p.famt,fkey:p.fkey,fA:p.fA,fD:p.fD,fS:p.fS,fR:p.fR});
   return junoCurveGap(T,fil)+JUNO_MARGIN<junoCurveGap(T,amp);
 }
+// How loud one oscillator at level 1 is after a filter at fc (harmonics up to the cutoff, middle C), with the synth's own gains: a square is two saws at 0.8, the sub 1.2x (makeVoice).
+function junoWaveAmp(w,fc,pw=.5){
+  const H=clamp(Math.floor(fc/262),1,48), d=clamp(pw||.5,.05,.95); let s=0;
+  for(let n=1;n<=H;n++){ const a=w==='sawtooth'?2/Math.PI/n:w==='triangle'?(n%2?8/(Math.PI*Math.PI*n*n):0):w==='sine'?(n===1?1:0):.8*4/(Math.PI*n)*Math.abs(Math.sin(n*Math.PI*d)); s+=a*a; }
+  return Math.sqrt(s);
+}
 function junoTranslate(p){
   const q={}, gone=[], near=(a,b)=>Math.max(a,b)/Math.max(.001,Math.min(a,b))<1.6;
   const osc=[1,2,3].map(i=>({w:p['o'+i+'w'],o:p['o'+i+'o'],l:p['o'+i+'l'],d:p['o'+i+'d']})).filter(x=>x.l>.02).sort((a,b)=>b.l-a.l);
@@ -6082,14 +6088,16 @@ function junoTranslate(p){
   if(osc.some(x=>Math.abs(x.d)>2))gone.push('detune between oscillators');
   // Keep the patch's loudness (the 106's saw / pulse levels were fixed at .7 whatever the patch used) and its brightness (a triangle or sine is much darker than the pulse
   // it is played as, so the cutoff comes down in proportion to how much of the sound was triangle / sine).
-  const lvlIn=Math.sqrt(osc.reduce((a,x)=>a+x.l*x.l,0)+p.subL*p.subL), lvlOut=Math.sqrt((saw?.49:0)+(pulse?.49:0)+sub*sub), lvlK=lvlOut?clamp(lvlIn/lvlOut,.35,1.4):1;
   const softL=osc.filter(x=>x.w==='triangle'||x.w==='sine').reduce((a,x)=>a+x.l,0), allL=osc.reduce((a,x)=>a+x.l,0)||1;
   q.fc=clamp(p.fc*Math.pow(JUNO_SOFT_K,softL/allL),40,16000);
   // An organ-like patch (mostly sine / triangle, filter wide open): the oscillators are the tone, and a plain square would add buzzy 3rd / 5th harmonics. A pulse one third wide has no 3rd harmonic at all
   // and keeps the octave; the cutoff follows the pitch at about 3x the note, which trims the upper partials.
   const organ=softL/allL>=.6&&p.fc>=2000;
   if(organ){ pulse=Math.max(saw,pulse); saw=0; q.fc=1100; q.fkey=1; q.pw=1/3; q.pwMod=0; }
-  Object.assign(q,{o1w:'sawtooth',o1l:saw?.7*lvlK:0,o2w:'square',o2l:pulse?clamp(.7*lvlK*(organ?1.15:1),0,1):0,o3l:0,o1o:clamp(main,-1,1),o2o:clamp(main,-1,1),o3o:0,o1d:0,o2d:0,o3d:0,subL:sub,pmEnv:0,pmOsc:0});
+  // 2 Dec 2026: keep the loudness by what gets through the filter, not by slider levels (through a low cutoff a pulse is about twice as loud as a saw at the same level, so sine / triangle -> pulse came out 2-5 dB louder).
+  const lvlIn=Math.sqrt(osc.reduce((a,x)=>a+(x.l*junoWaveAmp(x.w,p.fc,p.pw))**2,0)+(1.2*p.subL*junoWaveAmp(p.subW,2*p.fc,.5))**2), subOut=1.2*sub*junoWaveAmp(p.subW,2*q.fc,.5);
+  const wOut=(saw?junoWaveAmp('sawtooth',q.fc):0)**2+(pulse?junoWaveAmp('square',q.fc,q.pw??p.pw):0)**2, lvlK=wOut?clamp(Math.sqrt(Math.max(0,lvlIn*lvlIn-subOut*subOut)/(.49*wOut)),.35,1.4):1;
+  Object.assign(q,{o1w:'sawtooth',o1l:saw?.7*lvlK:0,o2w:'square',o2l:pulse?clamp(.7*lvlK,0,1):0,o3l:0,o1o:clamp(main,-1,1),o2o:clamp(main,-1,1),o3o:0,o1d:0,o2d:0,o3d:0,subL:sub,pmEnv:0,pmOsc:0});
   const e=[['fA','aA'],['fD','aD'],['fS','aS'],['fR','aR']], split=e.some(([f,a])=>!near(p[f]+.02,p[a]+.02));
   // One ADSR for both. Normally it follows the amp. But when the filter envelope is the point of the patch (a real sweep that moves more than
   // the held volume) the Juno trick is used instead: the ADSR goes to the filter and the VCA is set to Gate, so the pluck survives and the note holds.
@@ -6097,8 +6105,8 @@ function junoTranslate(p){
   const modelLed=split&&JUNO_PICK>0&&p.vcaMode!=='Gate'&&junoLedByModel(p,q.fc), filterLed=JUNO_PICK===0?oldLed:JUNO_PICK===1?modelLed:(oldLed||modelLed);
   if(filterLed){ Object.assign(q,{aA:p.fA,aD:p.fD,aS:p.fS,aR:p.fR,fA:p.fA,fD:p.fD,fS:p.fS,fR:p.fR,vcaMode:'Gate'}); gone.push('the volume envelope (the 106 trick: the one ADSR shapes the filter, the VCA is on Gate)'); }
   else{ if(split)gone.push('a separate filter envelope (the 106 has one ADSR for both)'); Object.assign(q,{fA:p.aA,fD:p.aD,fS:p.aS,fR:p.aR});
-    if(split){ const T=clamp(p.aD,.25,2), open=(S,D)=>S+(1-S)*Math.min(1,D/T);       // how open the filter is on average over the audible note, for the patch's own filter envelope vs the amp envelope it now follows
-      q.famt=clamp(p.famt*clamp(Math.pow(open(p.fS,p.fD)/open(p.aS,p.aD),JUNO_ENV_G),.2,2.5),-6,6); } }     // the filter now sits at the amp's sustain, so the amount is rescaled to open it as far as the patch's own held note did
+    if(split){ const T=clamp(p.aD,.25,JUNO_ATK_T), open=(S,D)=>S+(1-S)*Math.min(1,D/T);       // 2 Dec 2026: judged over the first half second (where a stab's brightness is heard), not the whole decay       // how open the filter is on average over the audible note, for the patch's own filter envelope vs the amp envelope it now follows
+      q.famt=clamp(p.famt*clamp(Math.pow(open(p.fS,p.fD)/open(p.aS,p.aD),JUNO_ENV_G),JUNO_ENV_MIN,2.5),-6,6); } }     // the filter now sits at the amp's sustain, so the amount is rescaled to open it as far as the patch's own held note did
   if(p.lfoW!=='triangle'&&(p.vib>0||p.lfoD>0||p.pwMod>0))gone.push('LFO shape (the 106 has a triangle)'); q.lfoW='triangle';
   if(p.strum>0)gone.push('strum'); q.strum=0;
   Object.assign(q,{chMix:.7,chDepth:1,chRate:1});
