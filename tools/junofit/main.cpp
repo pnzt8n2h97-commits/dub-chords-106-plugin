@@ -92,7 +92,7 @@ int main (int argc, char** argv)
 {
     ScopedJuceInitialiser_GUI init;
     if (argc < 3) { printf ("usage: JunoFit in.json out.json [shard shards]\n"); return 2; }
-    const int shard = argc > 3 ? atoi (argv[3]) : 0, shards = argc > 4 ? atoi (argv[4]) : 1, iters = 150;
+    const int shard = argc > 3 ? atoi (argv[3]) : 0, shards = argc > 4 ? atoi (argv[4]) : 1, iters = getenv ("JUNOFIT_ITERS") ? atoi (getenv ("JUNOFIT_ITERS")) : 150;      // JUNOFIT_ITERS=0: only measure ("before")
     const var all = JSON::parse (File (argv[1]));
     auto proc = std::make_unique<DubChordsProcessor>(); gProc = proc.get();      // on the heap: the processor is too big for the main thread stack
     if (getenv ("JUNOFIT_TIME")) { const auto t0 = Time::getMillisecondCounterHiRes(); for (int i = 0; i < 10; ++i) render (all[0]["normal"], 1.2); printf ("one 2 s render: %.1f ms\n", (Time::getMillisecondCounterHiRes() - t0) / 10); return 0; }

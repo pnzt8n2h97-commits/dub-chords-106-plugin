@@ -28,6 +28,7 @@ enum Id
     flPos,               // flanger / phaser position 0 Before delay, 1 After delay (web 8689414); appended
     rGate,               // gated reverb hold time in s, 0 = off (web 389510d); appended
     fDrum,               // VCF Drums switch: the Freq / Res knobs also low-pass the old / Voice drums + kits (web 0a6eb03); appended
+    subAll,              // Juno view: the sub under every chord note, like the 106 (one sub per voice); the UI's Juno view turns it on (web 76de18d); appended
     Count
 };
 

@@ -55,7 +55,7 @@ void DubVoice::start (int midi, double fromMidi, const Settings& s, double rate,
     }
 
     // Sub one octave down (Decision 1: under every note)
-    subOn = s[subL] > 0 && isRoot;        // the app puts the sub under the chord root only
+    subOn = s[subL] > 0 && (isRoot || s.i (subAll) == 1);        // the app puts the sub under the chord root only; Juno view (subAll) under every note
     if (subOn) { subInc = wa::mtof (midi - 12) / sr; subGain = s[subL] * 0.4; sub.start (s.i (subW)); }
 
     nzOn = s[nzL] > 0;

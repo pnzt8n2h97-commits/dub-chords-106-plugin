@@ -3908,7 +3908,8 @@ function makeVoice(midi,t0,scale,isRoot,fromMidi,accOct,gateAt,lfoStart){
     g.connect(hp.inp); o.start(t0); oscs.push(o);
   }
   // sub oscillator: one octave under the chord root only (keeps the low end tight)
-  if(P.subL>0 && isRoot){
+  if(P.subL>0 && (isRoot||(typeof juno!=='undefined'&&juno.on))){      // Juno view: a sub under every chord note, like the 106 (one sub per voice)
+
     const so=ctx.createOscillator(), sg=ctx.createGain();
     so.type=P.subW; glide(so.frequency, fromMidi!=null?mtof(fromMidi-12):null, mtof(midi-12));
     nodes.pitchBus.connect(so.detune); vfV.connect(so.detune); pitched.push(so);
@@ -6083,10 +6084,10 @@ function junoLoud(oscs,fc,pw){
 function junoTranslate(p){
   const q={}, gone=[], near=(a,b)=>Math.max(a,b)/Math.max(.001,Math.min(a,b))<1.6;
   const osc=[1,2,3].map(i=>({w:p['o'+i+'w'],o:p['o'+i+'o'],l:p['o'+i+'l'],d:p['o'+i+'d']})).filter(x=>x.l>.02).sort((a,b)=>b.l-a.l);
-  const main=osc.length?osc[0].o:0; let saw=0,pulse=0,sub=p.subL,layers=0;
+  const main=osc.length?osc[0].o:0; let saw=0,pulse=0,sub=p.subL,layers=0; const PL=Math.abs(p.famt)>=1&&p.fD<p.aD*.5&&p.fS<=.3&&p.vcaMode!=='Gate';
   osc.forEach(x=>{
     if(x.o===main){ if(x.w==='sawtooth')saw=Math.max(saw,x.l); else pulse=Math.max(pulse,x.w==='square'?x.l:x.l*.8); }
-    else if(x.o===main-1&&x.l>.2)sub=Math.min(.8,sub+x.l*.5);   // an octave-down layer becomes the 106's sub oscillator
+    else if(x.o===main-1&&x.l>.2)sub=Math.min(PL?1:.8,sub+x.l*(PL?1:.5));   // an octave-down layer becomes the 106's sub oscillator (plucks: full level)
     else layers++;
   });
   if(!saw&&!pulse)saw=.6;
@@ -6114,6 +6115,13 @@ function junoTranslate(p){
   else{ if(split)gone.push('a separate filter envelope (the 106 has one ADSR for both)'); Object.assign(q,{fA:p.aA,fD:p.aD,fS:p.aS,fR:p.aR});
     if(split){ const T=clamp(p.aD,.25,JUNO_ATK_T), open=(S,D)=>S+(1-S)*Math.min(1,D/T);       // 2 Dec 2026: judged over the first half second (where a stab's brightness is heard), not the whole decay       // how open the filter is on average over the audible note, for the patch's own filter envelope vs the amp envelope it now follows
       q.famt=clamp(p.famt*clamp(Math.pow(open(p.fS,p.fD)/open(p.aS,p.aD),JUNO_ENV_G),JUNO_ENV_MIN,2.5),-6,6); } }     // the filter now sits at the amp's sustain, so the amount is rescaled to open it as far as the patch's own held note did
+  // Plucks (owner's listening test, 2 Dec 2026): when the filter closes much faster than the volume fades,
+  // the one ADSR takes the filter's fast shape (a little longer decay so the tail is not cut), with the full env amount and the patch's own cutoff.
+  if(Math.abs(p.famt)>=1&&p.fD<p.aD*.5&&p.fS<=.3&&p.vcaMode!=='Gate'){ const D=Math.min(p.aD,p.fD*1.5);
+    // Body: the original's volume fades slowly while its filter is already shut, so its bass keeps ringing. Hold the volume at S, and lower the cutoff /
+    // raise the env amount so the filter still peaks at the same place and settles back on the patch's closed cutoff (owner: plucks lacked low end, single notes too).
+    const S=Math.max(p.fS,Math.min(.4,1-Math.abs(p.famt)/6)), fa=clamp(p.famt/(1-S),-6,6), c0=organ?q.fc:p.fc;
+    Object.assign(q,{aA:p.fA,aD:D,aS:S,aR:Math.min(p.aR,Math.max(p.fR,.15)),fA:p.fA,fD:D,fS:S,fR:Math.min(p.aR,Math.max(p.fR,.15)),famt:fa,fc:clamp(c0*Math.pow(2,-fa*S),20,16000),vcaMode:'Env'}); gone.push('pluck rule'); }
   if(p.lfoW!=='triangle'&&(p.vib>0||p.lfoD>0||p.pwMod>0))gone.push('LFO shape (the 106 has a triangle)'); q.lfoW='triangle';
   if(p.strum>0)gone.push('strum'); q.strum=0;
   Object.assign(q,{chMix:.7,chDepth:1,chRate:1});
@@ -6376,8 +6384,8 @@ function viewRestore(V){
 function junoSet(on,restored){      // restored: a saved Juno-view sound (user patch, link, session) already has the Juno changes, so it is not brightened again
   if(on===juno.on)return;
   if(on&&dm.on)dmSet(false);
-  if(on){ juno.base=withoutKeys(Object.fromEntries(Object.keys(setters).map(k=>[k,P[k]])),[...PERF,'scale','rootKey','cSize','chType','vol']); juno.on=true; juno.lift=!restored; junoApply(); junoPanel(true); junoNote.style.display=''; }
-  else{ juno.on=false; viewRestore(juno); juno.base=juno.applied=null;      // the patch comes back (your own moves in the view stay)
+  if(on){ juno.base=withoutKeys(Object.fromEntries(Object.keys(setters).map(k=>[k,P[k]])),[...PERF,'scale','rootKey','cSize','chType','vol']); juno.on=true; P.subAll='On'; juno.lift=!restored; junoApply(); junoPanel(true); junoNote.style.display=''; }
+  else{ juno.on=false; P.subAll='Off'; viewRestore(juno); juno.base=juno.applied=null;      // the patch comes back (your own moves in the view stay)
     junoPanel(false); junoNote.style.display='none'; }
   junoBtn.classList.toggle('on',on);
   requestAnimationFrame(()=>junoFit());
