@@ -3,11 +3,34 @@ project(DubChordsPlugin VERSION 0.1.0)
 set(CMAKE_CXX_STANDARD 17)
 # Windows: the C++ runtime is built into the plugin (no "Visual C++ Redistributable" needed on the user's PC)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0")
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "15.0")
+else()
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0")
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    # Dub Chords only plays sound: JUCE's start-up check opens iOS audio in play-AND-record mode, which asks for the
+    # microphone (and hangs the Simulator). This one-line patch makes that check play-only. Skipped if already applied.
+    execute_process(COMMAND git apply --reverse --check ${CMAKE_CURRENT_SOURCE_DIR}/patches/juce-ios-playback-only.patch
+                    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/JUCE RESULT_VARIABLE DUB_JUCE_PATCHED OUTPUT_QUIET ERROR_QUIET)
+    if(NOT DUB_JUCE_PATCHED EQUAL 0)
+        execute_process(COMMAND git apply ${CMAKE_CURRENT_SOURCE_DIR}/patches/juce-ios-playback-only.patch
+                        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/JUCE COMMAND_ERROR_IS_FATAL ANY)
+    endif()
+endif()
+# Shipped builds must not carry this Mac's folder paths (they name the user): map the source folder to "."
+if(NOT MSVC)
+    add_compile_options("-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=." "-ffile-prefix-map=${CMAKE_CURRENT_BINARY_DIR}=build")
+endif()
 add_subdirectory(JUCE)
 
 # Mac: AU + VST3. Windows: VST3 + Standalone, with the Edge WebView2 browser linked statically (no extra DLL to ship).
-if(APPLE)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(DUB_FORMATS AUv3 Standalone)  # iPhone / iPad: an app, plus an AUv3 plugin for GarageBand, AUM, Cubasis...
+    set(DUB_PLIST "<plist><dict><key>CFBundleDisplayName</key><string>Dub 106</string></dict></plist>")  # home-screen name; the full name is cut off there
+    set(DUB_WEBVIEW2 FALSE)
+    set(DUB_MIDI_OUT FALSE)
+elseif(APPLE)
     set(DUB_FORMATS AU VST3)
     set(DUB_WEBVIEW2 FALSE)
     set(DUB_MIDI_OUT TRUE)      # on-screen keys are also sent out as MIDI so the host can record them
@@ -29,14 +52,31 @@ juce_add_plugin(DubChords
     FORMATS ${DUB_FORMATS}
     NEEDS_WEBVIEW2 ${DUB_WEBVIEW2}
     PRODUCT_NAME "Dub Chords 106"
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Resources/icon-1024.png"   # drawn by tools/make_icon.swift (same look as the web icon)
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT ${DUB_MIDI_OUT}
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     NEEDS_WEB_BROWSER TRUE
-    COPY_PLUGIN_AFTER_BUILD FALSE)
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    BUNDLE_ID "com.dubchords.dubchords106"
+    PLIST_TO_MERGE "${DUB_PLIST}"
+    IPHONE_SCREEN_ORIENTATIONS UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight   # the page's Simple view is upright; sideways = bigger keys
+    IPAD_SCREEN_ORIENTATIONS UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+    REQUIRES_FULL_SCREEN TRUE
+    BACKGROUND_AUDIO_ENABLED TRUE
+    BLUETOOTH_PERMISSION_ENABLED TRUE
+    BLUETOOTH_PERMISSION_TEXT "Dub Chords uses Bluetooth to connect MIDI keyboards."
+    FILE_SHARING_ENABLED TRUE
+    DOCUMENT_BROWSER_ENABLED TRUE)
 
-juce_add_binary_data(DubUIData HEADER_NAME DubUIData.h NAMESPACE DubUIData SOURCES UI/index.html)
+# The page ships without its developer notes (comments): tools/strip_notes.mjs, syntax-checked; a failure stops the build.
+find_program(DUB_NODE node REQUIRED)
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ui/index.html
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/ui
+    COMMAND ${DUB_NODE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/strip_notes.mjs ${CMAKE_CURRENT_SOURCE_DIR}/UI/index.html ${CMAKE_CURRENT_BINARY_DIR}/ui/index.html
+    DEPENDS UI/index.html tools/strip_notes.mjs VERBATIM)
+juce_add_binary_data(DubUIData HEADER_NAME DubUIData.h NAMESPACE DubUIData SOURCES ${CMAKE_CURRENT_BINARY_DIR}/ui/index.html)
 file(GLOB DUB_SAMPLE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/Resources/drum-samples/*.mp3)
 juce_add_binary_data(DubSamples HEADER_NAME DubSamples.h NAMESPACE DubSamples SOURCES ${DUB_SAMPLE_FILES})   # CC0 cymbals + hats (DrumVoice.h)
 
@@ -54,6 +94,10 @@ target_link_libraries(DubChords PRIVATE
     DubUIData
     DubSamples
     juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    return()   # the test tools below are Mac/Windows/Linux only
+endif()
 
 # offline check of the drum voice against the web app (test/dvtest; not part of the plugin)
 juce_add_console_app(DrumVoiceTest PRODUCT_NAME "DrumVoiceTest")

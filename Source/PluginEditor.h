@@ -69,6 +69,7 @@ public:
             .withEventListener ("loopExport", [this] (juce::var v) { exportLoop (v.getProperty ("mode", "wav").toString() == "stems"); })
             .withEventListener ("winH", [this] (juce::var v)      // keyboard and / or STEPS folded: the window shrinks to the synth (you see more of the DAW); unfolded: the height you had comes back
             {
+                if (onMobile) return;      // iPhone / iPad: the app always fills the screen
                 if ((bool) v.getProperty ("restore", false)) { if (tallH > 0) setSize (getWidth(), tallH); tallH = 0; return; }
                 const int h = (int) v.getProperty ("h", 0) + 32;      // + the Import / Export bar on top
                 if (h < 200) return;
@@ -127,19 +128,33 @@ public:
         };
         web->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
         setResizable (true, true);
+        if (onMobile)
+        {   // iPhone / iPad: fill the screen, no desktop size limits; the page picks its own Simple view on a phone
+            setResizeLimits (200, 200, 4000, 4000);
+            for (auto* c : { (juce::Component*) &imp, (juce::Component*) &exp, (juce::Component*) &mode, (juce::Component*) &status }) c->setVisible (false);
+            setSize (juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getWidth(), juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getHeight());
+        }
+        else
+        {
         setResizeLimits (960, 300, 3200, 2200);      // min height 300 (18 Nov): with the keyboard folded the window shrinks to the synth
         {   // default window 1600x900 (16:9); shrunk only if the screen is smaller (resizable, 960x620 .. 3200x2200)
             auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
             setSize (juce::jmax (960, juce::jmin (1600, area.getWidth() - 40)), juce::jmax (620, juce::jmin (900, area.getHeight() - 90)));
         }
+        }
         startTimerHz (30);
     }
     ~DubChordsEditor() override { stopTimer(); }
+   #if JUCE_IOS || JUCE_ANDROID
+    static constexpr bool onMobile = true;
+   #else
+    static constexpr bool onMobile = false;
+   #endif
     int tallH = 0;      // the window height before the keyboard was folded (0 = not shrunk)
 
     void resized() override
     {
-        auto r = getLocalBounds(); auto top = r.removeFromTop (32).reduced (4);
+        auto r = getLocalBounds(); auto top = r.removeFromTop (onMobile ? 0 : 32).reduced (4);
         imp.setBounds (top.removeFromLeft (150)); top.removeFromLeft (6); exp.setBounds (top.removeFromLeft (150)); top.removeFromLeft (6);
         mode.setBounds (top.removeFromLeft (110)); top.removeFromLeft (8); status.setBounds (top);
         web->setBounds (r); generic.setBounds (r);

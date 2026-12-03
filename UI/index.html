@@ -6202,7 +6202,7 @@ function junoReady(){ return jui.ok.checked&&jmidi.out; }
 function junoBtnState(){ jui.test.disabled=jui.send.disabled=!junoReady(); }
 async function junoConnect(){
   try{
-    if(!navigator.requestMIDIAccess){ jstat('This browser has no Web MIDI. Use the Mac app, or Chrome / Edge.'); return; }
+    if(!navigator.requestMIDIAccess){ jstat('The Juno link is not in this app yet.'); return; }
     jmidi.access=await navigator.requestMIDIAccess({sysex:true});
     const fill=()=>{ const outs=[...jmidi.access.outputs.values()]; jui.out.innerHTML=outs.length?'':'<option value="">no MIDI outputs found</option>';
       outs.forEach(o=>{const e=document.createElement('option');e.value=o.id;e.textContent=o.name;jui.out.appendChild(e)});
@@ -7758,7 +7758,7 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   let hostPos=-1, hostAbs=0, ledI=-1;
   // tempo: the BPM box is yours (sent to the plugin) until the DAW plays; while it plays the box shows the DAW's tempo and is locked
   let hostLocked=false;
-  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} #shareBtn,#clipBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
+  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} #shareBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
   { const ob=setters.bpm; setters.bpm=function(v){ ob(v); if(!window.__INBOUND&&!hostLocked) J.emitEvent('manualBpm',{v:P.bpm}); }; }
   window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r];
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }

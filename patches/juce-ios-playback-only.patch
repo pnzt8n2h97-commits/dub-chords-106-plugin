@@ -1,0 +1,11 @@
+--- a/modules/juce_audio_devices/native/juce_Audio_ios.cpp	2026-12-02 20:41:03
++++ b/modules/juce_audio_devices/native/juce_Audio_ios.cpp	2026-12-02 20:41:03
+@@ -344,7 +344,7 @@
+         // We need to activate the audio session here to obtain the available sample rates and buffer sizes,
+         // but if we don't set a category first then background audio will always be stopped. This category
+         // may be changed later.
+-        setAudioSessionCategory (AVAudioSessionCategoryPlayAndRecord);
++        setAudioSessionCategory (AVAudioSessionCategoryPlayback);
+ 
+         setAudioSessionActive (true);
+         updateHardwareInfo();

@@ -77,7 +77,7 @@ HOOKS = r'''
   let hostPos=-1, hostAbs=0, ledI=-1;
   // tempo: the BPM box is yours (sent to the plugin) until the DAW plays; while it plays the box shows the DAW's tempo and is locked
   let hostLocked=false;
-  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} #shareBtn,#clipBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
+  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} #shareBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
   { const ob=setters.bpm; setters.bpm=function(v){ ob(v); if(!window.__INBOUND&&!hostLocked) J.emitEvent('manualBpm',{v:P.bpm}); }; }
   window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r];
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }
@@ -197,6 +197,8 @@ def rep(old, new, count=1):
 # LED meter: the page's analysers are the silent stand-in, so read the peaks the plugin sends ('level' event, 30 Hz) instead
 rep("a.getFloatTimeDomainData(bufs[ch]); let p=0; for(let i=0;i<bufs[ch].length;i++){ const v=Math.abs(bufs[ch][i]); if(v>p)p=v; }", "let p=window.__lvl?window.__lvl[ch]:0;")
 rep('const P = {};', 'const P = __makeP();')
+# 2 Dec 2026 (App Store): no browser advice inside the app
+rep('This browser has no Web MIDI. Use the Mac app, or Chrome / Edge.', 'The Juno link is not in this app yet.')
 # 2 Dec 2026: scroll to turn: each knob type gets _wheel(fraction of its range); the wheel handler is in HOOKS
 rep("  el.addEventListener('pointermove',e=>{ if(!el.hasPointerCapture(e.pointerId))return; put(n0+((y0-e.clientY)+(e.clientX-x0))/(e.shiftKey?600:180)); });",
     "  el.addEventListener('pointermove',e=>{ if(!el.hasPointerCapture(e.pointerId))return; put(n0+((y0-e.clientY)+(e.clientX-x0))/(e.shiftKey?600:180)); });\n  el._wheel=dn=>put((parseFloat(r.value)-lo)/(hi-lo)+dn);      // scroll to turn (plugin)")
