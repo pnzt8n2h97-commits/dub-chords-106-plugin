@@ -6,6 +6,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <DubUIData.h>
 #include "TipJar.h"
+#include "UpdateCheck.h"
 
 class DubChordsEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -170,6 +171,29 @@ public:
         }
         }
         startTimerHz (30);
+        addChildComponent (update);
+        update.setButtonText ("Update available"); update.setURL (juce::URL (UpdateCheck::downloadUrl));
+        update.setFont (juce::FontOptions (14.0f, juce::Font::bold), false, juce::Justification::centredRight);
+       #if ! JUCE_IOS      // the iPhone / iPad app is updated by Apple
+        // owner 4 Dec: nothing goes online unless this is clicked
+        addAndMakeVisible (check);
+        check.onClick = [this]
+        {
+            status.setText ("Checking dubchords106.com...", juce::dontSendNotification);
+            juce::Thread::launch ([safe = juce::Component::SafePointer<DubChordsEditor> (this)]
+            {
+                const auto remote = juce::URL (UpdateCheck::versionUrl).readEntireTextStream (false).upToFirstOccurrenceOf ("\n", false, false).trim();
+                juce::MessageManager::callAsync ([safe, remote]
+                {
+                    if (safe == nullptr) return;
+                    const bool newer = UpdateCheck::isNewer (remote, JucePlugin_VersionString);
+                    safe->update.setVisible (newer); safe->resized();
+                    const bool read = remote.isNotEmpty() && remote.containsOnly ("0123456789.");
+                    safe->status.setText (newer ? "Version " + remote + " is out." : read ? juce::String ("You have the latest version (") + JucePlugin_VersionString + ")." : "Could not check. Try dubchords106.com/beta.", juce::dontSendNotification);
+                });
+            });
+        };
+       #endif
     }
     ~DubChordsEditor() override { stopTimer(); }
    #if JUCE_IOS || JUCE_ANDROID
@@ -183,7 +207,7 @@ public:
     {
         auto r = getLocalBounds(); auto top = r.removeFromTop (onMobile ? 0 : 32).reduced (4);
         imp.setBounds (top.removeFromLeft (150)); top.removeFromLeft (6); exp.setBounds (top.removeFromLeft (150)); top.removeFromLeft (6);
-        mode.setBounds (top.removeFromLeft (110)); top.removeFromLeft (8); status.setBounds (top);
+        mode.setBounds (top.removeFromLeft (110)); top.removeFromLeft (8); if (update.isVisible()) update.setBounds (top.removeFromRight (150)); check.setBounds (top.removeFromRight (140)); status.setBounds (top);
         web->setBounds (r); generic.setBounds (r);
     }
 
@@ -324,6 +348,8 @@ private:
     juce::GenericAudioProcessorEditor generic;
     juce::TextButton imp, exp, mode;
     juce::Label status;
+    juce::TextButton check { "Check for updates" };
+    juce::HyperlinkButton update;      // hidden until the site says a newer version exists
     std::unique_ptr<juce::FileChooser> chooser;
     juce::ScopedMessageBox shareBox;      // the open share sheet (iOS)
     std::map<juce::String, float> sent;

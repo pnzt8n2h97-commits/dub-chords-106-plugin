@@ -3,6 +3,7 @@
 #include <juce_core/juce_core.h>
 #include "../../Source/HostLooper.h"
 #include "../../Source/ClickGen.h"
+#include "../../Source/UpdateCheck.h"
 #include <cstdio>
 #include <random>
 #include <functional>
@@ -21,6 +22,12 @@ static void gen (float* L, float* R, int n, double ppq0, double bpm)    // the "
 }
 int main()
 {
+    {   // UpdateCheck::isNewer: only a real higher version shows the link
+        using UpdateCheck::isNewer;
+        const bool ok = isNewer ("0.2.0", "0.1.0") && isNewer ("0.1.1\n", "0.1.0") && isNewer ("1.0", "0.9.9") && ! isNewer ("0.1.0", "0.1.0")
+                     && ! isNewer ("0.0.9", "0.1.0") && ! isNewer ("", "0.1.0") && ! isNewer ("<!DOCTYPE html>", "0.1.0") && ! isNewer ("0.1", "0.1.0");
+        std::printf ("UpdateCheck isNewer: %s\n", ok ? "PASS" : "FAIL"); if (! ok) return 1;
+    }
     {   // ClickGen: 4 count-in clicks at 120 BPM, 1 beat = 24000 samples; click lands on the right sample, peak = level, silent after 90 ms
         ClickGen c; c.prepare (SR); std::vector<float> a (48000, 0.0f), b (48000, 0.0f);
         c.start (1000, 1500, .22); c.process (a.data(), b.data(), 24000); c.start (0, 1000, .22); c.process (a.data() + 24000, b.data() + 24000, 24000);

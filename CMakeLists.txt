@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(DubChordsPlugin VERSION 0.1.0)
+project(DubChordsPlugin VERSION 0.2.0)
 set(CMAKE_CXX_STANDARD 17)
 # Windows: the C++ runtime is built into the plugin (no "Visual C++ Redistributable" needed on the user's PC)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -88,8 +88,10 @@ target_sources(DubChords PRIVATE
     Source/HostLooper.h Source/LoopStretch.h Source/DubDrums.h Source/DrumVoice.h Source/WebAudioDsp.h Source/DubOsc.h Source/JunoLadder.h Source/DubEnvelopes.h Source/GlobalMod.h
     Source/JunoChorus.h Source/DubFlanger.h Source/DubDelay.h Source/IrReverb.h Source/MasterBus.h)
 target_compile_definitions(DubChords PUBLIC
-    JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_VST3_CAN_REPLACE_VST2=0
-    $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1>)
+    JUCE_WEB_BROWSER=1 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_VST3_CAN_REPLACE_VST2=0
+    $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1>
+    # Linux needs curl for https (the update check), loaded at run time so a system without it still starts
+    $<IF:$<PLATFORM_ID:Linux>,JUCE_USE_CURL=1,JUCE_USE_CURL=0> $<$<PLATFORM_ID:Linux>:JUCE_LOAD_CURL_SYMBOLS_LAZILY=1>)
 target_link_libraries(DubChords PRIVATE
     DubUIData
     DubSamples
