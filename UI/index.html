@@ -7719,7 +7719,7 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   // the host (GarageBand) records, loops and routes MIDI: hide the web page's own recorder / MIDI-input panels (the looper stays: the plugin records and plays the layers)
   try{ const rb=document.getElementById('recBarBox'); if(rb){ rb.dataset.mode='loop'; ['rmRec','rmLoop','recBtn'].forEach(k=>{ const e=document.getElementById(k); if(e){ const t=k==='recBtn'?e:(e.closest('.rmode')||e); t.style.display='none'; } }); }
     const mb=document.getElementById('midiBtn'); if(mb){ const sc=mb.closest('.sec'); if(sc) sc.style.display='none'; } }catch(e){}
-  const known=window.__KNOWN; let seqOnNow=false, lastG='', lastS='';
+  const known=window.__KNOWN; let seqOnNow=false, lastG='', lastS='', gotPat=false;
   const inbound=fn=>{ window.__INBOUND=true; try{ fn(); }finally{ window.__INBOUND=false; } };
   function applyIn(id,v){ if(id==='chordOn'||id==='seqOn') v=(v===true||v==='On'||v===1); inbound(()=>{
     if(id==='chordOn'){ P.chordOn=!!v; chordBtn.classList.toggle('on',P.chordOn); }
@@ -7728,11 +7728,12 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
     if(id==='scale'||id==='rootKey'){ try{ refreshKeys(); seqDraw(); }catch(e){} }
   }); }
   J.addEventListener('param',e=>{ known[e.id]=true; applyIn(e.id,e.value); });
-  J.addEventListener('initDone',()=>{ window.__LIVE=true; lastDM=JSON.stringify(drumMacro); lastG=JSON.stringify(arp.pat); lastS=JSON.stringify(seqState()); try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
+  J.addEventListener('initDone',()=>{ window.__LIVE=true; lastDM=JSON.stringify(drumMacro); lastG=gotPat?JSON.stringify(arp.pat):''; lastS=gotPat?JSON.stringify(seqState()):'';      // no saved pattern in the plugin (a fresh app): it gets the page's (the opening demo), else it played its built-in default under Groove 04
+  try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
   // a reopened song: show the drum / kit it has (the plugin already plays it; lastDP stays unset so the page's own copy is not sent back over it)
   J.addEventListener('drumName',e=>{ const n=e&&e.name; if(!n||![...drumSel.options].some(o=>o.value===n))return;
     try{ drumSel.value=n; drumSet(n); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(n))dvLoadSamples(); drumViewsSync(); patchCountUpd(); }catch(x){} });
-  J.addEventListener('pattern',e=>{ inbound(()=>{
+  J.addEventListener('pattern',e=>{ gotPat=true; inbound(()=>{
     try{ if(e.groove){ const g=cleanGroove(JSON.parse(e.groove)); if(g){ arp.pat=g; arp.hit=0; drawSteps(); lastG=JSON.stringify(arp.pat); } } }catch(x){}
     try{ if(e.seq){ seqApply(JSON.parse(e.seq)); lastS=JSON.stringify(seqState()); } }catch(x){}
   }); });

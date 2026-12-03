@@ -60,6 +60,7 @@ public:
     float takePeak (int ch) { return peak[ch].exchange (0.0f, std::memory_order_relaxed); }
     std::atomic<float> peak[2] { 0.0f, 0.0f };
     std::atomic<double> manualBpm { 124.0 };      // tempo from the page's BPM box; used while the host is stopped
+    double ownPpq = 0;      // standalone app: its own beat position while PLAY is on (no host transport)
     std::atomic<bool> hostLock { false };         // host is playing: its tempo rules (page box shows it, locked)
     std::vector<juce::MidiMessage> uiEcho;        // audio thread only: this block's on-screen-key events, sent back out as MIDI
     juce::SpinLock uiLock; std::vector<juce::MidiMessage> uiQ;

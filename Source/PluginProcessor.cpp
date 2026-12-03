@@ -275,6 +275,11 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
             if (pos->getIsLooping()) if (auto lp = pos->getLoopPoints()) { cycOn = lp->ppqEnd > lp->ppqStart; cyc0 = lp->ppqStart; cyc1 = lp->ppqEnd; }      // the host's cycle: the looper follows it
         }
     bpm = manualBpm.load (std::memory_order_relaxed);      // the box's tempo; the host's while it plays (copied in above)
+    if (wrapperType == wrapperType_Standalone && ! synced)      // the app on its own (iPhone / iPad / Mac) has no host transport: PLAY runs its own clock
+    {
+        if (settings.i (DubParams::seqOn) != 0) { ppq = ownPpq; synced = true; ownPpq += buf.getNumSamples() / sr * bpm / 60.0; }
+        else ownPpq = 0;
+    }
     hostLock.store (hostDriven, std::memory_order_relaxed);
     updateFx (bpm);
 
