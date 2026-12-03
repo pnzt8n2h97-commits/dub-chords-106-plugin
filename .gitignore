@@ -1,4 +1,5 @@
 build/
 build-ios/
+build-mac/
 JUCE/
 .DS_Store

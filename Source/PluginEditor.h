@@ -5,6 +5,7 @@
 #include "PluginProcessor.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <DubUIData.h>
+#include "TipJar.h"
 
 class DubChordsEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -37,6 +38,10 @@ public:
             })
             .withEventListener ("cc", [this] (juce::var v)
                 { sendMidi (juce::MidiMessage::controllerEvent (1, (int) v.getProperty ("cc", 0), (int) v.getProperty ("val", 0))); })
+           #if JUCE_IN_APP_PURCHASES
+            .withEventListener ("tipInfo", [this] (juce::var) { tips.ask(); })
+            .withEventListener ("tipBuy",  [this] (juce::var v) { tips.buy (v.getProperty ("id", {}).toString()); })
+           #endif
             .withEventListener ("presetPicked", [this] (juce::var v) { proc.presetName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("synthSweep", [this] (juce::var v) { proc.setSynthSweep ((float) (double) v.getProperty ("v", -1.0)); })
@@ -127,6 +132,9 @@ public:
             });
         };
         web->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
+       #if JUCE_IN_APP_PURCHASES
+        tips.emit = [this] (const juce::Identifier& id, juce::var v) { if (web) web->emitEventIfBrowserIsVisible (id, v); };
+       #endif
         setResizable (true, true);
         if (onMobile)
         {   // iPhone / iPad: fill the screen, no desktop size limits; the page picks its own Simple view on a phone
@@ -291,6 +299,9 @@ private:
 
     DubChordsProcessor& proc;
     std::unique_ptr<juce::WebBrowserComponent> web;
+   #if JUCE_IN_APP_PURCHASES
+    TipJar tips;      // after web: destroyed first, so no tip reply reaches a page that is gone
+   #endif
     juce::GenericAudioProcessorEditor generic;
     juce::TextButton imp, exp, mode;
     juce::Label status;

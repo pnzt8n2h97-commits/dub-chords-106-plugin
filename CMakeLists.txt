@@ -27,7 +27,7 @@ add_subdirectory(JUCE)
 # Mac: AU + VST3. Windows: VST3 + Standalone, with the Edge WebView2 browser linked statically (no extra DLL to ship).
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(DUB_FORMATS AUv3 Standalone)  # iPhone / iPad: an app, plus an AUv3 plugin for GarageBand, AUM, Cubasis...
-    set(DUB_PLIST "<plist><dict><key>CFBundleDisplayName</key><string>Dub 106</string></dict></plist>")  # home-screen name; the full name is cut off there
+    set(DUB_PLIST "<plist><dict><key>CFBundleDisplayName</key><string>Dub 106</string><key>ITSAppUsesNonExemptEncryption</key><false/></dict></plist>")  # home-screen name; the full name is cut off there
     set(DUB_WEBVIEW2 FALSE)
     set(DUB_MIDI_OUT FALSE)
 elseif(APPLE)
@@ -94,6 +94,10 @@ target_link_libraries(DubChords PRIVATE
     DubUIData
     DubSamples
     juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")      # tips through Apple in-app purchase (Source/TipJar.h; the app only, an AUv3 cannot buy)
+    target_link_libraries(DubChords PRIVATE juce::juce_product_unlocking PUBLIC "-framework StoreKit")   # PUBLIC: the app and the AUv3 targets link it too
+    target_compile_definitions(DubChords PUBLIC JUCE_IN_APP_PURCHASES=1)
+endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     return()   # the test tools below are Mac/Windows/Linux only

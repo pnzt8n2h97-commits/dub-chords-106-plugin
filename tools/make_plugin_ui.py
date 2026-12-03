@@ -185,6 +185,29 @@ HOOKS = r'''
       el._wacc=(el._wacc||0)+dn*(hi-lo); const k=Math.trunc(el._wacc/st); if(!k)return; el._wacc-=k*st;      // stepped sliders move in whole steps
       el.value=parseFloat(el.value)+k*st; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true}));
     }catch(x){} },{passive:false,capture:true}); }
+  // TIPS (iPhone / iPad app, 2 Dec 2026): a ♥ next to the Instagram button (else after REC); the amounts and their prices come from Apple ('tipProducts', Source/TipJar.h).
+  // No products = no heart (Mac plugin, AUv3, or the tips not set up in App Store Connect yet). A tip unlocks nothing.
+  (function(){ const r=document.getElementById('seqRec'); if(!r)return; let list=[];
+    const b=document.createElement('button'); b.type='button'; b.id='tipApp'; b.innerHTML='&#9829;';
+    b.title='Dub Chords 106 is free. Leave a tip if you like it';
+    b.style.cssText='display:none;flex:none;align-self:center;width:40px;height:31px;padding:0;margin:0 6px;font-size:17px;color:#f08a62;background:none;border:1px solid rgba(240,138,98,.45);border-radius:9px';
+    (document.getElementById('igLink')||r).after(b);
+    const box=()=>{ if(document.getElementById('tipBox'))return; const o=document.createElement('div'); o.id='tipBox';
+      o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';
+      const c=document.createElement('div'); c.style.cssText='background:#23262b;border:1px solid #3a434a;border-radius:10px;padding:22px;max-width:320px;margin:16px;text-align:center;color:#e9e9e4;font:15px/1.5 Helvetica,Arial,sans-serif';
+      c.innerHTML='<p style="margin:0 0 14px">Dub Chords 106 is free. If it helps your music, leave a tip. It unlocks nothing, it just says thanks.</p>';
+      const row=document.createElement('div'); row.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
+      list.forEach(t=>{ const x=document.createElement('button'); x.type='button'; x.textContent=t.price;
+        x.style.cssText='padding:10px 14px;border-radius:6px;border:1px solid #f08a62;background:none;color:#f08a62;font-weight:700;font-size:15px';
+        x.onclick=()=>{ c.querySelector('p').textContent='One moment…'; J.emitEvent('tipBuy',{id:t.id}); }; row.appendChild(x); });
+      const close=document.createElement('button'); close.type='button'; close.textContent='Close';
+      close.style.cssText='margin-top:14px;padding:8px 14px;border:0;background:none;color:#9aa0a8;font-size:14px'; close.onclick=()=>o.remove();
+      c.append(row,close); o.appendChild(c); o.onclick=e=>{ if(e.target===o)o.remove(); }; document.body.appendChild(o); };
+    b.onclick=()=>{ box(); b.blur(); };
+    J.addEventListener('tipProducts',e=>{ list=(e&&e.list)||[]; b.style.display=list.length?'':'none'; });
+    J.addEventListener('tipDone',e=>{ const p=document.querySelector('#tipBox p'); if(p)p.textContent=e&&e.ok?'Thank you! ♥':'No tip made. Thanks for playing.'; });
+    J.emitEvent('tipInfo',{});
+  })();
   J.emitEvent('ready',{});
 })();
 '''
@@ -197,6 +220,9 @@ def rep(old, new, count=1):
 # LED meter: the page's analysers are the silent stand-in, so read the peaks the plugin sends ('level' event, 30 Hz) instead
 rep("a.getFloatTimeDomainData(bufs[ch]); let p=0; for(let i=0;i<bufs[ch].length;i++){ const v=Math.abs(bufs[ch][i]); if(v>p)p=v; }", "let p=window.__lvl?window.__lvl[ch]:0;")
 rep('const P = {};', 'const P = __makeP();')
+# 2 Dec 2026: the tip heart (HOOKS) stays in the PLAY / REC row when the pattern tools fold
+rep("'.seqdemo','#igLink','#seqPlay','#seqRec','#shareBtn',", "'.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#shareBtn',")
+rep("'.seqdemo','#igLink','#seqPlay','#seqRec','#seqSlots',", "'.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#seqSlots',")
 # 2 Dec 2026 (App Store): no browser advice inside the app
 rep('This browser has no Web MIDI. Use the Mac app, or Chrome / Edge.', 'The Juno link is not in this app yet.')
 # 2 Dec 2026: scroll to turn: each knob type gets _wheel(fraction of its range); the wheel handler is in HOOKS
