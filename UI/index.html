@@ -193,6 +193,9 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .phone .xylead,.phone #xyMsg{display:none}
   .phone .xypad{height:min(460px,56vh);height:min(460px,56svh);background:radial-gradient(circle at 70% 30%,#3f5a6e,#1a2027 72%);border-color:#f2b632;box-shadow:0 0 0 2px #f2b632,0 0 36px #f2b63266}
   .phone .xypad .xdot{width:38px;height:38px;margin:-19px 0 0 -19px;box-shadow:0 0 26px 9px #f2b632aa}
+  .xypad.xpplay{display:flex}.xpplay .xpc{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font:700 11px "Helvetica Neue",Arial,sans-serif;color:#cfd3d8;border-right:1px solid #f2b53333;pointer-events:none;overflow:hidden;white-space:nowrap}
+  .xpplay .xpc.root{background:#f2b5331a;color:#ffd77a}.xpplay .xpc.hit{background:#f2b53359;color:#fff}.xpsel{display:grid;grid-template-columns:1fr 1fr;gap:6px}.xpsel select{min-width:0}
+  .phone .xypad.xpplay{height:min(340px,42vh);height:min(340px,42svh)}
   .xyinvite{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;font:800 13px/1.35 -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:.14em;color:#ffd77a;text-shadow:0 0 12px #f2b533aa;animation:xyinv 1.8s ease-in-out infinite}
   .xyinvite small{display:block;font-weight:600;font-size:10px;letter-spacing:.08em;color:#cfd3d8;text-shadow:none;margin-top:4px}
   @keyframes xyinv{50%{opacity:.45}}
@@ -7463,8 +7466,10 @@ function xyOpts(sel){
   return h;
 }
 function xyRender(){
-  let h='<h4>Perform <button type="button" class="gclose sm" data-a="close" title="Close (Esc)">×</button></h4><div class="gtabs"><button type="button" data-t="xy" class="'+(xy.tab==='xy'?'on':'')+'">XY PAD</button><button type="button" data-t="morph" class="'+(xy.tab==='morph'?'on':'')+'">MORPH</button></div>';
-  if(xy.tab==='xy'){
+  let h='<h4>Perform <button type="button" class="gclose sm" data-a="close" title="Close (Esc)">×</button></h4><div class="gtabs"><button type="button" data-t="xy" class="'+(xy.tab==='xy'?'on':'')+'">FX</button><button type="button" data-t="play" class="'+(xy.tab==='play'?'on':'')+'">PLAY</button><button type="button" data-t="morph" class="'+(xy.tab==='morph'?'on':'')+'">MORPH</button></div>';
+  if(xy.tab!=='play')xpLeave();
+  if(xy.tab==='play'){ h+=xpHtml(); }
+  else if(xy.tab==='xy'){
     const m=xy.map, E=xyEdge(), hN=m.swap?'FILTER':'DELAY SEND', vN=m.swap?'DELAY SEND':'FILTER', off=(e,px)=>E===e?'calc(12% + '+px+'px)':px+'px';
     const xl=m.fx?'<span class="xlx" style="right:auto;left:'+off('l',8)+';bottom:'+off('b',6)+'">← '+hN+'</span>':'<span class="xlx" style="right:'+off('r',8)+';bottom:'+off('b',6)+'">'+hN+' →</span>';
     const yl='<span class="xly" style="left:'+off('l',5)+';'+(m.fy?'bottom:auto;top:'+off('t',8)+';transform:none':'bottom:'+off('b',8))+'">'+vN+' →</span>';
@@ -7508,6 +7513,53 @@ function xyUp(e){
   xyDraw();
 }
 ['pointerup','pointercancel'].forEach(t=>xyEl.addEventListener(t,xyUp));
+// ---- PLAY tab (owner, 4 Dec): the pad as an instrument. Left / right = pitch (chromatic, the scale, or a chord per column), up / down = filter or echo.
+// It borrows the synth's own notes, chords and arp; leaving the tab puts arp settings back, and letting go puts filter / echo back.
+const xp={mode:'scale',y:'fc',on:false,saved:null,drag:null,notes:[],arp:{arpOn:'Off',arpDir:'Up',arpRate:'1/16'}};
+function xpNotes(){
+  const root=48+Math.max(0,NAMES.indexOf(P.rootKey)), sm=isScaleMode();
+  if(xp.mode==='chrom'||!sm)return Array.from({length:13},(_,i)=>root+i);
+  const d=degreeFor(root), n=xp.mode==='chord'?SCALES[P.scale].length+1:11;
+  return Array.from({length:n},(_,i)=>noteAt(d+i));
+}
+function xpWith(fn){ const was=P.chordOn; P.chordOn=xp.mode==='chord'; try{ return fn(); }finally{ P.chordOn=was; } }
+function xpName(m){ const q=window.__INBOUND; window.__INBOUND=true; try{ return xpWith(()=>chordName(getNotes(m))); }finally{ window.__INBOUND=q; } }      // naming only: the plugin must not hear this chord switch
+function xpArp(k,v){ xp.arp[k]=v; setters[k](v); arpSync(); }
+function xpHtml(){
+  if(!xp.saved){ xp.saved={arpOn:P.arpOn,arpDir:P.arpDir,arpRate:P.arpRate,arpHold:P.arpHold}; setters.arpHold('Off'); Object.keys(xp.arp).forEach(k=>setters[k](xp.arp[k])); arpSync(); }
+  xp.notes=xpNotes(); const root=xp.notes[0]%12;
+  const opt=(list,v)=>list.map(([a,t])=>'<option value="'+a+'"'+(a===v?' selected':'')+'>'+t+'</option>').join('');
+  return '<div class="gtabs">'+[['chrom','CHROMATIC'],['scale','SCALE'],['chord','CHORDS']].map(([k,t])=>'<button type="button" data-pm="'+k+'" class="'+(xp.mode===k?'on':'')+'">'+t+'</button>').join('')+'</div>'+
+    '<div class="xyrow xpsel"><select data-p="arpOn" aria-label="Arpeggio">'+opt([['Off','Arp off'],['On','Arp on']],xp.arp.arpOn)+'</select><select data-p="arpDir" aria-label="Arp direction">'+opt(['Up','Down','Up-Down','Random'].map(x=>[x,x]),xp.arp.arpDir)+'</select><select data-p="arpRate" aria-label="Arp rate">'+opt(Object.keys(ARP_RATES).map(x=>[x,x]),xp.arp.arpRate)+'</select><select data-p="y" aria-label="Up and down">'+opt([['fc','↕ Filter'],['dMix','↕ Echo']],xp.y)+'</select></div>'+
+    '<div class="xypad xpplay" id="xyPlay">'+xp.notes.map((m,i)=>'<span class="xpc'+(m%12===root?' root':'')+'">'+(xp.mode==='chord'?xpName(m):pcName(m%12,useFlats()))+'</span>').join('')+'<i class="xdot" style="display:none"></i></div>'+
+    '<span class="xyread" id="xpRead">Left / right: pitch</span>';
+}
+function xpPoint(e){
+  const pad=xyEl.querySelector('#xyPlay'), d=xp.drag; if(!pad||!d)return; const b=pad.getBoundingClientRect(), x=clamp((e.clientX-b.left)/b.width,0,.999), y=clamp(1-(e.clientY-b.top)/b.height,0,1);
+  if(xp.y==='fc'){ const [lo,hi]=xyFcRange(); setters.fc(Math.round(lo*Math.pow(hi/lo,y))); updCut(); } else { setters.dMix(Math.round(y*100)/100); updDelay(); }
+  const dot=pad.querySelector('.xdot'); dot.style.display=''; dot.style.left=(x*100)+'%'; dot.style.top=((1-y)*100)+'%';
+  const i=Math.floor(x*xp.notes.length); if(i===d.i)return;
+  if(d.i!=null)xpWith(()=>release('xyp'+d.i)); d.i=i;
+  xpWith(()=>press('xyp'+i,xp.notes[i],null));
+  pad.querySelectorAll('.xpc').forEach((c,k)=>c.classList.toggle('hit',k===i)); const r=xyEl.querySelector('#xpRead'); if(r)r.textContent=pad.querySelectorAll('.xpc')[i].textContent;
+}
+function xpUp(e){
+  const d=xp.drag; if(!d||(e&&e.pointerId!==d.id))return; xp.drag=null;
+  if(d.i!=null)release('xyp'+d.i);
+  P.chordOn=d.chordOn; setters.fc(d.fc); updCut(); setters.dMix(d.dMix); updDelay();
+  const pad=xyEl.querySelector('#xyPlay'); if(pad){ pad.querySelector('.xdot').style.display='none'; pad.querySelectorAll('.xpc').forEach(c=>c.classList.remove('hit')); }
+}
+function xpLeave(){ xpUp(); if(!xp.saved)return; const o=xp.saved; xp.saved=null; Object.keys(o).forEach(k=>setters[k](o[k])); arpSync(); }
+xyEl.addEventListener('pointerdown',e=>{
+  const pad=e.target.closest('#xyPlay'); if(!pad||xp.drag)return; e.preventDefault(); ensureAudio(); pad.setPointerCapture&&pad.setPointerCapture(e.pointerId);
+  // shortcut: chords are switched for as long as the finger is down (the arp reads it later); a running sequencer hears it too. Give the pad its own chord flag if that bothers.
+  xp.drag={id:e.pointerId,i:null,fc:P.fc,dMix:P.dMix,chordOn:P.chordOn}; P.chordOn=xp.mode==='chord'; xpPoint(e);
+});
+xyEl.addEventListener('pointermove',e=>{ if(xp.drag&&e.pointerId===xp.drag.id)xpPoint(e); });
+['pointerup','pointercancel'].forEach(t=>xyEl.addEventListener(t,xpUp));
+xyEl.addEventListener('click',e=>{ const t=e.target.closest('button[data-pm]'); if(!t)return; xpUp(); xp.mode=t.dataset.pm; xyRender(); });
+xyEl.addEventListener('change',e=>{ const k=e.target.dataset&&e.target.dataset.p; if(!k)return; if(k==='y')xp.y=e.target.value; else xpArp(k,e.target.value); e.target.blur(); });
+
 // ---- tilt
 function xyOrient(e){
   if(e.beta==null||e.gamma==null)return;
@@ -7539,7 +7591,7 @@ function xyOpen(tab){
   document.getElementById('xyBtn').classList.toggle('on',tab==='xy'); document.getElementById('morphBtn').classList.toggle('on',tab==='morph');
   const hb=document.getElementById('xyHero'); if(hb){ hb.classList.toggle('on',tab==='xy'); hb.classList.remove('new'); try{ localStorage.setItem('dubChords106.xySeen','1'); }catch(e){} }
 }
-function xyClose(){ if(!xy.open)return; xy.open=false; xyEl.style.display='none'; if(xy.tilt)xyTilt(false); if(xy.drag)xyUp(); document.getElementById('xyBtn').classList.remove('on'); document.getElementById('morphBtn').classList.remove('on'); const hb=document.getElementById('xyHero'); if(hb)hb.classList.remove('on'); }
+function xyClose(){ if(!xy.open)return; xpLeave(); xy.open=false; xyEl.style.display='none'; if(xy.tilt)xyTilt(false); if(xy.drag)xyUp(); document.getElementById('xyBtn').classList.remove('on'); document.getElementById('morphBtn').classList.remove('on'); const hb=document.getElementById('xyHero'); if(hb)hb.classList.remove('on'); }
 xyEl.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t)return; e.stopPropagation(); t.blur();
   if(t.dataset.t){ if(xy.tilt&&t.dataset.t!=='xy')xyTilt(false); xyOpen(t.dataset.t); return; }
