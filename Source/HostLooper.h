@@ -54,6 +54,17 @@ public:
     std::atomic<bool> freeClock { false };   // the app on its own (no host): a take does not wait for a host's PLAY, the app runs its clock for it
     bool wantsClock() const { return state.load() != Idle || (playing.load() && count.load() > 0); }   // app on its own: the looper runs the clock only for a take or its own PLAY (owner 4 Dec)
     std::atomic<float> pos { 0 };
+    void setPattern (double origin, double beats) { patOrg = origin; patBeats = beats; }   // audio thread: the running sequencer pattern (beats 0 = none)
+    void clockReset() { originPpq = 0; }                                                    // audio thread: our own clock went back to 0
+    void userPlay (bool on) { autoStopped.store (false); playing.store (on); }               // the page's loop PLAY / STOP
+    void transport (bool hostPlays, bool inDaw, bool ownRan)                                // audio thread: the host's transport started or stopped
+    {
+        if (ownRan || ! hostPlays) { const int s = state.load(); if (s == Armed || s == Recording) toIdle (MCancelled); wasPlaying = false; }      // the clock jumps
+        if (! inDaw) return;
+        if (! hostPlays) { if (playing.load()) { playing.store (false); autoStopped.store (true); } }      // the DAW stopped: the loop stops with it
+        else if (autoStopped.exchange (false)) playing.store (true);
+    }                                                    // audio thread: the app's own clock went back to 0
+    double playingLoop (double& origin) const { origin = originPpq; return wasPlaying && count.load() > 0 ? loopBeats : 0.0; }   // audio thread: length in beats of the loop now running (0 = none)
     std::atomic<double> bpm0 { 120 };
 
     HostLooper() : worker (*this) {}
@@ -217,7 +228,8 @@ public:
                 if (! wrap) restart = true;
             }
             wasPlaying = true; lastEnd = ppq0 + n * pps;
-            if (restart && cnt > 0)
+            if (restart && cnt > 0 && freeClock.load()) waitStart = false;      // the app on its own: PLAY keeps the loop's place on its clock (web lpPlayLayer)
+            else if (restart && cnt > 0)
             {
                 if (st == Recording) { toIdle (MCancelled); st = Idle; }       // a locate in the middle of a layer: that take is dropped
                 if (st == Idle || st == Armed)
@@ -235,7 +247,8 @@ public:
             // the loop start (first loop: the next bar line, or the cycle start when following the cycle; a layer: the loop start), at least a full
             // four-beat count-in away, like the web. Counted in played beats, so a cycle jump during the count-in does not move it.
             const bool lay = kindLayer.load();
-            const double grid = (lay || useCycle) ? loopBeats : barBeats, org = lay ? originPpq : (useCycle ? cycleOrg : 0.0);
+            const bool pat = ! lay && ! useCycle && freeClock.load() && patBeats > 0;      // web lpStart: the first loop starts on the pattern's step 1
+            const double grid = (lay || useCycle) ? loopBeats : pat ? patBeats : barBeats, org = lay ? originPpq : useCycle ? cycleOrg : pat ? patOrg : 0.0;
             if (beatsLeft < -1.0e29)
             {
                 double p = std::fmod (ppq0 - org, grid); if (p < 0) p += grid;
@@ -376,6 +389,8 @@ private:
     void toGrave (std::shared_ptr<void> l) { const juce::ScopedLock sl (lock); grave.emplace_back (std::move (l), juce::Time::getMillisecondCounterHiRes()); }
 
     loopmix::SendFx fx; int cap = 4096, fxTail = 0; std::vector<float> tL, tR, sdL, sdR, srL, srR;   // mixer: shared sends + scratch (audio thread)
+    double patOrg = 0, patBeats = 0;
+    std::atomic<bool> autoStopped { false };
     double sr = 48000, spb0 = 24000, loopBeats = 16, originPpq = 0;   // samples per beat at the first recording, loop length in beats, loop start (host PPQ)
     int recIdx = 0;
     // position-based recording (audio thread; cov is sized by request before Armed is published)

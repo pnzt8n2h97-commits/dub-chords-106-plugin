@@ -873,6 +873,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.focus.fx5[data-focus=effects]:not(.phone) #rowB{grid-template-columns:.95fr 2.05fr 2.05fr 1.1fr 1.1fr!important}
   #focusBar{position:fixed;top:10px;right:14px;z-index:400;display:flex;align-items:center;gap:12px;background:#17181bf0;border:1px solid #e8692b;border-radius:8px;padding:7px 8px 7px 14px;box-shadow:0 8px 24px #000a;font:800 12px Helvetica,Arial,sans-serif;letter-spacing:.12em;color:#fff}
   #focusBar b{color:#e8692b} #focusBar span{text-transform:uppercase} #focusBar #focusZ{font-style:normal;color:#9aa3a8} #focusBar button{font:800 11px Helvetica,Arial,sans-serif;letter-spacing:.08em;background:#e8692b;color:#fff;border:0;border-radius:5px;padding:8px 11px;cursor:pointer} #focusBar button i{font-style:normal;opacity:.75;margin-left:6px}
+html.ipad.phone #viewBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -1042,7 +1043,10 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
 // back, and remembers it. ?phone=1 / ?phone=0 in the link overrides everything.
 const VIEW_KEY='dubChords106.view', CARRY_KEY='dubChords106.carry';
 const DEVICE_PHONE=((matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0)&&Math.min(screen.width,screen.height)<600)||/iPhone|iPod/.test(navigator.userAgent);   // also true when the browser reports a desktop site
-let PHONE=(()=>{ const q=new URLSearchParams(location.search).get('phone'); if(q==='1')return true; if(q==='0')return false;
+// iPad (4 Dec, owner): the view follows how it is held - upright is always Simple view, sideways the full panel. Nothing is remembered.
+const IPAD=!DEVICE_PHONE&&(/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)), UPRIGHT=matchMedia('(orientation: portrait)');
+document.documentElement.classList.toggle('ipad',IPAD);
+let PHONE=(()=>{ const q=new URLSearchParams(location.search).get('phone'); if(q==='1')return true; if(q==='0')return false; if(IPAD)return UPRIGHT.matches;
   let v=null; try{ v=localStorage.getItem(VIEW_KEY); }catch(e){} return v==='phone'||(DEVICE_PHONE&&v!=='full'); })();   // v==='phone': the Simple view button on a computer
 document.documentElement.classList.toggle('phone',PHONE);
 // Big view: 'auto' (default) turns it on by itself when the normal panel would be shrunk too small to use (laptops); the button pins it on or off.
@@ -4116,7 +4120,7 @@ function makeWheel(el,spring,onChange){
   el.addEventListener('pointerdown',e=>{ e.preventDefault(); try{el.setPointerCapture(e.pointerId)}catch(_){} ensureAudio(); set(fromEv(e)); });
   el.addEventListener('pointermove',e=>{ if(e.buttons)set(fromEv(e)); });
   ['pointerup','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>{ if(spring)set(0); }));
-  draw();
+  draw(); new ResizeObserver(draw).observe(el);      // drawn while hidden (iPad upright) it would sit at the top
   return {set:v=>{val=v;draw();}};
 }
 function setBend(v){ bendVal=v; if(ctx)nodes.bendSrc.offset.setTargetAtTime(v,ctx.currentTime,.01); }
@@ -6700,7 +6704,7 @@ if(/Electron\//.test(navigator.userAgent)){ document.getElementById('start').sty
   { viewBtn.style.display=''; viewBtn.textContent=PHONE?'Full view':DEVICE_PHONE?'Phone view':'Simple view'; viewBtn.title=PHONE?'Back to the full synth panel':'The phone layout: folded panels, a bigger keyboard, a pinned sequencer';
     const label=()=>{ viewBtn.textContent=PHONE?'Full view':DEVICE_PHONE?'Phone view':'Simple view'; viewBtn.title=PHONE?'Back to the full synth panel':'The phone layout: folded panels, a bigger keyboard, a pinned sequencer'; };
     // Switched in place, no reload: the sound keeps playing, nothing has to be tapped again, and every setting (patch, drums, pattern, loops, Juno / DeepMind view) simply stays.
-    viewBtn.onclick=()=>{ PHONE=!PHONE; try{ localStorage.setItem(VIEW_KEY,PHONE?'phone':'full'); }catch(e){}
+    viewBtn.onclick=()=>{ PHONE=!PHONE; try{ if(!IPAD)localStorage.setItem(VIEW_KEY,PHONE?'phone':'full'); }catch(e){}
       const de=document.documentElement, sim=PHONE&&!DEVICE_PHONE;
       de.classList.toggle('phone',PHONE); de.classList.toggle('simple',sim);
       if(PHONE){ de.classList.remove('jfold','big'); de.classList.toggle('jline',sim); [rowA,rowB].forEach(r=>{ r.style.zoom=''; r.style.width=''; });
@@ -6721,7 +6725,8 @@ if(/Electron\//.test(navigator.userAgent)){ document.getElementById('start').sty
       go.style.cssText=st; x.style.cssText=st+';background:#3a3c40;padding:1.6vw 2.2vw';
       fb.append(go,x);
       document.body.appendChild(fb); }
-    if(!PHONE&&DEVICE_PHONE){ viewBtn.style.display='none'; phoneFloat(); } }
+    if(!PHONE&&DEVICE_PHONE){ viewBtn.style.display='none'; phoneFloat(); }
+    if(IPAD)UPRIGHT.addEventListener('change',()=>{ if(PHONE!==UPRIGHT.matches)viewBtn.onclick(); }); }
   // the opening patch: Spacious Chord Stab, delay and reverb included. Applied after after every panel is built (building a panel resets its controls to defaults).
   applyParams(Object.assign({},withoutKeys(DEFAULTS,PERF),PRESETS['Spacious Chord Stab'])); presetSel.value='Spacious Chord Stab';
   try{ const c=sessionStorage.getItem(CARRY_KEY); if(c){ sessionStorage.removeItem(CARRY_KEY); const o=cleanPatch(JSON.parse(c)); if(o){ loadSnapshot(o); window.__carried=true; } } }catch(e){}
@@ -7624,6 +7629,7 @@ setInterval(()=>{ if(xy.open&&!xy.drag)xyDraw(); },150);      // presets / MIDI 
 // opens on its own only if the keyboard (not pinned: the page scrolls, owner) still ends inside the window. Remembered per screen class (computer-laptop / -monitor / -4k, tablet).
 const fold={D:[],made:false,mem:{},key:''};
 function foldBucket(){ if(PHONE)return !DEVICE_PHONE?'simple':(innerWidth>innerHeight?'phoneSide':'phone');
+  if(IPAD)return 'ipad';
   if(Math.min(screen.width,screen.height)<1100&&navigator.maxTouchPoints>0)return 'tablet'; const w=viewW(); return 'computer-'+(w<1700?'laptop':w<3000?'monitor':'4k'); }
 const FOLD_BIG={synth:0,effects:1,sound:2,pattern:3,record:4,keys:5};      // order tried on monitors / 4K (see foldView)
 const FOLD_PRIO={steps:[9,0],pattern:[1,2],scope:[0,9],sound:[2,1],record:[3,3],synth:[9,4],effects:[9,5],keys:[9,6]};      // [phone, computer]: the order blocks are tried in on opening
@@ -7715,6 +7721,10 @@ function foldView(){      // after load and after every Phone / Full view switch
   const y=scrollY; scrollTo(0,0); list.forEach(d=>foldSet(d,false)); foldRefit();
   let bigFloor=false;
   document.documentElement.classList.toggle('tabfold',!PHONE&&tabFold());      // 18 Nov (owner: "iPad sucks, put it back like yesterday"): touch tablets skip synth-first and use the 16 Nov folding (everything folds, keyboard visible)
+  if(IPAD&&!PHONE){      // iPad sideways: SYNTH, step pads and keys open, the rest folded (what the person opens is remembered)
+    list.forEach(d=>foldSet(d,d.id in fold.mem?!!fold.mem[d.id]:['synth','steps','keys'].includes(d.id))); foldRefit();
+    scrollTo(0,y); window.__fold=list.map(d=>d.id+':'+(d.open?'open':'shut')).join(' '); return;
+  }
   if(!PHONE&&!tabFold()){      // COMPUTERS (owner 17 Nov, "synth is our first priority, fold everything else"): SYNTH is always open and has no bar; SOUND, EFFECTS, RECORD, PATTERN tools and KEYS start folded
     // (what the person opened before is remembered per screen class). Big screens (>= 2400 px wide): the scale is the biggest (up to 2x) at which the whole page fits the window.
     const syn=fold.D.find(d=>d.id==='synth'), vw=viewW();
@@ -7851,7 +7861,7 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   // CLICK button -> the plugin's own count-in + metronome (the page's clicks are on the silent stand-in)
   J.emitEvent('click',{on:clickOn}); clickBtn.addEventListener('click',()=>J.emitEvent('click',{on:clickOn}));
   // looper: the plugin records the layers and plays them, locked to GarageBand's transport (it only runs while GarageBand plays)
-  const LST=['idle','armed','recording','tail'], LMSG={1:'Press play in GarageBand first: the loop follows its transport.',2:'Nothing was recorded. Play something while it records.',3:'GarageBand stopped, so the recording was cancelled.',4:'Cancelled.'};
+  const LST=['idle','armed','recording','tail'], LMSG={1:'Press play in your DAW first: the loop follows its transport.',2:'Nothing was recorded. Play something while it records.',3:'Playback stopped, so the recording was cancelled.',4:'Cancelled.'};
   let lpKey='', lpSeq=-1;
   J.addEventListener('loop',e=>{
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm;
@@ -7883,7 +7893,7 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   lpPersist=function(){ lp.layers.forEach(lpApplyGain); };
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
   J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); });
-  lpSay('Press play in GarageBand, then LOOP: it records from the next bar line and repeats; + LAYER adds more.');
+  lpSay('Press LOOP, then play.');
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
   const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
   let lastDP=null, lastDM='', lastSW=null;

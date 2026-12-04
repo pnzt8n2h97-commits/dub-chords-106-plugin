@@ -60,6 +60,8 @@ public:
     float takePeak (int ch) { return peak[ch].exchange (0.0f, std::memory_order_relaxed); }
     std::atomic<float> peak[2] { 0.0f, 0.0f };
     std::atomic<double> manualBpm { 124.0 };      // tempo from the page's BPM box; used while the host is stopped
+    bool hostWas = false, ownRan = false, seqFree = false;   // audio thread: host transport last block; own clock last block; sequencer started while the host was stopped
+    std::atomic<int> seqWas { -1 };                          // seqOn last block (-1: unknown, so a loaded song does not start by itself)
     double ownPpq = 0;      // standalone app: its own beat position while PLAY is on (no host transport)
     std::atomic<bool> hostLock { false };         // host is playing: its tempo rules (page box shows it, locked)
     std::vector<juce::MidiMessage> uiEcho;        // audio thread only: this block's on-screen-key events, sent back out as MIDI
@@ -69,7 +71,8 @@ public:
     int takeSeqRec() { return seqRecOut.exchange (-1); }
     double recTarget = -1.0e30;
     std::atomic<bool> clickOn { true }, metroSeq { false };   // page: CLICK button, sequencer REC armed
-    HostLooper looper;                            // LOOP / + LAYER, locked to the host's transport
+    HostLooper looper;                            // LOOP / + LAYER, locked to the host's transport while it plays, on our own clock while it is stopped
+    uint64_t notesPlayed() const { return synth.notesStarted.load(); }
 
 private:
     DubParams::Refs refs;

@@ -118,7 +118,7 @@ HOOKS = r'''
   // CLICK button -> the plugin's own count-in + metronome (the page's clicks are on the silent stand-in)
   J.emitEvent('click',{on:clickOn}); clickBtn.addEventListener('click',()=>J.emitEvent('click',{on:clickOn}));
   // looper: the plugin records the layers and plays them, locked to GarageBand's transport (it only runs while GarageBand plays)
-  const LST=['idle','armed','recording','tail'], LMSG={1:'Press play in GarageBand first: the loop follows its transport.',2:'Nothing was recorded. Play something while it records.',3:'GarageBand stopped, so the recording was cancelled.',4:'Cancelled.'};
+  const LST=['idle','armed','recording','tail'], LMSG={1:'Press play in your DAW first: the loop follows its transport.',2:'Nothing was recorded. Play something while it records.',3:'Playback stopped, so the recording was cancelled.',4:'Cancelled.'};
   let lpKey='', lpSeq=-1;
   J.addEventListener('loop',e=>{
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm;
@@ -150,7 +150,7 @@ HOOKS = r'''
   lpPersist=function(){ lp.layers.forEach(lpApplyGain); };
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
   J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); });
-  lpSay('Press play in GarageBand, then LOOP: it records from the next bar line and repeats; + LAYER adds more.');
+  lpSay('Press LOOP, then play.');
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
   const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
   let lastDP=null, lastDM='', lastSW=null;

@@ -123,6 +123,11 @@ target_sources(OpenPlugin PRIVATE test/openplugin/main.cpp)
 target_compile_definitions(OpenPlugin PRIVATE JUCE_PLUGINHOST_AU=1 JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 target_link_libraries(OpenPlugin PRIVATE "-framework CoreAudioKit" juce::juce_audio_utils juce::juce_recommended_config_flags)
 
+juce_add_console_app(PhraseTest PRODUCT_NAME "PhraseTest")
+target_sources(PhraseTest PRIVATE test/phrasetest/main.cpp test/phrasetest/plugin.cpp)
+target_compile_definitions(PhraseTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(PhraseTest PRIVATE DubChords DubSamples juce::juce_dsp juce::juce_recommended_config_flags)
+
 juce_add_console_app(LooperTest PRODUCT_NAME "LooperTest")
 target_sources(LooperTest PRIVATE test/loopertest/main.cpp)
 target_compile_definitions(LooperTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)

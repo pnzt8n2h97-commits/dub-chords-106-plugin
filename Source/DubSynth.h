@@ -50,6 +50,14 @@ public:
     void setDrumProgram (std::unique_ptr<dvoice::Program> p) { const juce::SpinLock::ScopedLockType l (progLock); progPending = std::move (p); progNew = true; }
     // host transport at the start of the next render() span; the step clock advances sample by sample from there
     void setTransport (double ppq, double bpm, bool playing, double barBeats);
+    // the loop that is playing (start in host PPQ, length in beats; 0 = none): a sequencer start waits for it to come round (audio thread)
+    void setLoop (double origin, double beats) { loopOrg = origin; loopLen = beats; }
+    double patternBeats (double& origin) const      // the running pattern, rounded up to whole bars (0 = sequencer not running; audio thread)
+    {
+        if (seqClk.len <= 0 || set.i (DubParams::seqOn) == 0) return 0;
+        const long len0 = std::max (1, std::min (SeqPattern::kSteps, seqPat.len)), barSteps = std::max (1L, std::lround (barBeatsNow / seqClk.len));
+        origin = seqClk.anchor; return (double) (((len0 + barSteps - 1) / barSteps) * barSteps) * seqClk.len;
+    }
     // where the sequencer is in its pattern (steps, fractional; -1 when it is not running) and the absolute step count: read by the UI to light the playhead and to step-record
     std::atomic<uint64_t> notesStarted { 0 };   // counts every note / drum hit started: the looper folds its tail only if none started after the loop ended
     std::atomic<double> seqPosOut { -1.0 }; std::atomic<long long> seqAbsOut { 0 };
@@ -113,6 +121,7 @@ private:
 
     // ---- step sequencer + arpeggiator (DubSeq.cpp), clocked by the host PPQ ----
     struct Clock { long lastN = 0; double anchor = 0, len = 0; };   // len = step length the clock was synced at (0 forces a resync)
+    double loopOrg = 0, loopLen = 0;
     ArpPattern arpPat; SeqPattern seqPat;
     SeqSlots slots; int chainPos = 0; bool seqFresh = true;
     int vlPrev[16] {}; int vlN = 0;                                  // the last sequencer chord (smooth voicing leads from it)

@@ -120,7 +120,16 @@ void DubSynth::render (float* out, float* side, int num)
         }
         if (sOn)
         {
-            if (seqClk.len != sLen) { const bool restart = seqClk.len == 0; resync (seqClk, sLen); if (restart) seqFresh = true; }
+            if (seqClk.len != sLen)
+            {
+                const bool restart = seqClk.len == 0; resync (seqClk, sLen); if (restart) seqFresh = true;
+                if (loopLen > 0)      // a loop plays: step 1 sits on the loop start; a fresh start waits for the loop to come round (web seqTick)
+                {
+                    const double k = (ppqNow - loopOrg) / loopLen;
+                    seqClk.anchor = loopOrg + (restart ? std::ceil (k - 1e-4) : std::floor (k + 1e-9)) * loopLen;
+                    if (restart) seqClk.lastN = std::lround (seqClk.anchor / sLen) - 1;
+                }
+            }
             nextStep (seqClk, sLen, seqPat.swing, si == 1 || si == 3 || si == 5, sn, st);
             os = std::max (0L, (long) std::ceil ((st - ppqNow) / inc - 1e-6));
         }
@@ -158,7 +167,7 @@ void DubSynth::render (float* out, float* side, int num)
         const double barSteps = std::max (1.0, std::round (barBeatsNow / seqClk.len));
         const double period = std::ceil (len / barSteps) * barSteps;
         double x = ppqNow / seqClk.len - nA; x -= std::floor (x / period) * period;
-        seqPosOut = std::fmod (x, (double) len); seqAbsOut = (long long) std::llround (ppqNow / seqClk.len);
+        seqPosOut = ppqNow < seqClk.anchor - 1e-6 ? -1.0 : std::fmod (x, (double) len); seqAbsOut = (long long) std::llround (ppqNow / seqClk.len);
     }
     else { seqPosOut = -1.0; for (auto& x : seqLeft) x = 0; seqLitLo = 0; seqLitHi = 0; }
 }

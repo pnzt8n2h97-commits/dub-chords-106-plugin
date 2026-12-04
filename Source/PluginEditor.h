@@ -81,7 +81,7 @@ public:
             .withEventListener ("loopCancel", [this] (juce::var) { proc.looper.cancel(); })
             .withEventListener ("loopUndo",   [this] (juce::var) { proc.looper.undo(); pushLoop (true); })
             .withEventListener ("loopClear",  [this] (juce::var) { proc.looper.clear(); pushLoop (true); })
-            .withEventListener ("loopPlay",   [this] (juce::var v) { proc.looper.playing.store ((bool) v.getProperty ("on", true)); pushLoop (true); })
+            .withEventListener ("loopPlay",   [this] (juce::var v) { proc.looper.userPlay ((bool) v.getProperty ("on", true)); pushLoop (true); })
             .withEventListener ("loopLayer",  [this] (juce::var v)
             {
                 const int i = (int) v.getProperty ("i", -1);

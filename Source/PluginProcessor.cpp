@@ -277,11 +277,17 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         }
     bpm = manualBpm.load (std::memory_order_relaxed);      // the box's tempo; the host's while it plays (copied in above)
     bool seqRun = synced, loopRun = synced;      // in a host both follow its transport
-    if (wrapperType == wrapperType_Standalone && ! synced)      // the app on its own (iPhone / iPad / Mac) has no host transport: it runs its own clock while the
-    {                                                            // step sequencer OR the looper needs it, and each plays only on its own PLAY (owner 4 Dec: the top PLAY also played the loop)
-        seqRun = settings.i (DubParams::seqOn) != 0; loopRun = looper.wantsClock();
-        if (seqRun || loopRun) { ppq = ownPpq; synced = true; ownPpq += buf.getNumSamples() / sr * bpm / 60.0; }
-        else ownPpq = 0;
+    const bool app = wrapperType == wrapperType_Standalone, host = synced;
+    const int on = settings.i (DubParams::seqOn) != 0 ? 1 : 0, was = seqWas.exchange (on);
+    if (host != hostWas) { looper.transport (host, ! app, ownRan); seqFree = false; hostWas = host; }
+    looper.freeClock.store (app || ! host);
+    ownRan = false;
+    if (! host)      // no host transport (the app on its own, or the DAW stopped): our clock runs while the step sequencer OR the looper needs it,
+    {                // and each plays only on its own PLAY (owner 4 Dec). In a DAW the sequencer must be started while it is stopped.
+        if (! on) seqFree = false; else if (was == 0 || seqRecArm.load()) seqFree = true;
+        seqRun = on != 0 && (app || seqFree); loopRun = looper.wantsClock();
+        if (seqRun || loopRun) { ppq = ownPpq; synced = true; ownRan = true; ownPpq += buf.getNumSamples() / sr * bpm / 60.0; }
+        else { ownPpq = 0; looper.clockReset(); }
     }
     hostLock.store (hostDriven, std::memory_order_relaxed);
     updateFx (bpm);
@@ -296,6 +302,8 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     {
         const int len = juce::jmin (chunk, n - start), end = start + len;
         int pos = start;
+        double lOrgNow = 0; const double lLen = looper.freeClock.load() ? looper.playingLoop (lOrgNow) : 0.0;      // not while a host plays: it owns the phrase
+        synth.setLoop (lOrgNow, lLen);
         synth.setTransport (ppq + start / sr * bpm / 60.0, bpm, seqRun, barBeats);
         for (; it != midi.end() && (*it).samplePosition < end; ++it)
         {
@@ -309,6 +317,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         renderFx (l + start, r + start, len, ppqHere, synced);
         const int lst = looper.state.load();
         const double lTgt = looper.armTarget.load(), lOrg = looper.recOrigin.load(), pps = bpm / 60.0 / sr;
+        double pOrg = 0; const double pBeats = synth.patternBeats (pOrg); looper.setPattern (pOrg, pBeats);
         looper.process (l + start, r + start, len, ppqHere, bpm, barBeats, loopRun, cycOn, cyc0, cyc1);
         if (synced)       // count-in + metronome: after the looper, so the clicks are heard but not recorded
         {
@@ -457,6 +466,7 @@ void DubChordsProcessor::getStateInformation (juce::MemoryBlock& dest)
 
 void DubChordsProcessor::setStateInformation (const void* data, int size)
 {
+    seqWas.store (-1);
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType()))
         {
