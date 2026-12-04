@@ -177,10 +177,11 @@ public:
        #if ! JUCE_IOS      // the iPhone / iPad app is updated by Apple
         // owner 4 Dec: nothing goes online unless this is clicked
         addAndMakeVisible (check);
-        check.onClick = [this]
+        const juce::Component::SafePointer<DubChordsEditor> self (this);      // made here: MSVC reads "this" inside a nested lambda's capture as the lambda
+        check.onClick = [this, self]
         {
             status.setText ("Checking dubchords106.com...", juce::dontSendNotification);
-            juce::Thread::launch ([safe = juce::Component::SafePointer<DubChordsEditor> (this)]
+            juce::Thread::launch ([safe = self]
             {
                 const auto remote = juce::URL (UpdateCheck::versionUrl).readEntireTextStream (false).upToFirstOccurrenceOf ("\n", false, false).trim();
                 juce::MessageManager::callAsync ([safe, remote]
