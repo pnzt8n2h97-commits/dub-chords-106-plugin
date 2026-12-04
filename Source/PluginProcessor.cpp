@@ -122,6 +122,7 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     for (auto& b : air) b.reset();
     airDb = -1; gateG = 0; gateX = 0; gateLeft = 0;
     freeTime = 0;
+    looper.freeClock.store (wrapperType == wrapperType_Standalone);
     looper.prepare (sampleRate, juce::jmax (4096, samplesPerBlock)); clickGen.prepare (sampleRate); looper.noteCounter = &synth.notesStarted;
 }
 
@@ -275,9 +276,11 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
             if (pos->getIsLooping()) if (auto lp = pos->getLoopPoints()) { cycOn = lp->ppqEnd > lp->ppqStart; cyc0 = lp->ppqStart; cyc1 = lp->ppqEnd; }      // the host's cycle: the looper follows it
         }
     bpm = manualBpm.load (std::memory_order_relaxed);      // the box's tempo; the host's while it plays (copied in above)
-    if (wrapperType == wrapperType_Standalone && ! synced)      // the app on its own (iPhone / iPad / Mac) has no host transport: PLAY runs its own clock
-    {
-        if (settings.i (DubParams::seqOn) != 0) { ppq = ownPpq; synced = true; ownPpq += buf.getNumSamples() / sr * bpm / 60.0; }
+    bool seqRun = synced, loopRun = synced;      // in a host both follow its transport
+    if (wrapperType == wrapperType_Standalone && ! synced)      // the app on its own (iPhone / iPad / Mac) has no host transport: it runs its own clock while the
+    {                                                            // step sequencer OR the looper needs it, and each plays only on its own PLAY (owner 4 Dec: the top PLAY also played the loop)
+        seqRun = settings.i (DubParams::seqOn) != 0; loopRun = looper.wantsClock();
+        if (seqRun || loopRun) { ppq = ownPpq; synced = true; ownPpq += buf.getNumSamples() / sr * bpm / 60.0; }
         else ownPpq = 0;
     }
     hostLock.store (hostDriven, std::memory_order_relaxed);
@@ -293,7 +296,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     {
         const int len = juce::jmin (chunk, n - start), end = start + len;
         int pos = start;
-        synth.setTransport (ppq + start / sr * bpm / 60.0, bpm, synced, barBeats);
+        synth.setTransport (ppq + start / sr * bpm / 60.0, bpm, seqRun, barBeats);
         for (; it != midi.end() && (*it).samplePosition < end; ++it)
         {
             const auto m = *it;
@@ -306,11 +309,11 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         renderFx (l + start, r + start, len, ppqHere, synced);
         const int lst = looper.state.load();
         const double lTgt = looper.armTarget.load(), lOrg = looper.recOrigin.load(), pps = bpm / 60.0 / sr;
-        looper.process (l + start, r + start, len, ppqHere, bpm, barBeats, synced, cycOn, cyc0, cyc1);
+        looper.process (l + start, r + start, len, ppqHere, bpm, barBeats, loopRun, cycOn, cyc0, cyc1);
         if (synced)       // count-in + metronome: after the looper, so the clicks are heard but not recorded
         {
             const bool cOn = clickOn.load();
-            if (seqRecArm.load())      // sequencer REC: four clicks, then recording starts at the next step 1 (a full count-in away)
+            if (seqRecArm.load() && seqRun)      // sequencer REC: four clicks, then recording starts at the next step 1 (a full count-in away)
             {
                 if (recTarget < -1.0e29) recTarget = synth.nextPatternStart (ppqHere + 4.1);
                 for (int k = 4; k >= 1; --k)
@@ -338,7 +341,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
                 clickGen.forBeats (ppqHere, pps, len, 0.0, 1.0, [&] (double b, int off)
                     { clickGen.start (off, std::fmod (b, barBeats) < 1e-6 ? 1500 : 1000, .12); });
         }
-        if (! synced && seqRecArm.exchange (false)) { recTarget = -1.0e30; seqRecOut.store (0); }
+        if (! seqRun && seqRecArm.exchange (false)) { recTarget = -1.0e30; seqRecOut.store (0); }
         clickGen.process (l + start, r + start, len);
     }
     for (; it != midi.end(); ++it) synth.handleMidi ((*it).getMessage());   // events past the end (shouldn't happen)

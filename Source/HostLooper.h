@@ -51,6 +51,8 @@ public:
     std::atomic<double> recOrigin { 0.0 };
     std::atomic<int> state { Idle }, count { 0 }, bars { 4 }, msg { 0 }, msgSeq { 0 };
     std::atomic<bool> playing { true }, kindLayer { false };
+    std::atomic<bool> freeClock { false };   // the app on its own (no host): a take does not wait for a host's PLAY, the app runs its clock for it
+    bool wantsClock() const { return state.load() != Idle || (playing.load() && count.load() > 0); }   // app on its own: the looper runs the clock only for a take or its own PLAY (owner 4 Dec)
     std::atomic<float> pos { 0 };
     std::atomic<double> bpm0 { 120 };
 
@@ -71,7 +73,7 @@ public:
         const juce::ScopedLock sl (lock);
         purge();
         const int cnt = count.load();
-        if (! hostPlaying.load()) { say (MNeedPlay); return false; }
+        if (! hostPlaying.load() && ! freeClock.load()) { say (MNeedPlay); return false; }
         if (asLayer ? cnt == 0 : cnt != 0) return false;
         if (cnt >= kMax) return false;
         while ((int) owned.size() > cnt) { toGrave (std::move (owned.back())); owned.pop_back(); }   // a stale, never-published recording

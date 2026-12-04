@@ -274,6 +274,16 @@ int main()
             allMix = allMix && ok;
         }
     }
+    bool appOk;
+    {   // the app on its own (owner 4 Dec): an empty looper never runs the clock; LOOP records without a host's PLAY and runs the clock for the take
+        HostLooper h; h.prepare (SR); float a[16] = {}, b[16] = {};
+        h.process (a, b, 16, 0, 120, 4.0, false);
+        const bool idle = ! h.wantsClock(), refused = ! h.request (1, false);
+        h.freeClock.store (true); const bool took = h.request (1, false), runs = h.wantsClock();
+        h.cancel(); h.process (a, b, 16, 0, 120, 4.0, true); const bool stops = h.state.load() == HostLooper::Idle && ! h.wantsClock();
+        appOk = idle && refused && took && runs && stops;
+        printf ("app clock: empty idle %d  host-less take refused in a host %d  taken in the app %d  runs clock %d  cancel stops it %d  %s\n", idle, refused, took, runs, stops, appOk ? "PASS" : "FAIL");
+    }
     printf ("mixer tests: %s\n", allMix ? "ALL PASS" : "FAIL");
-    return allCyc && allMix ? 0 : 1;
+    return allCyc && allMix && appOk ? 0 : 1;
 }
