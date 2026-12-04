@@ -28,6 +28,7 @@ public:
     double getTailLengthSeconds() const override { return 20.0; }   // release + delay feedback + 8 s reverb
     int getNumPrograms() override;
     int getCurrentProgram() override { return currentProgram; }
+    bool isOpeningSound() const;
     void setCurrentProgram (int) override;
     const juce::String getProgramName (int) override;
     void changeProgramName (int, const juce::String&) override {}
@@ -103,6 +104,7 @@ private:
     static constexpr double kShimFb = .5;        // web SHIM_FB: the halo rings on but always dies away
 
     bool justRestored = false;                    // ignore one replay of the restored program index
+    bool everRestored = false;
     int currentProgram = 0;                       // last patch chosen from the preset menu (edits afterwards stay in the params)
     double sr = 48000, bpm = 120;
     int chunk = 512;

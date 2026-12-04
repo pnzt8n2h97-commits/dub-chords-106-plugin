@@ -388,6 +388,21 @@ void DubChordsProcessor::setCurrentProgram (int i)
             prm->setValueNotifyingHost (prm->convertTo0to1 (p.v[k]));   // clamps to the param's range
 }
 
+// True while the sound is still the untouched built-in start: the page may then load its opening demo (Groove 04) over it.
+// A song a DAW restored always keeps its own sound; the standalone app saves its state on every quit, so there only the values count.
+bool DubChordsProcessor::isOpeningSound() const
+{
+    if (everRestored && wrapperType != wrapperType_Standalone) return false;
+    const auto& p = DubPresets::kPatches[0];
+    for (int k = 0; k < DubPresets::kNumKeys; ++k)
+        if (auto* prm = apvts.getParameter (DubPresets::kKeys[k]))
+        {
+            const auto& r = prm->getNormalisableRange();
+            if (std::abs (prm->getValue() - r.convertTo0to1 (r.snapToLegalValue (juce::jlimit (r.start, r.end, p.v[k])))) > 0.002f) return false;
+        }
+    return true;
+}
+
 juce::AudioProcessorEditor* DubChordsProcessor::createEditor() { return new DubChordsEditor (*this); }
 
 juce::String DubChordsProcessor::exportPatchJson (const juce::String& name) const
@@ -484,6 +499,7 @@ void DubChordsProcessor::setStateInformation (const void* data, int size)
             apvts.replaceState (state);
             presetName = state.getProperty ("presetName").toString();      // an older song: blank, as before
             justRestored = true;
+            everRestored = true;
         }
 }
 

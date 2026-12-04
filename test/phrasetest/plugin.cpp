@@ -32,5 +32,9 @@ int pluginChecks()
     check ("DAW stopped during a take: take cancelled", p.looper.state.load() == HostLooper::Idle && p.looper.count.load() == 1);
     p.looper.userPlay (true); run (.3);
     check ("DAW stopped: loop PLAY runs it", p.looper.wantsClock());
+    { auto q = std::make_unique<DubChordsProcessor>(); check ("opening sound: new instance", q->isOpeningSound());
+      MemoryBlock st; q->getStateInformation (st);
+      auto r = std::make_unique<DubChordsProcessor>(); r->setStateInformation (st.getData(), (int) st.getSize()); check ("opening sound: a restored song keeps its own", ! r->isOpeningSound());
+      auto* f1 = q->apvts.getParameter ("dFb"); f1->setValueNotifyingHost (f1->getValue() > .5f ? .1f : .9f); check ("opening sound: not after a knob moved", ! q->isOpeningSound()); }
     return bad;
 }

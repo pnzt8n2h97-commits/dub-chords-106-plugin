@@ -29,7 +29,7 @@ public:
                 seenVer = proc.patternVersion();
                 if (proc.presetName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.presetName); web->emitEventIfBrowserIsVisible ("presetName", juce::var (o)); }
                 if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
-                web->emitEventIfBrowserIsVisible ("initDone", juce::var (new juce::DynamicObject()));
+                { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE + PASTE LINK
                 pushLoop (true);
             })

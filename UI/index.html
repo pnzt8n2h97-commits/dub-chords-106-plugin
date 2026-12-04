@@ -7792,6 +7792,8 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   J.addEventListener('param',e=>{ known[e.id]=true; applyIn(e.id,e.value); });
   J.addEventListener('initDone',()=>{ window.__LIVE=true; lastDM=JSON.stringify(drumMacro); lastG=gotPat?JSON.stringify(arp.pat):''; lastS=gotPat?JSON.stringify(seqState()):'';      // no saved pattern in the plugin (a fresh app): it gets the page's (the opening demo), else it played its built-in default under Groove 04
   try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
+  // untouched built-in start: load the page's opening demo (name and sound agree, like the web); a pattern the plugin already has is kept
+  J.addEventListener('initDone',e=>{ if(!(e&&e.opening))return; const s=gotPat?seqState():null; demoLoad('Groove 04'); if(s)seqApply(s); });
   // a reopened song: show the drum / kit it has (the plugin already plays it; lastDP stays unset so the page's own copy is not sent back over it)
   J.addEventListener('drumName',e=>{ const n=e&&e.name; if(!n||![...drumSel.options].some(o=>o.value===n))return;
     try{ drumSel.value=n; drumSet(n); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(n))dvLoadSamples(); drumViewsSync(); patchCountUpd(); }catch(x){} });
