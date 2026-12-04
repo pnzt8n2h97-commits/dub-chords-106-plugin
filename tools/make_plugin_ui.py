@@ -259,6 +259,9 @@ rep('window.__shareClip={sharePayload,makeLink,unpack,pack};',
     'window.__shareClip={sharePayload,makeLink,unpack,pack,open:openShared,toast};')
 for tag in ("'#seqPlay','#seqRec','#tipApp','#shareBtn',", "'#seqPlay','#seqRec','#tipApp','#seqSlots',"):
     rep(tag, tag + "'#pasteBtn',")
+# 4 Dec 2026: the phone view button shrinks instead of closing
+if 'x.onclick=()=>fb.remove();' in s: rep('x.onclick=()=>fb.remove();',
+    "x.onclick=()=>{ x.remove(); go.textContent='PHONE'; go.style.padding='1.2vw 1.8vw'; fb.style.fontSize='2.4vw'; };      // × only shrinks it: there is always a way back")
 # (17 Nov night) BIG_PREF stays 'auto' like the web: the synth-first fit (sfFit: one-row synth, compact effects row, keyboard folds) only runs in Big view. Was forced '0' since 11 Nov.
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]

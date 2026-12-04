@@ -6713,7 +6713,7 @@ if(/Electron\//.test(navigator.userAgent)){ document.getElementById('start').sty
     // In the full panel a phone shows it shrunk, so the little header button is tiny: a big one floats on top (sized in vw so it reads the same at any zoom)
       const fb=document.createElement('div'); fb.id='phoneBtn';
       fb.style.cssText='position:absolute;right:1.5vw;top:max(1.5vw,calc(env(safe-area-inset-top,0px) + 1vw));z-index:60;display:flex;gap:.8vw;font:800 3vw/1 system-ui,sans-serif;letter-spacing:.06em';
-      const go=document.createElement('button'), x=document.createElement('button'); go.textContent='PHONE VIEW'; x.textContent='×'; go.onclick=viewBtn.onclick; x.onclick=()=>fb.remove();
+      const go=document.createElement('button'), x=document.createElement('button'); go.textContent='PHONE VIEW'; x.textContent='×'; go.onclick=viewBtn.onclick; x.onclick=()=>{ x.remove(); go.textContent='PHONE'; go.style.padding='1.2vw 1.8vw'; fb.style.fontSize='2.4vw'; };      // × only shrinks it: there is always a way back
       const st='font:inherit;letter-spacing:inherit;padding:1.6vw 2.6vw;border-radius:1vw;border:1px solid #000;background:#e8672a;color:#fff;box-shadow:0 .4vw 1.2vw #0009';
       go.style.cssText=st; x.style.cssText=st+';background:#3a3c40;padding:1.6vw 2.2vw';
       fb.append(go,x);
