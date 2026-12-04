@@ -74,11 +74,13 @@ HOOKS = r'''
   setBend=function(v){ bendVal=v; J.emitEvent('bend',{v:v}); };
   setMod=function(v){ modVal=v; J.emitEvent('cc',{cc:1,val:Math.round(v*127)}); };
   seqEl.play.onclick=function(){ J.emitEvent('setParam',{id:'seqOn',value:!seqOnNow}); this.blur(); };
+  // iPhone / iPad app (owner 4 Dec: keep SHARE, like the phone in Safari): SHARE opens the phone's own share sheet with a dubchords106.com link; the Mac plugin keeps it hidden
+  J.addEventListener('nativeShare',()=>{ document.documentElement.classList.add('nshare'); const b=document.getElementById('shareBtn'); if(b&&window.__shareClip) b.onclick=async function(){ this.blur(); try{ J.emitEvent('shareLink',{url:await window.__shareClip.makeLink()}); }catch(e){} }; });
   // sequencer playhead + step REC: the plugin says where it is in the pattern (steps) and counts steps since the start
   let hostPos=-1, hostAbs=0, ledI=-1;
   // tempo: the BPM box is yours (sent to the plugin) until the DAW plays; while it plays the box shows the DAW's tempo and is locked
   let hostLocked=false;
-  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} #shareBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
+  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} html:not(.nshare) #shareBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
   { const ob=setters.bpm; setters.bpm=function(v){ ob(v); if(!window.__INBOUND&&!hostLocked) J.emitEvent('manualBpm',{v:P.bpm}); }; }
   window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r];
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }
@@ -235,6 +237,9 @@ rep("    const up=()=>w.classList.remove('on'); dial.addEventListener('pointerup
     "    dial._wheel=dn=>{ setters[k](fromN(clamp(toN(P[k])+dn,0,1))); d.on&&d.on(); };      // scroll to turn (plugin)\n    const up=()=>w.classList.remove('on'); dial.addEventListener('pointerup',up);")
 rep('  c.ondblclick=()=>{ if(sp.def!=null){ sp.set(sp.def); draw(); if(sp.after)sp.after(); } };',
     '  c.ondblclick=()=>{ if(sp.def!=null){ sp.set(sp.def); draw(); if(sp.after)sp.after(); } };\n  c._wheel=dn=>{ sp.set(fromN(clamp(toN(sp.get())+dn,0,1))); draw(); if(sp.after)sp.after(); };      // scroll to turn (plugin)')
+# 4 Dec 2026: the Share block runs in the plugin too (it puts SHARE + the Instagram logo where the phone page has them); links always point to the website
+rep('  if(window.__PLUGIN)return;\n  const SITE=', '  const SITE=')
+rep("async function makeLink(){ return location.origin+location.pathname+'#p='", "async function makeLink(){ return (window.__PLUGIN?'https://dubchords106.com/':location.origin+location.pathname)+'#p='")
 # (17 Nov night) BIG_PREF stays 'auto' like the web: the synth-first fit (sfFit: one-row synth, compact effects row, keyboard folds) only runs in Big view. Was forced '0' since 11 Nov.
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]

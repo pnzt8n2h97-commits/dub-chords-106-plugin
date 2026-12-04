@@ -7029,7 +7029,6 @@ demoInit();
 // opening it loads that sound and pattern and shows a TAP TO PLAY screen (browsers only allow sound after a tap). "Clip 10s" records 10 seconds of what you hear,
 // plus a picture of the scope / spectrum, into a vertical video (mp4 where the browser can, otherwise webm) with the site's address on it, ready for Instagram.
 (()=>{
-  if(window.__PLUGIN)return;
   const SITE=(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname))?location.host:'dub-chords-106.vercel.app';
   const shareBtn=document.getElementById('shareBtn'), clipBtn=document.getElementById('clipBtn');
   { const home=[clipBtn,shareBtn].map(b=>({b,mk:(()=>{ const m=document.createComment('home'); b.parentNode.insertBefore(m,b); return m; })(),cls:b.className,css:b.style.cssText,txt:b.textContent}));
@@ -7117,7 +7116,7 @@ demoInit();
     o1.view=o.w||'normal';
     return o1;
   }
-  async function makeLink(){ return location.origin+location.pathname+'#p='+await pack(JSON.stringify(shToV2(sharePayload()))); }
+  async function makeLink(){ return (window.__PLUGIN?'https://dubchords106.com/':location.origin+location.pathname)+'#p='+await pack(JSON.stringify(shToV2(sharePayload()))); }
   window.__share={sharePayload,shToV2,shFromV2,pack,unpack};      // for tests/share-v2.js
 
   function showText(url){ const ov=document.createElement('div'); ov.className='shOv';
@@ -7755,11 +7754,13 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   setBend=function(v){ bendVal=v; J.emitEvent('bend',{v:v}); };
   setMod=function(v){ modVal=v; J.emitEvent('cc',{cc:1,val:Math.round(v*127)}); };
   seqEl.play.onclick=function(){ J.emitEvent('setParam',{id:'seqOn',value:!seqOnNow}); this.blur(); };
+  // iPhone / iPad app (owner 4 Dec: keep SHARE, like the phone in Safari): SHARE opens the phone's own share sheet with a dubchords106.com link; the Mac plugin keeps it hidden
+  J.addEventListener('nativeShare',()=>{ document.documentElement.classList.add('nshare'); const b=document.getElementById('shareBtn'); if(b&&window.__shareClip) b.onclick=async function(){ this.blur(); try{ J.emitEvent('shareLink',{url:await window.__shareClip.makeLink()}); }catch(e){} }; });
   // sequencer playhead + step REC: the plugin says where it is in the pattern (steps) and counts steps since the start
   let hostPos=-1, hostAbs=0, ledI=-1;
   // tempo: the BPM box is yours (sent to the plugin) until the DAW plays; while it plays the box shows the DAW's tempo and is locked
   let hostLocked=false;
-  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} #shareBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
+  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} html:not(.nshare) #shareBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
   { const ob=setters.bpm; setters.bpm=function(v){ ob(v); if(!window.__INBOUND&&!hostLocked) J.emitEvent('manualBpm',{v:P.bpm}); }; }
   window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r];
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }

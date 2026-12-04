@@ -29,6 +29,9 @@ public:
                 if (proc.presetName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.presetName); web->emitEventIfBrowserIsVisible ("presetName", juce::var (o)); }
                 if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("initDone", juce::var (new juce::DynamicObject()));
+               #if JUCE_IOS
+                web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE
+               #endif
                 pushLoop (true);
             })
             .withEventListener ("note", [this] (juce::var v)
@@ -41,6 +44,9 @@ public:
            #if JUCE_IN_APP_PURCHASES
             .withEventListener ("tipInfo", [this] (juce::var) { tips.ask(); })
             .withEventListener ("tipBuy",  [this] (juce::var v) { tips.buy (v.getProperty ("id", {}).toString()); })
+           #endif
+           #if JUCE_IOS
+            .withEventListener ("shareLink", [this] (juce::var v) { shareBox = juce::ContentSharer::shareTextScoped (v.getProperty ("url", {}).toString(), [] (bool, const juce::String&) {}, this); })      // SHARE: the phone's own share sheet
            #endif
             .withEventListener ("presetPicked", [this] (juce::var v) { proc.presetName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })
@@ -306,6 +312,7 @@ private:
     juce::TextButton imp, exp, mode;
     juce::Label status;
     std::unique_ptr<juce::FileChooser> chooser;
+    juce::ScopedMessageBox shareBox;      // the open share sheet (iOS)
     std::map<juce::String, float> sent;
     bool showGeneric = false;
     int seenVer = 0; double lastPos = -2.0; uint64_t lastLitLo = 0, lastLitHi = 0;

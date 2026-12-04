@@ -96,7 +96,7 @@ target_link_libraries(DubChords PRIVATE
     juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")      # tips through Apple in-app purchase (Source/TipJar.h; the app only, an AUv3 cannot buy)
     target_link_libraries(DubChords PRIVATE juce::juce_product_unlocking PUBLIC "-framework StoreKit")   # PUBLIC: the app and the AUv3 targets link it too
-    target_compile_definitions(DubChords PUBLIC JUCE_IN_APP_PURCHASES=1)
+    target_compile_definitions(DubChords PUBLIC JUCE_IN_APP_PURCHASES=1 JUCE_CONTENT_SHARING=1)      # CONTENT_SHARING: SHARE opens the share sheet
 endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
