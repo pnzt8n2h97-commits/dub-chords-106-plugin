@@ -74,13 +74,17 @@ HOOKS = r'''
   setBend=function(v){ bendVal=v; J.emitEvent('bend',{v:v}); };
   setMod=function(v){ modVal=v; J.emitEvent('cc',{cc:1,val:Math.round(v*127)}); };
   seqEl.play.onclick=function(){ J.emitEvent('setParam',{id:'seqOn',value:!seqOnNow}); this.blur(); };
-  // iPhone / iPad app (owner 4 Dec: keep SHARE, like the phone in Safari): SHARE opens the phone's own share sheet with a dubchords106.com link; the Mac plugin keeps it hidden
-  J.addEventListener('nativeShare',()=>{ document.documentElement.classList.add('nshare'); const b=document.getElementById('shareBtn'); if(b&&window.__shareClip) b.onclick=async function(){ this.blur(); try{ J.emitEvent('shareLink',{url:await window.__shareClip.makeLink()}); }catch(e){} }; });
+  // SHARE + PASTE LINK (owner 4 Dec: works everywhere): the plugin copies the link (the iPhone app opens the share sheet); PASTE LINK loads a copied link
+  J.addEventListener('nativeShare',()=>{ document.documentElement.classList.add('nshare'); const S=window.__shareClip, b=document.getElementById('shareBtn'), p=document.getElementById('pasteBtn'); if(!S)return;
+    if(b)b.onclick=async function(){ this.blur(); try{ J.emitEvent('shareLink',{url:await S.makeLink()}); }catch(e){ S.toast('Could not make the link.'); } };
+    if(p)p.onclick=function(){ this.blur(); J.emitEvent('pasteLink',{}); }; });
+  J.addEventListener('linkCopied',()=>window.__shareClip.toast('Link copied. Anyone who opens it hears your sound and pattern.'));
+  J.addEventListener('pasteText',e=>{ const m=/#p=[A-Za-z0-9_-]+/.exec((e&&e.text)||''); if(m)window.__shareClip.open(m[0]); else window.__shareClip.toast('Copy a Dub Chords link first, then press PASTE LINK.'); });
   // sequencer playhead + step REC: the plugin says where it is in the pattern (steps) and counts steps since the start
   let hostPos=-1, hostAbs=0, ledI=-1;
   // tempo: the BPM box is yours (sent to the plugin) until the DAW plays; while it plays the box shows the DAW's tempo and is locked
   let hostLocked=false;
-  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} html:not(.nshare) #shareBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
+  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} html:not(.nshare) #shareBtn,html:not(.nshare) #pasteBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
   { const ob=setters.bpm; setters.bpm=function(v){ ob(v); if(!window.__INBOUND&&!hostLocked) J.emitEvent('manualBpm',{v:P.bpm}); }; }
   window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r];
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }
@@ -240,6 +244,21 @@ rep('  c.ondblclick=()=>{ if(sp.def!=null){ sp.set(sp.def); draw(); if(sp.after)
 # 4 Dec 2026: the Share block runs in the plugin too (it puts SHARE + the Instagram logo where the phone page has them); links always point to the website
 rep('  if(window.__PLUGIN)return;\n  const SITE=', '  const SITE=')
 rep("async function makeLink(){ return location.origin+location.pathname+'#p='", "async function makeLink(){ return (window.__PLUGIN?'https://dubchords106.com/':location.origin+location.pathname)+'#p='")
+# 4 Dec 2026: SHARE + PASTE LINK in every build of the plugin / app
+rep('    <button id="clipBtn" class="fsTop"',
+    '    <button id="pasteBtn" class="fsTop" title="Load the sound and pattern from a Dub Chords link you copied">Paste link</button>\n    <button id="clipBtn" class="fsTop"')
+rep('const home=[clipBtn,shareBtn].map(',
+    "const pasteBtn=document.getElementById('pasteBtn'), home=[clipBtn,pasteBtn,shareBtn].map(")
+rep('[clipBtn,shareBtn].forEach(b=>{ b.className',
+    '[clipBtn,pasteBtn,shareBtn].forEach(b=>{ b.className')
+rep("shareBtn.textContent='SHARE'; clipBtn.textContent='CLIP';",
+    "shareBtn.textContent='SHARE'; pasteBtn.textContent='PASTE LINK'; clipBtn.textContent='CLIP';")
+rep("  async function openShared(){\n    const m=/^#p=([A-Za-z0-9_-]+)$/.exec(location.hash||''); if(!m)return;",
+    "  async function openShared(h){\n    const m=/^#p=([A-Za-z0-9_-]+)$/.exec(h||location.hash||''); if(!m)return;")
+rep('window.__shareClip={sharePayload,makeLink,unpack,pack};',
+    'window.__shareClip={sharePayload,makeLink,unpack,pack,open:openShared,toast};')
+for tag in ("'#seqPlay','#seqRec','#tipApp','#shareBtn',", "'#seqPlay','#seqRec','#tipApp','#seqSlots',"):
+    rep(tag, tag + "'#pasteBtn',")
 # (17 Nov night) BIG_PREF stays 'auto' like the web: the synth-first fit (sfFit: one-row synth, compact effects row, keyboard folds) only runs in Big view. Was forced '0' since 11 Nov.
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]

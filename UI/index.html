@@ -914,6 +914,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
     <div class="stripe"></div>
     <button id="helpBtn" class="fsTop" title="Show / hide the keyboard help text">?</button>
     <button id="shareBtn" class="fsTop" title="Make a link that carries your sound and pattern: anyone who opens it hears it">Share</button>
+    <button id="pasteBtn" class="fsTop" title="Load the sound and pattern from a Dub Chords link you copied">Paste link</button>
     <button id="clipBtn" class="fsTop" title="Record 10 seconds of what you hear into a vertical video with the site address on it, ready for Instagram">Clip 10s</button>
     <button id="junoTop" class="fsTop led" title="Juno-106 view (same as JUNO VIEW in the SOUND bar)">Juno</button>
     <button id="dmTop" class="fsTop led" title="DeepMind view (same as DEEPMIND VIEW in the SOUND bar)">DeepMind</button>
@@ -7031,9 +7032,9 @@ demoInit();
 (()=>{
   const SITE=(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname))?location.host:'dub-chords-106.vercel.app';
   const shareBtn=document.getElementById('shareBtn'), clipBtn=document.getElementById('clipBtn');
-  { const home=[clipBtn,shareBtn].map(b=>({b,mk:(()=>{ const m=document.createComment('home'); b.parentNode.insertBefore(m,b); return m; })(),cls:b.className,css:b.style.cssText,txt:b.textContent}));
+  { const pasteBtn=document.getElementById('pasteBtn'), home=[clipBtn,pasteBtn,shareBtn].map(b=>({b,mk:(()=>{ const m=document.createComment('home'); b.parentNode.insertBefore(m,b); return m; })(),cls:b.className,css:b.style.cssText,txt:b.textContent}));
     window.shareBtnsForView=()=>{ const r=document.getElementById('seqRec'), ig=document.getElementById('igLink');
-      if(PHONE&&r){ [clipBtn,shareBtn].forEach(b=>{ b.className=r.className.replace(/\bon\b/,'').trim(); b.style.cssText=''; r.after(b); }); shareBtn.textContent='SHARE'; clipBtn.textContent='CLIP'; if(ig){ const sd=document.querySelector('#seq .seqdemo'); (sd||clipBtn).after(ig); } }   // phones: SHARE / CLIP next to PLAY / REC; the Instagram link at the end of the logo + Demo row, always visible (16 Nov fix: it was folded away in PATTERN)
+      if(PHONE&&r){ [clipBtn,pasteBtn,shareBtn].forEach(b=>{ b.className=r.className.replace(/\bon\b/,'').trim(); b.style.cssText=''; r.after(b); }); shareBtn.textContent='SHARE'; pasteBtn.textContent='PASTE LINK'; clipBtn.textContent='CLIP'; if(ig){ const sd=document.querySelector('#seq .seqdemo'); (sd||clipBtn).after(ig); } }   // phones: SHARE / CLIP next to PLAY / REC; the Instagram link at the end of the logo + Demo row, always visible (16 Nov fix: it was folded away in PATTERN)
       else { home.forEach(h=>{ h.mk.parentNode.insertBefore(h.b,h.mk); h.b.className=h.cls; h.b.style.cssText=h.css; h.b.textContent=h.txt; }); if(ig){ const lg=document.querySelector('header .logo'); if(lg) lg.after(ig); } } };
     shareBtnsForView(); }
   const st=document.createElement('style');
@@ -7128,8 +7129,8 @@ demoInit();
     try{ await navigator.clipboard.writeText(url); toast('Link copied. Anyone who opens it hears your sound and pattern.'); }catch(e){ showText(url); }
   };
   // ---- open a shared link
-  async function openShared(){
-    const m=/^#p=([A-Za-z0-9_-]+)$/.exec(location.hash||''); if(!m)return;
+  async function openShared(h){
+    const m=/^#p=([A-Za-z0-9_-]+)$/.exec(h||location.hash||''); if(!m)return;
     let o; try{ o=JSON.parse(await unpack(m[1])); }catch(e){ toast('That link looks damaged, so the opening sound stays.'); return; }
     if(!o||typeof o!=='object')return;
     if(o.v===2){ try{ o=shFromV2(o); }catch(e){ toast('That link looks damaged, so the opening sound stays.'); return; } }      // shorter links (16 Nov 2026); v1 links go straight on as before
@@ -7263,7 +7264,7 @@ demoInit();
     finally{ try{ if(dest&&an)an.disconnect(dest); }catch(e){} if(tabStream)tabStream.getTracks().forEach(t=>t.stop()); if(started&&seq.on)seqEl.play.click(); clipBtn.classList.remove('live'); clipBtn.textContent=label; clipBusy=false; }
   }
   clipBtn.onclick=function(){ this.blur(); clip(); };
-  window.__shareClip={sharePayload,makeLink,unpack,pack};
+  window.__shareClip={sharePayload,makeLink,unpack,pack,open:openShared,toast};
   openShared();
 })();
 document.getElementById('rotateHint').onclick=function(){this.remove()};
@@ -7578,7 +7579,7 @@ function foldSet(d,on){ d.open=on; d.els().forEach(e=>e.classList.toggle('fz',!o
 function foldRefit(){ try{ if(PHONE)fit(); else mainFit(); }catch(e){} try{ simpleFit(); }catch(e){} try{ if(!PHONE&&document.documentElement.classList.contains('jline'))junoFit(); }catch(e){} }      // Juno / DeepMind view: refit the one-row panel after a fold change (EFFECTS open used to leave it wrapped in two rows)
 function foldMake(){
   if(fold.made)return; fold.made=true;
-  const seqtop=document.querySelector('#seq .seqtop'), KEEP_P=['.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#shareBtn','.fpat','#seqSnd'], KEEP_C=['.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#seqSlots','.fpat','#seqSnd','#stepsBtn'];
+  const seqtop=document.querySelector('#seq .seqtop'), KEEP_P=['.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#shareBtn','#pasteBtn','.fpat','#seqSnd'], KEEP_C=['.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#seqSlots','#pasteBtn','.fpat','#seqSnd','#stepsBtn'];
   const btn=document.createElement('button'); btn.type='button'; btn.className='fpat'; btn.title='Pattern tools: rate, steps, slots A-D, gate, swing, octave, transpose, shift, random, clear, MIDI in, undo, build, edit, CLIP';
   btn.innerHTML='PATTERN <span class="ftri">▸</span>';
   const share=document.getElementById('shareBtn'), rec=document.getElementById('seqRec'); (share&&share.parentNode===seqtop?share:rec).after(btn);
@@ -7754,13 +7755,17 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   setBend=function(v){ bendVal=v; J.emitEvent('bend',{v:v}); };
   setMod=function(v){ modVal=v; J.emitEvent('cc',{cc:1,val:Math.round(v*127)}); };
   seqEl.play.onclick=function(){ J.emitEvent('setParam',{id:'seqOn',value:!seqOnNow}); this.blur(); };
-  // iPhone / iPad app (owner 4 Dec: keep SHARE, like the phone in Safari): SHARE opens the phone's own share sheet with a dubchords106.com link; the Mac plugin keeps it hidden
-  J.addEventListener('nativeShare',()=>{ document.documentElement.classList.add('nshare'); const b=document.getElementById('shareBtn'); if(b&&window.__shareClip) b.onclick=async function(){ this.blur(); try{ J.emitEvent('shareLink',{url:await window.__shareClip.makeLink()}); }catch(e){} }; });
+  // SHARE + PASTE LINK (owner 4 Dec: works everywhere): the plugin copies the link (the iPhone app opens the share sheet); PASTE LINK loads a copied link
+  J.addEventListener('nativeShare',()=>{ document.documentElement.classList.add('nshare'); const S=window.__shareClip, b=document.getElementById('shareBtn'), p=document.getElementById('pasteBtn'); if(!S)return;
+    if(b)b.onclick=async function(){ this.blur(); try{ J.emitEvent('shareLink',{url:await S.makeLink()}); }catch(e){ S.toast('Could not make the link.'); } };
+    if(p)p.onclick=function(){ this.blur(); J.emitEvent('pasteLink',{}); }; });
+  J.addEventListener('linkCopied',()=>window.__shareClip.toast('Link copied. Anyone who opens it hears your sound and pattern.'));
+  J.addEventListener('pasteText',e=>{ const m=/#p=[A-Za-z0-9_-]+/.exec((e&&e.text)||''); if(m)window.__shareClip.open(m[0]); else window.__shareClip.toast('Copy a Dub Chords link first, then press PASTE LINK.'); });
   // sequencer playhead + step REC: the plugin says where it is in the pattern (steps) and counts steps since the start
   let hostPos=-1, hostAbs=0, ledI=-1;
   // tempo: the BPM box is yours (sent to the plugin) until the DAW plays; while it plays the box shows the DAW's tempo and is locked
   let hostLocked=false;
-  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} html:not(.nshare) #shareBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
+  try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} html:not(.nshare) #shareBtn,html:not(.nshare) #pasteBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
   { const ob=setters.bpm; setters.bpm=function(v){ ob(v); if(!window.__INBOUND&&!hostLocked) J.emitEvent('manualBpm',{v:P.bpm}); }; }
   window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r];
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }

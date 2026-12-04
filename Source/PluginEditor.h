@@ -29,9 +29,7 @@ public:
                 if (proc.presetName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.presetName); web->emitEventIfBrowserIsVisible ("presetName", juce::var (o)); }
                 if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("initDone", juce::var (new juce::DynamicObject()));
-               #if JUCE_IOS
-                web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE
-               #endif
+                web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE + PASTE LINK
                 pushLoop (true);
             })
             .withEventListener ("note", [this] (juce::var v)
@@ -45,9 +43,24 @@ public:
             .withEventListener ("tipInfo", [this] (juce::var) { tips.ask(); })
             .withEventListener ("tipBuy",  [this] (juce::var v) { tips.buy (v.getProperty ("id", {}).toString()); })
            #endif
-           #if JUCE_IOS
-            .withEventListener ("shareLink", [this] (juce::var v) { shareBox = juce::ContentSharer::shareTextScoped (v.getProperty ("url", {}).toString(), [] (bool, const juce::String&) {}, this); })      // SHARE: the phone's own share sheet
-           #endif
+            .withEventListener ("shareLink", [this] (juce::var v)
+            {
+                const auto url = v.getProperty ("url", {}).toString();
+               #if JUCE_IOS
+                const bool sheetOnly = proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
+                shareBox = juce::ContentSharer::shareTextScoped (url, [] (bool, const juce::String&) {}, this);      // the phone's own share sheet
+               #else
+                const bool sheetOnly = false;
+               #endif
+                if (sheetOnly) return;
+                juce::SystemClipboard::copyTextToClipboard (url);      // plugins (and an AUv3 whose host shows no sheet) get the link on the clipboard
+                web->emitEventIfBrowserIsVisible ("linkCopied", juce::var (new juce::DynamicObject()));
+            })
+            .withEventListener ("pasteLink", [this] (juce::var)      // only on the button; the page keeps nothing but a #p= link
+            {
+                auto* o = new juce::DynamicObject(); o->setProperty ("text", juce::SystemClipboard::getTextFromClipboard());
+                web->emitEventIfBrowserIsVisible ("pasteText", juce::var (o));
+            })
             .withEventListener ("presetPicked", [this] (juce::var v) { proc.presetName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("synthSweep", [this] (juce::var v) { proc.setSynthSweep ((float) (double) v.getProperty ("v", -1.0)); })
