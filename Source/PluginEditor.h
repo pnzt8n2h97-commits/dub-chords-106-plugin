@@ -96,7 +96,7 @@ public:
             {
                 if (onMobile) return;      // iPhone / iPad: the app always fills the screen
                 if ((bool) v.getProperty ("restore", false)) { if (tallH > 0) setSize (getWidth(), tallH); tallH = 0; return; }
-                const int h = (int) v.getProperty ("h", 0) + 32;      // + the Import / Export bar on top
+                const int h = (int) v.getProperty ("h", 0) + barH();      // + the Import / Export bar on top
                 if (h < 200) return;
                 if (tallH == 0) { if (h >= getHeight()) return; tallH = getHeight(); }
                 if (h >= tallH) { setSize (getWidth(), tallH); tallH = 0; return; }      // STEPS / KEYS opened again: grow, never past the height you had
@@ -151,6 +151,12 @@ public:
                 status.setText (ok ? "Saved " + f.getFileName() : "Could not save", juce::dontSendNotification);
             });
         };
+        // owner 4 Dec: the top bar can be folded to a thin strip (optional; saved with the song). The strip stays, so there is always a way back.
+        addChildComponent (hideBar); addChildComponent (showBar);
+        hideBar.setButtonText (juce::String::fromUTF8 ("Hide \xe2\x96\xb2")); showBar.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xbc"));
+        showBar.setTitle ("Show top bar"); showBar.setTooltip ("Show top bar");
+        hideBar.onClick = [this] { setBarHidden (true); };
+        showBar.onClick = [this] { setBarHidden (false); };
         web->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
        #if JUCE_IN_APP_PURCHASES
         tips.emit = [this] (const juce::Identifier& id, juce::var v) { if (web) web->emitEventIfBrowserIsVisible (id, v); };
@@ -206,10 +212,24 @@ public:
 
     void resized() override
     {
-        auto r = getLocalBounds(); auto top = r.removeFromTop (onMobile ? 0 : 32).reduced (4);
+        auto r = getLocalBounds(); const bool hidden = barHidden(); auto top = r.removeFromTop (barH());
+        for (juce::Component* c : { (juce::Component*) &imp, (juce::Component*) &exp, (juce::Component*) &mode, (juce::Component*) &status, (juce::Component*) &check })
+            c->setVisible (! hidden && ! onMobile);
+        hideBar.setVisible (! hidden && ! onMobile); showBar.setVisible (hidden && ! onMobile);
+        if (hidden) { showBar.setBounds (top); update.setBounds ({}); web->setBounds (r); generic.setBounds (r); return; }
+        top = top.reduced (4); hideBar.setBounds (top.removeFromRight (70)); top.removeFromRight (6);
         imp.setBounds (top.removeFromLeft (150)); top.removeFromLeft (6); exp.setBounds (top.removeFromLeft (150)); top.removeFromLeft (6);
         mode.setBounds (top.removeFromLeft (110)); top.removeFromLeft (8); if (update.isVisible()) update.setBounds (top.removeFromRight (150)); check.setBounds (top.removeFromRight (140)); status.setBounds (top);
         web->setBounds (r); generic.setBounds (r);
+    }
+
+    bool barHidden() const { return ! onMobile && (bool) proc.apvts.state.getProperty ("barHidden", false); }
+    int barH() const       { return onMobile ? 0 : barHidden() ? 12 : 32; }
+    void setBarHidden (bool h)
+    {
+        proc.apvts.state.setProperty ("barHidden", h, nullptr);
+        if (h && showGeneric) mode.triggerClick();      // Generic view's way back lives in the bar
+        resized();
     }
 
 private:
@@ -338,6 +358,7 @@ private:
               juce::Array<juce::var> ns; for (int k = 0; k < 128; ++k) if ((k < 64 ? lo : hi) >> (k & 63) & 1) ns.add (k);
               auto* o = new juce::DynamicObject(); o->setProperty ("notes", ns); web->emitEventIfBrowserIsVisible ("seqnotes", juce::var (o)); } }
         { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); o->setProperty ("bpm", proc.manualBpm.load()); o->setProperty ("host", proc.hostLock.load()); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
+        if (! onMobile && showBar.isVisible() != barHidden()) resized();      // a song was reopened with the window already up
         if (seenVer != proc.patternVersion()) { seenVer = proc.patternVersion(); pushPattern(); }   // a patch file was imported or the state restored
     }
 
@@ -349,7 +370,7 @@ private:
     juce::GenericAudioProcessorEditor generic;
     juce::TextButton imp, exp, mode;
     juce::Label status;
-    juce::TextButton check { "Check for updates" };
+    juce::TextButton check { "Check for updates" }, hideBar, showBar;
     juce::HyperlinkButton update;      // hidden until the site says a newer version exists
     std::unique_ptr<juce::FileChooser> chooser;
     juce::ScopedMessageBox shareBox;      // the open share sheet (iOS)
