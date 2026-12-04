@@ -69,7 +69,7 @@ export function stripHtml(html) {
   }).join('');
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop())) {      // Windows paths use backslashes
   const [, , inp, outp] = process.argv;
   const src = fs.readFileSync(inp, 'utf8');
   let out;
