@@ -395,6 +395,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .lmix .lval{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:2px}
   .lmix .vs{height:120px;margin:4px 0!important}
   .lmix .vs input{top:120px;width:120px}
+  .lmix .ltag{font:inherit;font-size:10px;font-weight:700;letter-spacing:.1em;color:#dfe7ea;background:transparent;border:0;padding:2px 0;max-width:80px;text-transform:uppercase;-webkit-appearance:none;appearance:none;text-align:center}
   .lmix .lname{font-size:10px;font-weight:700;letter-spacing:.12em;color:#dfe7ea;text-transform:uppercase;white-space:nowrap}
   .lmix .lname::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--orange);box-shadow:0 0 6px var(--orange);vertical-align:0}
   .lmix.dim .lname::before{background:#3a1512;box-shadow:none}
@@ -2531,6 +2532,7 @@ function dGain(dst){ const g=ctx.createGain(); g.gain.value=0; g.connect(dst); r
 const METAL=[205.3,304.4,369.6,522.7,540,800];
 function dMetal(t,end,dst,mult){ METAL.forEach(f=>dOsc('square',f*(mult||1),t,end,dst)); }
 function drumHit(name,midi,t,vel){
+  lpHearNote('DRUMS');
   if(DRUM_KITS[name])return kitHit(name,midi,t,vel);      // kit: the key picks the drum (pad), which then plays at its stock tuning + the pad's trims
   if(DRUM_VOICE[name])return voiceHit(dvGet(name),midi,t,vel);
   const out=drumBus(), L=ctx.createGain(); L.gain.value=vel*(/Clap/.test(name)?2.6:/Hat|Ride/.test(name)?2:/Kick \(Hard/.test(name)?.75:1); L.connect(out);
@@ -4125,8 +4127,8 @@ function makeWheel(el,spring,onChange){
 }
 function setBend(v){ bendVal=v; if(ctx)nodes.bendSrc.offset.setTargetAtTime(v,ctx.currentTime,.01); }
 function setMod(v){ modVal=v; updLFO(); }
-const bendW=makeWheel(document.getElementById('bendWheel'),true,setBend);
-const modW=makeWheel(document.getElementById('modWheel'),false,setMod);
+const bendW=makeWheel(document.getElementById('bendWheel'),true,v=>setBend(v));
+const modW=makeWheel(document.getElementById('modWheel'),false,v=>setMod(v));
 
 // ---------- MIDI input ----------
 const midiStatus=document.getElementById('midiStatus'), midiBtn=document.getElementById('midiBtn');
@@ -4556,7 +4558,7 @@ function fillUser(selectName){
   else names.forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; userSel.appendChild(o); });
   if(selectName&&userPatches[selectName])userSel.value=selectName;
 }
-function snapshot(){ const o={}; Object.keys(setters).forEach(k=>o[k]=P[k]); o.chordOn=!!P.chordOn; o.groove=JSON.parse(JSON.stringify(arp.pat)); o.seq=seqState(); return o; }
+function snapshot(){ const o={}; Object.keys(setters).forEach(k=>o[k]=P[k]); try{ if(xp.saved)Object.assign(o,xp.saved); }catch(e){} /* the XY pad's own arp settings are never saved */ o.chordOn=!!P.chordOn; o.groove=JSON.parse(JSON.stringify(arp.pat)); o.seq=seqState(); return o; }
 function loadSnapshot(o){ if(o.seq)seqApply(o.seq); const wasClassic=o.arpStyle==='Classic'; if(wasClassic)o=Object.assign({},o,{arpStyle:'Manual'}); applyParams(o); if(wasClassic){ allStepsOn(); delete o.groove; } if('chordOn' in o){ P.chordOn=!!o.chordOn; chordBtn.classList.toggle('on',P.chordOn); }
   if(o.groove){ const g=cleanGroove(o.groove); if(g){ arp.pat=g; drawSteps(); } } }
 function loadSelected(){      // a saved patch also brings back the view it was saved in (older ones have none: the view stays as it is)
@@ -4924,6 +4926,13 @@ function lpKnob(lab,ac,get,set,o){      // small ring knob: bipolar -12..+12 dB 
   el._set=put; { let acc=0; el._wheel=dn=>{ acc+=dn*(hi-lo); const k=Math.trunc(acc/stp); if(k){ acc-=k*stp; put(get()+k*stp); } }; }      // scroll to turn (plugin): whole steps
   w.append(el,em,nm); draw(); return w;
 }
+// Strip names: each layer is named after what was played while it recorded (drum hits, the BASS / PADS / KEYS tab, low notes, chords on or off)
+const LP_TAGS=['DRUMS','BASS','CHORDS','PAD','KEYS','LEAD','SYNTH','VOX','FX'];
+let lpHear={};
+function lpHearNote(t,midi){ try{ if(!lp.collect)return; }catch(e){ return; }
+  if(!t){ const tab=curTab(); t=tab==='drum'?'DRUMS':tab==='bass'?'BASS':tab==='pad'?'PAD':tab==='keys'?'KEYS':P.chordOn?'CHORDS':midi<48?'BASS':'LEAD'; }
+  lpHear[t]=(lpHear[t]||0)+(t==='DRUMS'?.35:1); }      // drums hit far more often than notes are played, so they count less
+function lpGuessTag(){ let best='SYNTH',n=0; for(const k in lpHear)if(lpHear[k]>n){ n=lpHear[k]; best=k; } return best; }
 function lpMixUI(){      // a console: one vertical channel strip per layer, EQ knobs (HIGH / MID / LOW) on top, M S, level fader, name
   loopMix.innerHTML=''; loopMix.style.display=lp.layers.length?'flex':'none';
   lp.layers.forEach((l,i)=>{
@@ -4954,7 +4963,10 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     sl.ondblclick=()=>{ sl.value=100; sl.oninput(); };
     vs.appendChild(sl);
     const fd=document.createElement('div'); fd.className='lfad'; const mc=document.createElement('canvas'); mc.className='lvu'; mc.title='Level of layer '+(i+1)+' (after its fader). Red lamp on top = it clipped: pull the fader down'; l.mc=mc; fd.append(vs,mc);
-    const nm=document.createElement('div'); nm.className='lname'; nm.textContent='Layer '+(i+1);
+    const nm=document.createElement('div'); nm.className='lname';
+    const tg=document.createElement('select'); tg.className='ltag'; tg.title='What is on this strip (guessed while it recorded). Tap to change'; tg.setAttribute('aria-label','Instrument on strip '+(i+1));
+    LP_TAGS.forEach(t=>{ const o=document.createElement('option'); o.value=o.textContent=t; tg.appendChild(o); }); tg.value=l.tag||'SYNTH';
+    tg.onchange=()=>{ l.tag=tg.value; lpPersist(); tg.blur(); }; nm.appendChild(tg);
     w.append(z,fk,fxr,ms,val,fd,nm);
     loopMix.appendChild(w);
   });
@@ -7531,7 +7543,7 @@ function xpWith(fn){ const was=P.chordOn; P.chordOn=xp.mode==='chord'; try{ retu
 function xpName(m){ const q=window.__INBOUND; window.__INBOUND=true; try{ return xpWith(()=>chordName(getNotes(m))); }finally{ window.__INBOUND=q; } }      // naming only: the plugin must not hear this chord switch
 function xpArp(k,v){ xp.arp[k]=v; setters[k](v); arpSync(); }
 function xpHtml(){
-  if(!xp.saved){ xp.saved={arpOn:P.arpOn,arpDir:P.arpDir,arpRate:P.arpRate,arpHold:P.arpHold}; setters.arpHold('Off'); Object.keys(xp.arp).forEach(k=>setters[k](xp.arp[k])); arpSync(); }
+  if(!xp.saved){ xp.saved={arpOn:P.arpOn,arpDir:P.arpDir,arpRate:P.arpRate,arpHold:P.arpHold}; setters.arpHold('Off'); try{ localStorage.setItem('dc106xp',JSON.stringify(xp.saved)); }catch(e){} Object.keys(xp.arp).forEach(k=>setters[k](xp.arp[k])); arpSync(); }
   xp.notes=xpNotes(); const root=xp.notes[0]%12;
   const opt=(list,v)=>list.map(([a,t])=>'<option value="'+a+'"'+(a===v?' selected':'')+'>'+t+'</option>').join('');
   return '<div class="gtabs">'+[['chrom','CHROMATIC'],['scale','SCALE'],['chord','CHORDS']].map(([k,t])=>'<button type="button" data-pm="'+k+'" class="'+(xp.mode===k?'on':'')+'">'+t+'</button>').join('')+'</div>'+
@@ -7554,7 +7566,7 @@ function xpUp(e){
   P.chordOn=d.chordOn; setters.fc(d.fc); updCut(); setters.dMix(d.dMix); updDelay();
   const pad=xyEl.querySelector('#xyPlay'); if(pad){ pad.querySelector('.xdot').style.display='none'; pad.querySelectorAll('.xpc').forEach(c=>c.classList.remove('hit')); }
 }
-function xpLeave(){ xpUp(); if(!xp.saved)return; const o=xp.saved; xp.saved=null; Object.keys(o).forEach(k=>setters[k](o[k])); arpSync(); }
+function xpLeave(){ xpUp(); if(!xp.saved)return; const o=xp.saved; xp.saved=null; try{ localStorage.removeItem('dc106xp'); }catch(e){} Object.keys(o).forEach(k=>setters[k](o[k])); arpSync(); }
 xyEl.addEventListener('pointerdown',e=>{
   const pad=e.target.closest('#xyPlay'); if(!pad||xp.drag)return; e.preventDefault(); ensureAudio(); pad.setPointerCapture&&pad.setPointerCapture(e.pointerId);
   // shortcut: chords are switched for as long as the finger is down (the arp reads it later); a running sequencer hears it too. Give the pad its own chord flag if that bothers.
@@ -7812,7 +7824,7 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   };
   // keys: the plugin makes the sound (its chord engine, arp and sequencer take it from here)
   const down={};
-  press=function(id,midi,el){ if(down[id])return; recNote(midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); };
+  press=function(id,midi,el){ if(down[id])return; recNote(midi); lpHearNote(drumPatch?'DRUMS':null,midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); };
   release=function(id){ const d=down[id]; if(!d)return; delete down[id]; J.emitEvent('note',{on:false,note:d.m}); d.el&&d.el.classList.remove('act'); };
   releaseAll=function(){ Object.keys(down).forEach(release); J.emitEvent('cc',{cc:123,val:0}); };
   setSustain=function(on){ sustainOn=on; J.emitEvent('cc',{cc:64,val:on?127:0}); };
@@ -7843,13 +7855,13 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   let seqLitNotes=[];
   const seqLitApply=()=>{ try{ const st=startMidi(); keyEls.forEach((el,i)=>el.classList.toggle('seqlit',seqLitNotes.includes(st+i))); }catch(x){} };
   try{ const sl=document.createElement('style'); sl.textContent='.key.seqlit{background:linear-gradient(#ffc7b0,#f08a62)}'; document.head.appendChild(sl); }catch(e){}
-  J.addEventListener('seqnotes',e=>{ seqLitNotes=(e&&e.notes)||[]; seqLitApply(); });
+  J.addEventListener('seqnotes',e=>{ seqLitNotes=(e&&e.notes)||[]; if(seqLitNotes.length)lpHearNote(drumPatch?'DRUMS':null,Math.min(...seqLitNotes)); seqLitApply(); });
   { const orf=refreshKeys; refreshKeys=function(){ const r=orf.apply(this,arguments); seqLitApply(); return r; }; }
   function recNote(midi){
     if(!seq.rec||hostPos<0)return;
-    const len=seq.len, i=((Math.round(hostPos)%len)+len)%len, n=hostAbs, m=clamp(midi-12*seq.oct,0,127), st=seq.steps[i];
-    if(seq.recPass.get(i)===n&&st.n){ if(!st.n.includes(m)&&st.n.length<8){ st.n.push(m); st.n.sort((a,b)=>a-b); } }
-    else{ seq.steps[i]={s:1,d:st.d,n:[m]}; seq.recPass.set(i,n); }
+    const len=seq.len, i=((Math.round(hostPos)%len)+len)%len, n=hostAbs, ms=getNotes(midi).map(x=>clamp(x-12*seq.oct,0,127)), st=seq.steps[i];      /* what you hear: with CHORDS on one key is a whole chord */
+    if(seq.recPass.get(i)===n&&st.n){ ms.forEach(m=>{ if(!st.n.includes(m)&&st.n.length<8)st.n.push(m); }); st.n.sort((a,b)=>a-b); }
+    else{ seq.steps[i]={s:1,d:st.d,n:ms.slice(0,8)}; seq.recPass.set(i,n); }
     seqDraw(); clearTimeout(recNote.t); recNote.t=setTimeout(seqSave,400);
   }
   seqRecBtn.onclick=function(){
@@ -7867,7 +7879,8 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   let lpKey='', lpSeq=-1;
   J.addEventListener('loop',e=>{
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm;
-    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length)lp.layers.push({vol:1,mute:false});
+    if(e.state===2&&!lp.collect)lpHear={}; lp.collect=e.state===2;
+    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; }catch(x){} lp.layers.push({vol:1,mute:false,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag()}); }
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
     const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|');
     if(key!==lpKey){ const had=lpKey?+lpKey.split('|')[5]:0; lpKey=key;
@@ -7892,10 +7905,12 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   // mixer strips (21 Nov): level, mute, EQ, FILTER, DELAY / REVERB of a layer go to the plugin; the knobs call lpPersist, which the plugin has no use for otherwise
   lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0]}); };
-  lpPersist=function(){ lp.layers.forEach(lpApplyGain); };
+  lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); }catch(x){} };
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
   J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); });
   lpSay('Press LOOP, then play.');
+  // the app was closed while the XY pad had its arp on: put the player's own arp settings back
+  J.addEventListener('initDone',()=>setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem('dc106xp')); if(o&&!xp.saved){ localStorage.removeItem('dc106xp'); Object.keys(o).forEach(k=>setters[k](o[k])); arpSync(); } }catch(x){} },300));      /* after the engine's state has arrived, so the engine hears it too */
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
   const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
   let lastDP=null, lastDM='', lastSW=null;

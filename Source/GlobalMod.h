@@ -43,7 +43,8 @@ struct GlobalMod
         lfoWave = s.i (lfoW);
         inc = s[lfoR] / sr;
         lfoFGain = s[lfoD] + modVal * s[modVcf] * 1200.0;
-        vibGain  = s[vib]  + modVal * s[modVib] * 100.0;
+        // a sound with no wheel settings still answers the mod wheel with a light vibrato (like the web page)
+        vibGain  = s[vib]  + modVal * (s[modVib] != 0 || s[modVcf] != 0 ? s[modVib] : 0.3) * 100.0;
         pwGain   = s[pwMod] * 0.9;
         pwOff    = 2.0 * s[pw] - 1.0;
         tuneS.target  = s[tune];
