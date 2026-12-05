@@ -377,7 +377,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   /* 21 Nov: level meter next to each fader (after the fader, like the main meter: green / yellow from -12 dB / red from -3 dB, clip lamp on top stays 1.5 s) */
   .lmix .lfad{display:flex;align-items:flex-start;gap:8px}
   /* 21 Nov (owner): phone, loop mixer on screen = the step pads and the four big knobs fold away too (see mixFocusUpd) */
-  html.focus[data-focus=record] #loopMix>.lmix:first-child{margin-left:auto} html.focus[data-focus=record] #loopMix>.lmix:last-child{margin-right:auto}      /* desktop mixer focus: strips centred */
+  /* desktop mixer focus: strips stack from the very left like everywhere else (owner 5 Dec 2026: centred looked weird with one channel; was centred since 21 Nov) */
   /* 21 Nov (owner): phone mixer focus folds the KEYBOARD too; a KEYS bar brings it back (then a KEYS tab above it folds it again) */
   #mixKeys{display:none}
   html.phone.mixfocus #mixKeys{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;letter-spacing:.14em}
