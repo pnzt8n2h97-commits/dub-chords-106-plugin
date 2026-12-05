@@ -364,6 +364,12 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         const float pk = buf.getMagnitude (ch, 0, n);
         if (pk > peak[ch].load (std::memory_order_relaxed)) peak[ch].store (pk, std::memory_order_relaxed);
     }
+    if (buf.getNumChannels() > 0)
+    {
+        const float* d = buf.getReadPointer (0); int w = scopePos.load (std::memory_order_relaxed);
+        for (int k = 0; k < n; ++k) { scope[w].store (d[k], std::memory_order_relaxed); w = (w + 1) % scopeLen; }
+        scopePos.store (w, std::memory_order_relaxed);
+    }
 }
 
 int DubChordsProcessor::getNumPrograms() { return DubPresets::kNumPatches; }

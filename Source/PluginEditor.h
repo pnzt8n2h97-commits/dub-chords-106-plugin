@@ -358,6 +358,9 @@ private:
               juce::Array<juce::var> ns; for (int k = 0; k < 128; ++k) if ((k < 64 ? lo : hi) >> (k & 63) & 1) ns.add (k);
               auto* o = new juce::DynamicObject(); o->setProperty ("notes", ns); web->emitEventIfBrowserIsVisible ("seqnotes", juce::var (o)); } }
         { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); o->setProperty ("bpm", proc.manualBpm.load()); o->setProperty ("host", proc.hostLock.load()); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
+        { juce::Array<juce::var> wv; const int w = proc.scopePos.load();      // SCOPE: the newest samples as bytes (128 = silence), the form the page's scope draws
+          for (int k = 0; k < proc.scopeLen; ++k) wv.add (juce::jlimit (0, 255, juce::roundToInt (128.0f + 128.0f * proc.scope[(w + k) % proc.scopeLen].load())));
+          auto* o = new juce::DynamicObject(); o->setProperty ("w", wv); web->emitEventIfBrowserIsVisible ("scope", juce::var (o)); }
         if (! onMobile && showBar.isVisible() != barHidden()) resized();      // a song was reopened with the window already up
         if (seenVer != proc.patternVersion()) { seenVer = proc.patternVersion(); pushPattern(); }   // a patch file was imported or the state restored
     }

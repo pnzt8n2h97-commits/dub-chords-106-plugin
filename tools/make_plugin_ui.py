@@ -154,6 +154,7 @@ HOOKS = r'''
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
   J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); });
   lpSay('Press LOOP, then play.');
+  J.addEventListener('scope',e=>{ if(e&&e.w)window.__wave=Uint8Array.from(e.w); });      // SCOPE: the engine's waveform (the page's own audio is silent)
   // the app was closed while the XY pad had its arp on: put the player's own arp settings back
   J.addEventListener('initDone',()=>setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem('dc106xp')); if(o&&!xp.saved){ localStorage.removeItem('dc106xp'); Object.keys(o).forEach(k=>setters[k](o[k])); arpSync(); } }catch(x){} },300));      /* after the engine's state has arrived, so the engine hears it too */
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters

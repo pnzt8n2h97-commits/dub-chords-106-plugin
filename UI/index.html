@@ -7366,9 +7366,9 @@ function sharpCanvas(c,LW,LH){ if(!c.offsetParent)return 1; const r=c.getBoundin
 // recorder taps, so layers never record themselves), and before this fix the meters never moved for loop playback.
 function meterTap(){ if(!nodes.meterIn){ nodes.meterIn=ctx.createGain(); nodes.outPost.connect(nodes.meterIn); } return nodes.meterIn; }      // the final output: synth + looper after the last limiter
 function drawScope(){
-  const c=document.getElementById('scope'),g=c.getContext('2d'),a=ctx.createAnalyser(); a.fftSize=nodes.analyser.fftSize; meterTap().connect(a); const buf=new Uint8Array(a.fftSize), LW=340, LH=68; let k=1, n=0;
+  const c=document.getElementById('scope'),g=c.getContext('2d'),a=ctx.createAnalyser(); a.fftSize=window.__J?1024:nodes.analyser.fftSize; meterTap().connect(a); const buf=new Uint8Array(a.fftSize), LW=340, LH=68; let k=1, n=0;
   (function loop(){
-    a.getByteTimeDomainData(buf);
+    const wv=window.__wave; if(wv)buf.set(wv.subarray(0,buf.length)); else a.getByteTimeDomainData(buf);
     if(n++%30===0)k=sharpCanvas(c,LW,LH); g.setTransform(k,0,0,k,0,0);
     g.clearRect(0,0,LW,LH); g.strokeStyle='#7fe08a'; g.lineWidth=1.5; g.beginPath();
     for(let i=0;i<buf.length;i++){const x=i/buf.length*LW,y=buf[i]/255*LH; i?g.lineTo(x,y):g.moveTo(x,y)}
@@ -7763,11 +7763,11 @@ window.foldView=foldView;
   let buf=null, last=0;
   (function pscopeLoop(t){
     requestAnimationFrame(pscopeLoop);
-    const c=cv(); if(!PHONE||!c||!seen||document.hidden||!ctx||ctx.state!=='running'||!nodes.analyser||!c.offsetParent)return;
+    const c=cv(); if(!PHONE||!c||!seen||document.hidden||!ctx||(ctx.state!=='running'&&!window.__wave)||!nodes.analyser||!c.offsetParent)return;
     if(t-last<30)return; last=t;      // about 30 frames a second is plenty for a scope, and half the work of 60
     const dpr=Math.min(2,window.devicePixelRatio||1), W=Math.round(c.clientWidth*dpr), H=Math.round(c.clientHeight*dpr);
     if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
-    const g=c.getContext('2d'), a=nodes.analyser; if(!buf||buf.length!==a.fftSize)buf=new Uint8Array(a.fftSize); a.getByteTimeDomainData(buf);
+    const g=c.getContext('2d'), a=nodes.analyser; const len=window.__wave?window.__wave.length:a.fftSize; if(!buf||buf.length!==len)buf=new Uint8Array(len); if(window.__wave)buf.set(window.__wave); else a.getByteTimeDomainData(buf);
     g.clearRect(0,0,W,H); g.strokeStyle='rgba(127,224,138,.18)'; g.lineWidth=1; g.beginPath(); g.moveTo(0,H/2); g.lineTo(W,H/2); g.stroke();
     g.strokeStyle='#7fe08a'; g.lineWidth=1.5*dpr; g.beginPath();
     for(let i=0;i<buf.length;i++){ const x=i/(buf.length-1)*W, y=buf[i]/255*H; i?g.lineTo(x,y):g.moveTo(x,y); }
@@ -7905,6 +7905,7 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
   J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); });
   lpSay('Press LOOP, then play.');
+  J.addEventListener('scope',e=>{ if(e&&e.w)window.__wave=Uint8Array.from(e.w); });      // SCOPE: the engine's waveform (the page's own audio is silent)
   // the app was closed while the XY pad had its arp on: put the player's own arp settings back
   J.addEventListener('initDone',()=>setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem('dc106xp')); if(o&&!xp.saved){ localStorage.removeItem('dc106xp'); Object.keys(o).forEach(k=>setters[k](o[k])); arpSync(); } }catch(x){} },300));      /* after the engine's state has arrived, so the engine hears it too */
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters

@@ -60,6 +60,9 @@ public:
     // output peaks since the last read (audio thread writes, editor timer reads) for the page's LED meter
     float takePeak (int ch) { return peak[ch].exchange (0.0f, std::memory_order_relaxed); }
     std::atomic<float> peak[2] { 0.0f, 0.0f };
+    static constexpr int scopeLen = 1024;      // the newest output samples (L), for the page's SCOPE
+    std::atomic<float> scope[scopeLen] {};
+    std::atomic<int> scopePos { 0 };
     std::atomic<double> manualBpm { 124.0 };      // tempo from the page's BPM box; used while the host is stopped
     bool hostWas = false, ownRan = false, seqFree = false;   // audio thread: host transport last block; own clock last block; sequencer started while the host was stopped
     std::atomic<int> seqWas { -1 };                          // seqOn last block (-1: unknown, so a loaded song does not start by itself)
