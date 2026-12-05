@@ -123,7 +123,7 @@ HOOKS = r'''
   const LST=['idle','armed','recording','tail'], LMSG={1:'Press play in your DAW first: the loop follows its transport.',2:'Nothing was recorded. Play something while it records.',3:'Playback stopped, so the recording was cancelled.',4:'Cancelled.'};
   let lpKey='', lpSeq=-1;
   J.addEventListener('loop',e=>{
-    lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm;
+    lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm; lp.ph=e.ph==null?-1:+e.ph;
     if(e.state===2&&!lp.collect)lpHear={}; lp.collect=e.state===2;
     const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; }catch(x){} lp.layers.push({vol:1,mute:false,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag()}); }
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
@@ -153,6 +153,8 @@ HOOKS = r'''
   lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); }catch(x){} };
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
   J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); });
+  J.addEventListener('loopWave',e=>{ (e.w||[]).forEach((p,i)=>{ const l=lp.layers[i]; if(l)l.wave=Float32Array.from(p,v=>v/100); }); });      // strip waveforms: the plugin's peaks of each layer
+  lpPhase=function(){ return lp.ph==null?-1:lp.ph; };      // the playhead: where the plugin's loop is
   lpSay('Press LOOP, then play.');
   J.addEventListener('scope',e=>{ if(e&&e.w)window.__wave=Uint8Array.from(e.w); });      // SCOPE: the engine's waveform (the page's own audio is silent)
   // the app was closed while the XY pad had its arp on: put the player's own arp settings back

@@ -54,6 +54,7 @@ public:
     std::atomic<bool> freeClock { false };   // the app on its own (no host): a take does not wait for a host's PLAY, the app runs its clock for it
     bool wantsClock() const { return state.load() != Idle || (playing.load() && count.load() > 0); }   // app on its own: the looper runs the clock only for a take or its own PLAY (owner 4 Dec)
     std::atomic<float> pos { 0 };
+    std::atomic<float> playPos { -1 };   // 0..1 through the playing loop (-1 = not playing): the page's waveform playhead
     void setPattern (double origin, double beats) { patOrg = origin; patBeats = beats; }   // audio thread: the running sequencer pattern (beats 0 = none)
     void clockReset() { originPpq = 0; }                                                    // audio thread: our own clock went back to 0
     void userPlay (bool on) { autoStopped.store (false); playing.store (on); }               // the page's loop PLAY / STOP
@@ -190,6 +191,18 @@ public:
     const Layer* layer (int i) const { return owned[(size_t) i].get(); }
     const Layer* layerIfAny (int i) const { return i >= 0 && i < count.load() && i < (int) owned.size() ? owned[(size_t) i].get() : nullptr; }
     double sampleRate() const { return sr; }
+    // mixer waveform (owner 4 Dec 2026): nb peaks (0..1) of layer i as recorded, the loudest of L / R in each slice. Message thread, published layers only (never written again).
+    std::vector<float> wave (int i, int nb = 200) const
+    {
+        std::vector<float> w ((size_t) nb, 0.0f); const Layer* l = layerIfAny (i); if (l == nullptr || l->N <= 0) return w;
+        for (int k = 0; k < nb; ++k)
+        {
+            float m = 0; const int e = (int) ((int64_t) (k + 1) * l->N / nb);
+            for (int s = (int) ((int64_t) k * l->N / nb); s < e; ++s) m = juce::jmax (m, std::abs (l->d[0][(size_t) s]), std::abs (l->d[1][(size_t) s]));
+            w[(size_t) k] = m;
+        }
+        return w;
+    }
     void purge()
     {
         const juce::ScopedLock sl (lock);
@@ -208,6 +221,7 @@ public:
         if (st != Idle && cancelReq.exchange (false) && st != Tail) { toIdle (MCancelled); st = Idle; }
         if (! hostPlay)
         {
+            playPos.store (-1.0f);
             if (st == Armed || st == Recording) toIdle (MHostStopped);
             else if (st == Tail) { fold (recIdx - recPtr.load()->N); toIdle (MDone); }
             wasPlaying = false;
@@ -325,6 +339,7 @@ public:
                 if (pk > l->strip.peak.load (std::memory_order_relaxed)) l->strip.peak.store (pk, std::memory_order_relaxed);
                 anySend = anySend || sd > 0 || sv > 0;
             };
+            playPos.store (m0 < n ? (float) (p0 / loopBeats) : -1.0f);
             if (m0 < n) for (int k = 0; k < cnt; ++k) one (slots[(size_t) k], m0, p0);
             if (pub && pubAt < n) one (pub, pubAt, pubBeats);
             if (canMix)
@@ -337,6 +352,7 @@ public:
                 for (float* x : { &L[j], &R[j] }) { const float a = std::abs (*x); if (a > 0.9f) *x = std::copysign (0.9f + 0.1f * std::tanh ((a - 0.9f) * 10.0f), *x); }
             }
         }
+        else playPos.store (-1.0f);
     }
 
 private:

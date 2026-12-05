@@ -386,7 +386,22 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .lmix .lk span{font-size:9.5px;letter-spacing:.12em;font-weight:700;color:#dfe7ea;margin-top:1px}
   .lmix .lk em{font-style:normal;font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums;height:11px}
   .lmix .lk em.set{color:var(--ac)}
-  .lmix .lflat{font-size:9px;padding:2px 6px;margin:2px 0 4px;letter-spacing:.08em}
+  .lmix .lwf{width:100%;height:30px;flex:none;background:#08090a;border:1px solid #000;border-radius:5px;margin-bottom:4px}
+  .lmix .leq{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .lmix .leq>b{font-size:9.5px;letter-spacing:.2em;color:#f2b632;font-weight:800}
+  @media (orientation:landscape) and (max-height:500px){      /* sideways phone (mock-up 4 Dec): EQ in a row, FILTER | DELAY REVERB, big M S, fader on the right; no values or names */
+    html.phone #loopMix{gap:6px;padding:6px}
+    html.phone .lmix{flex:1 0 180px;width:auto;display:grid;grid-template-columns:1fr 2fr 40px;grid-template-areas:"wf wf wf" "eq eq val" "fl fx fd" "ms ms fd";align-items:center;justify-items:center;gap:0 2px;padding:5px}
+    html.phone .lmix .lwf{grid-area:wf;height:22px}
+    html.phone .lmix .leq{grid-area:eq;display:grid;grid-template-columns:repeat(3,1fr);width:100%}html.phone .lmix .leq>b{grid-column:1/4;justify-self:center}
+    html.phone .lmix .lflt{grid-area:fl;width:auto;margin:0;padding:0;border:0}
+    html.phone .lmix .lfx{grid-area:fx;margin:0;padding:0;border:0}
+    html.phone .lmix .lms{grid-area:ms;gap:12px;margin:6px 0 0}html.phone .lmix .lms button{width:42px;height:32px}
+    html.phone .lmix .lval{grid-area:val;align-self:start}
+    html.phone .lmix .lfad{grid-area:fd;gap:3px}html.phone .lmix .vs{height:96px}html.phone .lmix .vs input{top:96px;width:96px}html.phone .lmix .lvu{height:104px}
+    html.phone .lmix .lk .rk{width:32px;height:32px}html.phone .lmix .lk em,html.phone .lmix .lname{display:none}html.phone .lmix .lk span{font-size:8px;letter-spacing:.06em}
+    html.phone .lmix .lk.lamp::before{margin-left:12px}html.phone .lmix .lflt.lamp::before{top:1px}
+  }
   .lmix .lms{display:flex;gap:4px;margin:2px 0}
   .lmix .lms button{width:30px;height:26px;padding:0;font-weight:700}
   .lmix .lms button.on{background:var(--orange);color:#1a0d05}
@@ -396,7 +411,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .lmix .vs input{top:120px;width:120px}
   .lmix .ltag{font:inherit;font-size:10px;font-weight:700;letter-spacing:.1em;color:#dfe7ea;background:transparent;border:0;padding:2px 0;max-width:80px;text-transform:uppercase;-webkit-appearance:none;appearance:none;text-align:center}
   .lmix .lname{font-size:10px;font-weight:700;letter-spacing:.12em;color:#dfe7ea;text-transform:uppercase;white-space:nowrap}
-  .lmix .lname::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--orange);box-shadow:0 0 6px var(--orange);vertical-align:0}
+  .lmix .lname::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--lc,var(--orange));box-shadow:0 0 6px var(--lc,var(--orange));vertical-align:0}
   .lmix.dim .lname::before{background:#3a1512;box-shadow:none}
   .packrow select{padding:6px 6px}
   #packInfo{flex:1 1 200px;min-width:0}
@@ -4935,8 +4950,9 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     if(!l.eq)l.eq=[0,0,0];
     const w=document.createElement('div'); w.className='lmix'; w.classList.toggle('dim',!lpAudible(l));
     const eqSet=(k,v)=>{ l.eq[k]=v; if(l.eqN)lpEqSet(l.eqN,l.eq); lpPersist(); };
-    const ks=[2,1,0].map(k=>{ const b=LP_EQ[k], kn=lpKnob(b.n,['#f08a7a','#f2b632','#8fc1ee'][k],()=>l.eq[k],v=>eqSet(k,v));
-      kn.title=b.n+' '+(b.t==='peaking'?'bell':'shelf')+' at '+(b.f>=1000?b.f/1000+' kHz':b.f+' Hz')+', layer '+(i+1)+': -12 to +12 dB. Drag up / down; double-tap = 0'; w.appendChild(kn); return kn; });
+    const eqg=document.createElement('div'); eqg.className='leq'; eqg.innerHTML='<b>EQ</b>';
+    const ks=[2,1,0].map(k=>{ const b=LP_EQ[k], kn=lpKnob(b.n,['#8fc1ee','#f2b632','#f08a7a'][k],()=>l.eq[k],v=>eqSet(k,v));
+      kn.title=b.n+' '+(b.t==='peaking'?'bell':'shelf')+' at '+(b.f>=1000?b.f/1000+' kHz':b.f+' Hz')+', layer '+(i+1)+': -12 to +12 dB. Drag up / down; double-tap = 0'; eqg.appendChild(kn); return kn; });
     const fk=lpKnob('FILTER','#e9edf0',()=>l.flt||0,v=>{ l.flt=v; if(l.fN)lpFltSet(l.fN,v,null,true); lpPersist(); },{lo:-100,hi:100,unit:''});
     fk.classList.add('lflt'); fk.title='DJ FILTER, layer '+(i+1)+': middle = off, turn left = darker (low-pass), turn right = thinner (high-pass). Drag up / down; double-tap = off';
     if(!l.fx)l.fx=[0,0];
@@ -4944,8 +4960,8 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     [['DELAY','#4fe3d6','tape echo in time with the loop'],['REVERB','#b58cf0','reverb']].forEach(([n,c,what],k)=>{
       const kn=lpKnob(n,c,()=>l.fx[k],v=>{ l.fx[k]=v; lpSendSet(l); lpPersist(); },{lo:0,hi:100,unit:'%'});
       kn.title=n+' send, layer '+(i+1)+': how much of this layer goes into the '+what+' (0-100 %). Drag up / down; double-tap = 0. The layer itself stays as it is.'; fxr.appendChild(kn); });
-    const z=document.createElement('button'); z.className='lflat'; z.textContent='FLAT'; z.title='Set the EQ of layer '+(i+1)+' back to 0';
-    z.onclick=()=>{ l.eq=[0,0,0]; if(l.eqN)lpEqSet(l.eqN,l.eq); lpPersist(); lpMixUI(); };
+    w.style.setProperty('--lc',LP_COL[i%LP_COL.length]);
+    const wc=document.createElement('canvas'); wc.className='lwf'; wc.title='Layer '+(i+1)+' as recorded. The white line is where the loop is now'; l.wc=wc;
     const ms=document.createElement('div'); ms.className='lms';
     const m=document.createElement('button'); m.textContent='M'; m.title='Mute layer '+(i+1); m.classList.toggle('on',!!l.mute);
     m.onclick=()=>{ l.mute=!l.mute; lpMixUI(); lpRefreshGains(); lpPersist(); };
@@ -4963,13 +4979,15 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     const tg=document.createElement('select'); tg.className='ltag'; tg.title='What is on this strip (guessed while it recorded). Tap to change'; tg.setAttribute('aria-label','Instrument on strip '+(i+1));
     LP_TAGS.forEach(t=>{ const o=document.createElement('option'); o.value=o.textContent=t; tg.appendChild(o); }); tg.value=l.tag||'SYNTH';
     tg.onchange=()=>{ l.tag=tg.value; lpPersist(); tg.blur(); }; nm.appendChild(tg);
-    w.append(z,fk,fxr,ms,val,fd,nm);
+    w.append(wc,eqg,fk,fxr,ms,val,fd,nm);
     loopMix.appendChild(w);
   });
+  if(lp.layers.length)lpMeterRun();
   try{ mixFocusUpd(); }catch(e){}
 }
 function lpMeterRun(){ if(lpMeterRun.on)return; lpMeterRun.on=1; const FLOOR=-48, N=22, buf=new Float32Array(512);
   (function loop(){ const now=performance.now();
+    const ph=lpPhase(); for(const l of lp.layers)lpWaveDraw(l,ph);
     for(const l of lp.layers){ const c=l.mc; if(!c||!c.offsetParent)continue; const st=l.vu||(l.vu={lvl:-99,pk:-99,pkT:0,clip:0});
       let p=0; if(l.met&&lp.playing){ l.met.getFloatTimeDomainData(buf); for(let i=0;i<buf.length;i++){ const v=Math.abs(buf[i]); if(v>p)p=v; } }
       const db=p>0?20*Math.log10(p):-99; st.lvl=db>st.lvl?db:Math.max(db,st.lvl-1.2);
@@ -4980,6 +4998,19 @@ function lpMeterRun(){ if(lpMeterRun.on)return; lpMeterRun.on=1; const FLOOR=-48
       const lit=Math.max(0,Math.min(N,Math.round((st.lvl-FLOOR)/-FLOOR*N))), pk=Math.round((st.pk-FLOOR)/-FLOOR*N)-1;
       for(let i=0;i<N;i++){ const d=FLOOR+(i+1)/N*-FLOOR, on=i<lit||(i===pk&&st.pk>FLOOR); g.fillStyle=d>-3?(on?'#ff3b30':'#3a1512'):d>-12?(on?'#f2c230':'#3a3216'):(on?'#3fd36a':'#173a22'); g.fillRect(1,h-(i+1)*lh+1,w-2,lh-1.5); } }
     requestAnimationFrame(loop); })(); }
+// Loop waveforms (owner 4 Dec 2026): each strip shows its layer as recorded (about 200 peaks, in the layer colour), one white playhead line for all.
+// EQ / FILTER do not change the shape; the meters show those live. The app page gets the peaks from the plugin ('loopWave') and the playhead from 'loop'.
+const LP_COL=['#e8672a','#f2b632','#d9412f','#3a7fd0','#3fd36a','#b58cf0','#4fe3d6','#f08a7a'], LP_WN=200;
+function lpPeaks(b){ const n=b.length, a=b.getChannelData(0), c=b.numberOfChannels>1?b.getChannelData(1):a, w=new Float32Array(LP_WN);
+  for(let k=0;k<LP_WN;k++){ let m=0; for(let i=Math.floor(k*n/LP_WN),e=Math.floor((k+1)*n/LP_WN);i<e;i++){ const v=Math.max(Math.abs(a[i]),Math.abs(c[i])); if(v>m)m=v; } w[k]=m; } return w; }
+function lpPhase(){ return lp.playing&&lp.period>0&&ctx?((((ctx.currentTime-lp.t0)%lp.period)+lp.period)%lp.period)/lp.period:-1; }      // 0..1 through the loop, -1 = stopped
+function lpWaveDraw(l,ph){ const c=l.wc; if(!c||!c.offsetParent)return; if(!l.wave&&l.obuf)l.wave=lpPeaks(l.obuf);
+  const k=window.devicePixelRatio||1, W=Math.round(c.clientWidth*k), H=Math.round(c.clientHeight*k); if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
+  const g=c.getContext('2d'), w=c.clientWidth, h=c.clientHeight, p=l.wave, col=LP_COL[lp.layers.indexOf(l)%LP_COL.length]; g.setTransform(k,0,0,k,0,0); g.clearRect(0,0,w,h); if(!p)return;
+  const n=Math.max(16,Math.min(p.length,Math.floor(w/3))), bw=w/n, x0=ph<0?w:ph*w;      // bars about 3 px wide, each the loudest of its peaks
+  for(let i=0;i<n;i++){ let m=0; for(let j=Math.floor(i*p.length/n),e=Math.floor((i+1)*p.length/n);j<e;j++)if(p[j]>m)m=p[j];
+    const x=i*bw, y=Math.max(1,Math.min(1,Math.sqrt(m))*(h/2-2)); g.globalAlpha=x<x0?1:.38; g.fillStyle=col; g.fillRect(x+.5,h/2-y,Math.max(1,bw-1.2),2*y); }      // sqrt: a quiet pad still reads
+  g.globalAlpha=1; if(ph>=0){ g.fillStyle='#fff'; g.shadowColor='#fff'; g.shadowBlur=6; g.fillRect(x0-1,0,2,h); g.shadowBlur=0; } }
 function lpOut(){ if(!lp.out){ lp.out=ctx.createGain(); lp.out.connect(nodes.sum); } return lp.out; }      // into the final sum + limiter (not nodes.analyser, which the recorder taps)
 // ---- Effect sends (19 Nov 2026 night, owner picked option B; PROTOTYPE on claude/loop-mixer, not live) ----
 // Every strip has DELAY and REVERB knobs (0-100 %). They send the layer, after its fader (so mute / solo / level also apply to the echo), into ONE shared
@@ -7874,7 +7905,7 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   const LST=['idle','armed','recording','tail'], LMSG={1:'Press play in your DAW first: the loop follows its transport.',2:'Nothing was recorded. Play something while it records.',3:'Playback stopped, so the recording was cancelled.',4:'Cancelled.'};
   let lpKey='', lpSeq=-1;
   J.addEventListener('loop',e=>{
-    lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm;
+    lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm; lp.ph=e.ph==null?-1:+e.ph;
     if(e.state===2&&!lp.collect)lpHear={}; lp.collect=e.state===2;
     const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; }catch(x){} lp.layers.push({vol:1,mute:false,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag()}); }
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
@@ -7904,6 +7935,8 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); }catch(x){} };
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
   J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); });
+  J.addEventListener('loopWave',e=>{ (e.w||[]).forEach((p,i)=>{ const l=lp.layers[i]; if(l)l.wave=Float32Array.from(p,v=>v/100); }); });      // strip waveforms: the plugin's peaks of each layer
+  lpPhase=function(){ return lp.ph==null?-1:lp.ph; };      // the playhead: where the plugin's loop is
   lpSay('Press LOOP, then play.');
   J.addEventListener('scope',e=>{ if(e&&e.w)window.__wave=Uint8Array.from(e.w); });      // SCOPE: the engine's waveform (the page's own audio is silent)
   // the app was closed while the XY pad had its arp on: put the player's own arp settings back

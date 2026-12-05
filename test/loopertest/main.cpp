@@ -58,6 +58,12 @@ int main()
     run (0.0, true);
     printf ("recorded: state %d layers %d\n", lp.state.load(), lp.count.load());
     if (lp.count.load() != 1) { printf ("FAIL: no layer\n"); return 1; }
+    {   // mixer waveform (4 Dec): 200 peaks of the recorded layer, none for a missing one; the playhead moves through 0..1 while the loop plays
+        run (1.0, false); const auto w = lp.wave (0), none = lp.wave (5); const float ph1 = lp.playPos.load(); run (0.25, false); const float ph2 = lp.playPos.load();
+        float mx = 0, mn = 1; for (float v : w) { mx = std::max (mx, v); mn = std::min (mn, v); } float z = 0; for (float v : none) z = std::max (z, v);
+        const bool ok = w.size() == 200 && mx > .3f && mx <= 1.0f && mn < mx && z == 0 && ph1 >= 0 && ph1 < 1 && ph2 >= 0 && ph2 < 1 && std::abs (ph2 - ph1) > .01f;
+        printf ("waveform: %zu peaks, max %.2f min %.2f, missing layer %.0f, playhead %.3f -> %.3f  %s\n", w.size(), mx, mn, z, ph1, ph2, ok ? "PASS" : "FAIL"); if (! ok) return 1;
+    }
 
     auto analyse = [&] (const char* label, double tempo, double expectHz)
     {

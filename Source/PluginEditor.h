@@ -31,7 +31,7 @@ public:
                 if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
                 { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE + PASTE LINK
-                pushLoop (true);
+                pushLoop (true); pushWaves (true);
             })
             .withEventListener ("note", [this] (juce::var v)
             {
@@ -250,13 +250,13 @@ private:
     {
         auto& lo = proc.looper;
         const int st = lo.state.load(), n = lo.count.load(), seq = lo.msgSeq.load(); const float ps = lo.pos.load();
-        const bool pl = lo.playing.load(), kl = lo.kindLayer.load();
-        if (! force && st == lastLoop[0] && n == lastLoop[1] && seq == lastLoop[2] && pl == (bool) lastLoop[3] && kl == (bool) lastLoop[4] && std::abs (ps - lastLoopPos) < 0.004f) return;
-        lastLoop[0] = st; lastLoop[1] = n; lastLoop[2] = seq; lastLoop[3] = pl; lastLoop[4] = kl; lastLoopPos = ps;
+        const bool pl = lo.playing.load(), kl = lo.kindLayer.load(); const float ph = pl ? lo.playPos.load() : -1.0f;
+        if (! force && st == lastLoop[0] && n == lastLoop[1] && seq == lastLoop[2] && pl == (bool) lastLoop[3] && kl == (bool) lastLoop[4] && std::abs (ps - lastLoopPos) < 0.004f && std::abs (ph - lastPh) < 0.002f) return;
+        lastLoop[0] = st; lastLoop[1] = n; lastLoop[2] = seq; lastLoop[3] = pl; lastLoop[4] = kl; lastLoopPos = ps; lastPh = ph;
         auto* o = new juce::DynamicObject();
         o->setProperty ("state", st); o->setProperty ("n", n); o->setProperty ("msg", lo.msg.load()); o->setProperty ("msgSeq", seq);
         o->setProperty ("pos", (double) ps); o->setProperty ("playing", pl); o->setProperty ("layer", kl);
-        o->setProperty ("bars", lo.bars.load()); o->setProperty ("bpm", lo.bpm0.load());
+        o->setProperty ("bars", lo.bars.load()); o->setProperty ("bpm", lo.bpm0.load()); o->setProperty ("ph", (double) ph);
         juce::Array<juce::var> ls;
         for (int i = 0; i < n; ++i) if (auto* ly = lo.layerIfAny (i))
         {
@@ -267,6 +267,16 @@ private:
         }
         o->setProperty ("layers", ls);
         web->emitEventIfBrowserIsVisible ("loop", juce::var (o));
+    }
+    // strip waveforms to the page ('loopWave'): every layer's peaks (0..100), sent again whenever the set of layers changes (new take, undo, clear, page reload)
+    void pushWaves (bool force)
+    {
+        auto& lo = proc.looper; if (lo.state.load() != HostLooper::Idle) return;      // a take finishes (tail folded in) before its shape is read
+        std::vector<const void*> key; for (int i = 0; i < lo.count.load(); ++i) key.push_back (lo.layerIfAny (i));
+        if (! force && key == waveKey) return;
+        waveKey = key; juce::Array<juce::var> all;
+        for (int i = 0; i < (int) key.size(); ++i) { juce::Array<juce::var> p; for (float v : lo.wave (i)) p.add (juce::roundToInt (juce::jlimit (0.0f, 1.0f, v) * 100.0f)); all.add (p); }
+        auto* o = new juce::DynamicObject(); o->setProperty ("w", all); web->emitEventIfBrowserIsVisible ("loopWave", juce::var (o));
     }
     static void writeWav (const juce::File& f, const float* a, const float* b, int n, double rate, float gain)
     {
@@ -344,7 +354,7 @@ private:
     {
         if (showGeneric) return;
         pushChanged();
-        pushLoop (false); proc.looper.purge();
+        pushLoop (false); pushWaves (false); proc.looper.purge();      // waves after 'loop': the page makes the layers there
         { const int nl = proc.looper.count.load();      // strip meters (21 Nov): each layer's peak after its fader since the last tick
           if (nl > 0) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
         const double sp = proc.seqPosition();
@@ -380,5 +390,5 @@ private:
     std::map<juce::String, float> sent;
     bool showGeneric = false;
     int seenVer = 0; double lastPos = -2.0; uint64_t lastLitLo = 0, lastLitHi = 0;
-    int lastLoop[5] = { -1, -1, -1, -1, -1 }; float lastLoopPos = -1.0f;
+    int lastLoop[5] = { -1, -1, -1, -1, -1 }; float lastLoopPos = -1.0f, lastPh = -2.0f; std::vector<const void*> waveKey;
 };
