@@ -6787,6 +6787,18 @@ function kitGrid(rows,o){
 function kitSong(o,slots,chain){ const pats=slots.map(r=>kitGrid(r,o));
   return Object.assign(pats[0],{sl:{cur:0,list:[null].concat(pats.slice(1)),song:1,chain}}); }
 const DEMOS={
+  // House drums · 16 bars (owner, 27 Nov): one 16-step house bar on the 909 Kit, looped. No fills, no extras.
+  'House drums · 16 bars':{preset:null,chords:false,drum:'909 Kit',
+    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:.06,vol:.45,strum:0,porta:0}),
+    seq:()=>kitSong({},[{K:'x...x...x...x...',O:'..x...x...x...x.'}],[0])},
+  // Bass and chords · Am F C G (owner, 27 Nov): 16 bars in A minor, Am F C G two bars each, repeated twice.
+  'Bass and chords · Am F C G':{preset:null,chords:false,ownTempo:false,
+    params:()=>Object.assign({},PRESETS['Bright Chord Stabs'],{bpm:124,vmode:'Poly 1',porta:0,strum:0}),
+    seq:()=>{ const steps=Array.from({length:256},()=>({s:0,d:0})), CH=[[57,60,64],[53,57,60],[60,64,67],[55,59,62]], BS=[45,41,48,43];
+      for(let bar=0;bar<16;bar++){ const p=Math.floor(bar/2)%4;
+        steps[bar*16]={s:1,d:0,n:CH[p].slice()};
+        [2,6,10,14].forEach(k=>{ steps[bar*16+k]={s:1,d:0,n:[BS[p]]}; }); }
+      return {steps,len:256,rate:'1/16',gate:.5,swing:50,oct:0}; }},
   'Demo 01':{preset:'Spacious Chord Stab',params:()=>Object.assign({},PRESETS['Spacious Chord Stab']),seq:()=>DEMO01_SEQ},
   // Acid 02: an original four-bar acid-style line in G minor at 128 BPM, on the normal Juno engine (no extra oscillator or engine).
   // Single notes, G3 / Bb3 register with drops to G2; some notes HOLD over the next step (one note, no retrigger). Saw only, resonant low-pass, fast shared envelope.
@@ -6903,6 +6915,11 @@ const DEMOS={
   'Minimal house \u00b7 909':{preset:null,chords:false,drum:'909 Kit',
     params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:0,vol:.45,strum:0,porta:0}),
     seq:()=>kitGrid({K:'x...x...x...x...',C:'....x.......x...',O:'..x...x...x...x.',H:'.x.x.x.x.x.x.x.x',A:'x...x...x...x...'},{})},
+  // Afrika Bambaataa electro: one 16-step bar on the Electro Kit (808 kick, clap on 2 and 4, clave, cowbell, closed hats on every 16th, open hats on the offbeats,
+  // a crash on the 1). 122 BPM, no reverb, no echo, no Human.
+  'Afrika Bambaataa · electro':{preset:null,chords:false,drum:'Electro Kit',
+    params:()=>({bpm:122,chMode:'Off',dMix:0,rMix:.06,vol:.45,strum:0,porta:0}),
+    seq:()=>kitGrid({K:'x.x.....x.x.....',C:'....x.......x...',R:'..x.....x.....x.',P:'..x.....x.......',H:'x.x.x.x.x.x.x.x.',O:'..x...x...x...x.',X:'x...............'},{})},
   // the pedal splash and ping-pong echoes. Steppers Dub Kit.
   'Steppers · dub kit':{preset:null,chords:false,drum:'Steppers Dub Kit',
     params:()=>({bpm:138,chMode:'Off',dMode:'Ping-pong',div:'1/8',divR:'= L',dFb:.42,dHp:500,dTone:2600,dMix:.14,dWidth:.85,rMix:.08,vol:.45,strum:0,porta:0}),
@@ -7045,7 +7062,7 @@ function demoLoad(name,keepTempo){      // keepTempo: picking a demo from the me
 function demoInit(){
   const sel=document.getElementById('demoSel'); sel.innerHTML='';
   // shown in the menu; the others are kept in DEMOS (add their names here to bring them back)
-  const SHOWN=['Groove 04','Demo 01','Bass 05','Dark Keys 06','Motion Lead 07','Rolling Lead 08','Xpander Chords 09','Dancefloor 10','Arpeggiato Dreams 11','Skyline 12','Tape Dub 13','Reggae Skank 14','Reggae Scream 15','Bright Chord Stabs'];
+  const SHOWN=['Groove 04','Demo 01','Bass 05','Dark Keys 06','Motion Lead 07','Rolling Lead 08','Xpander Chords 09','Dancefloor 10','Arpeggiato Dreams 11','Skyline 12','Tape Dub 13','Reggae Skank 14','Reggae Scream 15','Bright Chord Stabs','House drums · 16 bars','Bass and chords · Am F C G'];
   Object.keys(DEMOS).filter(n=>DEMOS[n].drum).forEach(n=>SHOWN.push(n));
   SHOWN.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; sel.appendChild(o); });
   sel.value='Groove 04';      // opening demo: loads on a first visit (a saved session from a refresh still comes back as it was)
