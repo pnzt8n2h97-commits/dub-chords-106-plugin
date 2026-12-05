@@ -38,6 +38,22 @@ HOOKS = r'''
   // the host (GarageBand) records, loops and routes MIDI: hide the web page's own recorder / MIDI-input panels (the looper stays: the plugin records and plays the layers)
   try{ const rb=document.getElementById('recBarBox'); if(rb){ rb.dataset.mode='loop'; ['rmRec','rmLoop','recBtn'].forEach(k=>{ const e=document.getElementById(k); if(e){ const t=k==='recBtn'?e:(e.closest('.rmode')||e); t.style.display='none'; } }); }
     const mb=document.getElementById('midiBtn'); if(mb){ const sc=mb.closest('.sec'); if(sc) sc.style.display='none'; } }catch(e){}
+  // 5 Dec 2026 (owner): the iPhone / iPad app gets the website's MIDI section. iOS web views have no Web MIDI, so the app's own MIDI (Source/AppMidi.h) stands in:
+  // the keyboard plays the engine directly (no delay); the page gets a copy of every message for the input list, MIDI Learn, controllers, lit keys and step edit.
+  // shortcut: notes skip the page's controller templates (VCI-400 pads play as plain notes) and the page's chord naming; route them through onMidi if that is ever needed.
+  { const A=window.__appMidi={ins:new Map(),on:false}, mk=n=>({name:n,id:n,state:'connected',onmidimessage:null});
+    const access={inputs:A.ins,outputs:new Map(),onstatechange:null};
+    J.addEventListener('midiDevices',d=>{ const names=(d&&d.names)||[]; [...A.ins.keys()].forEach(k=>{ if(!names.includes(k))A.ins.delete(k); }); names.forEach(n=>{ if(!A.ins.has(n))A.ins.set(n,mk(n)); }); if(A.on&&access.onstatechange)access.onstatechange({}); });
+    J.addEventListener('midiIn',d=>{ if(!A.on)return; (d&&d.m||[]).forEach(a=>{ const inp=A.ins.get(a[0])||mk(a[0]), data=new Uint8Array(a.slice(1)), cmd=data[0]&0xF0;
+      if((cmd===0x90||cmd===0x80)&&data.length>2){ if(!midiPass({currentTarget:inp},data))return;      // the engine already played it: light the key, or write the step in keyboard step edit
+        const n=data[1], on=cmd===0x90&&data[2]>0; if(on&&seq.edit&&seqEditNote(n,data[2]))return; const i=n-startMidi(), el=i>=0&&i<NKEYS?keyEls[i]:null; if(el)el.classList.toggle('act',on); return; }
+      if(typeof inp.onmidimessage==='function')inp.onmidimessage({data,currentTarget:inp,target:inp,timeStamp:performance.now()}); }); });
+    J.addEventListener('initDone',e=>{ if(!e||!e.app||A.on)return; A.on=true; navigator.requestMIDIAccess=()=>Promise.resolve(access);
+      const sel=()=>J.emitEvent('midiSel',{name:midiInName,ch:midiCh}); midiInSel.addEventListener('change',sel); midiChSel.addEventListener('change',sel); sel();
+      const sc=midiBtn.closest('.sec'); if(sc)sc.style.display='';
+      [midiOutSel.parentElement,midiClkOut.parentElement,document.getElementById('clockNote')].forEach(x=>{ if(x)x.style.display='none'; });      // no MIDI out or DAW clock note in the app (iOS out not wired yet)
+      if(!document.getElementById('midiBt')){ const bt=document.createElement('button'); bt.id='midiBt'; bt.type='button'; bt.textContent='Connect Bluetooth'; bt.title='Pair a Bluetooth MIDI keyboard (on iPhone / iPad the app does the pairing)'; bt.onclick=()=>{ J.emitEvent('btMidi',{}); bt.blur(); }; midiBtn.after(bt); }
+      enableMidi(); }); }
   const known=window.__KNOWN; let seqOnNow=false, lastG='', lastS='', gotPat=false;
   const inbound=fn=>{ window.__INBOUND=true; try{ fn(); }finally{ window.__INBOUND=false; } };
   function applyIn(id,v){ if(id==='chordOn'||id==='seqOn') v=(v===true||v==='On'||v===1); inbound(()=>{

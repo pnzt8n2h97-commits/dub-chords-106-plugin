@@ -8,6 +8,9 @@ DubChordsProcessor::DubChordsProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "DubChords", DubParams::createLayout())
 {
+   #if JUCE_IOS
+    if (wrapperType == wrapperType_Standalone) appMidi = std::make_unique<AppMidi>();
+   #endif
     refs.bind (apvts);
     rebuildPatterns();
     setCurrentProgram (0);      // 2 Dec 2026: a new instance starts on the first preset (Basic stab); a saved project's state replaces it
@@ -99,6 +102,7 @@ DubDelay::Settings DubChordsProcessor::delaySettings (double tempo) const
 
 void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    if (appMidi) appMidi->collector.reset (sampleRate);
     sr = sampleRate;
     chunk = juce::jmax (64, samplesPerBlock);
     for (auto* v : { &mono, &side, &dl, &dr, &rl, &rr, &fxL, &fxR }) v->assign ((size_t) chunk, 0.0f);
@@ -295,6 +299,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     auto* l = buf.getWritePointer (0);
     auto* r = buf.getWritePointer (1);
     const int n = buf.getNumSamples();
+    if (appMidi) { midi.clear(); appMidi->collector.removeNextBlockOfMessages (midi, n); }      // the app: our own keyboard inputs (input + channel the page picked) replace the standalone wrapper's
     uiEcho.clear();
     { const juce::SpinLock::ScopedTryLockType l (uiLock); if (l.isLocked()) { for (auto& m : uiQ) { midi.addEvent (m, 0); uiEcho.push_back (m); } uiQ.clear(); } }
     auto it = midi.begin();

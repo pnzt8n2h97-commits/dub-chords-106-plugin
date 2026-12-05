@@ -7,6 +7,7 @@
 #include <DubUIData.h>
 #include "TipJar.h"
 #include "UpdateCheck.h"
+#include <juce_audio_utils/juce_audio_utils.h>
 
 class DubChordsEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -29,7 +30,7 @@ public:
                 seenVer = proc.patternVersion();
                 if (proc.presetName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.presetName); web->emitEventIfBrowserIsVisible ("presetName", juce::var (o)); }
                 if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
-                { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
+                { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); o->setProperty ("app", proc.appMidi != nullptr); midiVer = -1; web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE + PASTE LINK
                 pushLoop (true); pushWaves (true);
             })
@@ -62,6 +63,8 @@ public:
                 auto* o = new juce::DynamicObject(); o->setProperty ("text", juce::SystemClipboard::getTextFromClipboard());
                 web->emitEventIfBrowserIsVisible ("pasteText", juce::var (o));
             })
+            .withEventListener ("midiSel", [this] (juce::var v) { if (proc.appMidi) proc.appMidi->select (v.getProperty ("name", {}).toString(), (int) v.getProperty ("ch", 0)); })
+            .withEventListener ("btMidi",  [] (juce::var) { juce::BluetoothMidiDevicePairingDialogue::open(); })      // iOS: Bluetooth MIDI is paired from inside the app
             .withEventListener ("presetPicked", [this] (juce::var v) { proc.presetName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("synthSweep", [this] (juce::var v) { proc.setSynthSweep ((float) (double) v.getProperty ("v", -1.0)); })
@@ -354,6 +357,21 @@ private:
     {
         if (showGeneric) return;
         pushChanged();
+        if (auto* am = proc.appMidi.get())      // the app's MIDI keyboards: the list when it changes, then a copy of every message (the engine already played the notes)
+        {
+            if (am->version() != midiVer)
+            {
+                midiVer = am->version(); juce::Array<juce::var> nm; for (auto& s : am->names()) nm.add (s);
+                auto* o = new juce::DynamicObject(); o->setProperty ("names", nm); web->emitEventIfBrowserIsVisible ("midiDevices", juce::var (o));
+            }
+            const auto got = am->take();
+            if (! got.empty())
+            {
+                juce::Array<juce::var> ms;
+                for (auto& [src, m] : got) { juce::Array<juce::var> a; a.add (src); for (int k = 0; k < m.getRawDataSize(); ++k) a.add ((int) m.getRawData()[k]); ms.add (a); }
+                auto* o = new juce::DynamicObject(); o->setProperty ("m", ms); web->emitEventIfBrowserIsVisible ("midiIn", juce::var (o));
+            }
+        }
         pushLoop (false); pushWaves (false); proc.looper.purge();      // waves after 'loop': the page makes the layers there
         { const int nl = proc.looper.count.load();      // strip meters (21 Nov): each layer's peak after its fader since the last tick
           if (nl > 0) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
@@ -389,6 +407,7 @@ private:
     juce::ScopedMessageBox shareBox;      // the open share sheet (iOS)
     std::map<juce::String, float> sent;
     bool showGeneric = false;
+    int midiVer = -1;
     int seenVer = 0; double lastPos = -2.0; uint64_t lastLitLo = 0, lastLitHi = 0;
     int lastLoop[5] = { -1, -1, -1, -1, -1 }; float lastLoopPos = -1.0f, lastPh = -2.0f; std::vector<const void*> waveKey;
 };
