@@ -5007,9 +5007,9 @@ function lpPhase(){ return lp.playing&&lp.period>0&&ctx?((((ctx.currentTime-lp.t
 function lpWaveDraw(l,ph){ const c=l.wc; if(!c||!c.offsetParent)return; if(!l.wave&&l.obuf)l.wave=lpPeaks(l.obuf);
   const k=window.devicePixelRatio||1, W=Math.round(c.clientWidth*k), H=Math.round(c.clientHeight*k); if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
   const g=c.getContext('2d'), w=c.clientWidth, h=c.clientHeight, p=l.wave, col=LP_COL[lp.layers.indexOf(l)%LP_COL.length]; g.setTransform(k,0,0,k,0,0); g.clearRect(0,0,w,h); if(!p)return;
-  const n=Math.max(16,Math.min(p.length,Math.floor(w/3))), bw=w/n, x0=ph<0?w:ph*w;      // bars about 3 px wide, each the loudest of its peaks
+  const n=Math.max(16,Math.min(p.length,Math.floor(w/3))), bw=w/n, x0=ph<0?w:ph*w, top=Math.max(...p)||1;      // bars about 3 px wide, each the loudest of its peaks; scaled to the layer's own loudest moment
   for(let i=0;i<n;i++){ let m=0; for(let j=Math.floor(i*p.length/n),e=Math.floor((i+1)*p.length/n);j<e;j++)if(p[j]>m)m=p[j];
-    const x=i*bw, y=Math.max(1,Math.min(1,Math.sqrt(m))*(h/2-2)); g.globalAlpha=x<x0?1:.38; g.fillStyle=col; g.fillRect(x+.5,h/2-y,Math.max(1,bw-1.2),2*y); }      // sqrt: a quiet pad still reads
+    const x=i*bw, y=Math.max(.5,m/top*(h/2-1)); g.globalAlpha=x<x0?1:.38; g.fillStyle=col; g.fillRect(x+.5,h/2-y,Math.max(1,bw-1.2),2*y); }      // straight loudness (4 Dec, owner: the old boost made every layer a full block)
   g.globalAlpha=1; if(ph>=0){ g.fillStyle='#fff'; g.shadowColor='#fff'; g.shadowBlur=6; g.fillRect(x0-1,0,2,h); g.shadowBlur=0; } }
 function lpOut(){ if(!lp.out){ lp.out=ctx.createGain(); lp.out.connect(nodes.sum); } return lp.out; }      // into the final sum + limiter (not nodes.analyser, which the recorder taps)
 // ---- Effect sends (19 Nov 2026 night, owner picked option B; PROTOTYPE on claude/loop-mixer, not live) ----
