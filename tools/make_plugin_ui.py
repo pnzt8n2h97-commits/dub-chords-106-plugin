@@ -267,27 +267,30 @@ rep('  c.ondblclick=()=>{ if(sp.def!=null){ sp.set(sp.def); draw(); if(sp.after)
     '  c.ondblclick=()=>{ if(sp.def!=null){ sp.set(sp.def); draw(); if(sp.after)sp.after(); } };\n  c._wheel=dn=>{ sp.set(fromN(clamp(toN(sp.get())+dn,0,1))); draw(); if(sp.after)sp.after(); };      // scroll to turn (plugin)')
 # 4 Dec 2026: the Share block runs in the plugin too (it puts SHARE + the Instagram logo where the phone page has them); links always point to the website
 rep('  if(window.__PLUGIN)return;\n  const SITE=', '  const SITE=')
-rep("async function makeLink(){ return location.origin+location.pathname+'#p='", "async function makeLink(){ return (window.__PLUGIN?'https://dubchords106.com/':location.origin+location.pathname)+'#p='")
-# 4 Dec 2026: SHARE + PASTE LINK in every build of the plugin / app
-rep('    <button id="clipBtn" class="fsTop"',
-    '    <button id="pasteBtn" class="fsTop" title="Load the sound and pattern from a Dub Chords link you copied">Paste link</button>\n    <button id="clipBtn" class="fsTop"')
-rep('const home=[clipBtn,shareBtn].map(',
-    "const pasteBtn=document.getElementById('pasteBtn'), home=[clipBtn,pasteBtn,shareBtn].map(")
-rep('[clipBtn,shareBtn].forEach(b=>{ b.className',
-    '[clipBtn,pasteBtn,shareBtn].forEach(b=>{ b.className')
-rep("shareBtn.textContent='SHARE'; clipBtn.textContent='CLIP';",
-    "shareBtn.textContent='SHARE'; pasteBtn.textContent='PASTE LINK'; clipBtn.textContent='CLIP';")
-rep("  async function openShared(){\n    const m=/^#p=([A-Za-z0-9_-]+)$/.exec(location.hash||''); if(!m)return;",
-    "  async function openShared(h){\n    const m=/^#p=([A-Za-z0-9_-]+)$/.exec(h||location.hash||''); if(!m)return;")
+rep("  const APP=location.protocol==='file:'||", "  const APP=!!window.__PLUGIN||location.protocol==='file:'||")      # 5 Dec 2026: the web's own APP rule (links to the website) now covers the plugin too
+# 4 Dec 2026: SHARE + PASTE LINK in every build of the plugin / app. 5 Dec: the web page makes PASTE LINK itself when APP (see the APP rep above); HOOKS needs open + toast
 rep('window.__shareClip={sharePayload,makeLink,unpack,pack};',
     'window.__shareClip={sharePayload,makeLink,unpack,pack,open:openShared,toast};')
-for tag in ("'#seqPlay','#seqRec','#tipApp','#shareBtn',", "'#seqPlay','#seqRec','#tipApp','#seqSlots',"):
-    rep(tag, tag + "'#pasteBtn',")
 # 4 Dec 2026: the phone view button shrinks instead of closing
 if 'x.onclick=()=>fb.remove();' in s: rep('x.onclick=()=>fb.remove();',
     "x.onclick=()=>{ x.remove(); go.textContent='PHONE'; go.style.padding='1.2vw 1.8vw'; fb.style.fontSize='2.4vw'; };      // × only shrinks it: there is always a way back")
 # 4 Dec 2026: the app needs no tap to start; hidden from the first paint (the HOOKS hide ran only after the page had loaded)
 rep('<div id="start">', '<div id="start" style="display:none">')
+# 5 Dec 2026: three app-only page changes that were hand-patched into UI/index.html on 4 Dec (8393ee0, b669c1f/6926456, ba9626d), now made here so a regenerate keeps them.
+# SCOPE: the page's own audio is silent, so both scopes draw the engine's waveform (window.__wave, from the 'scope' event in HOOKS)
+rep("a.fftSize=nodes.analyser.fftSize; meterTap().connect(a);", "a.fftSize=window.__J?1024:nodes.analyser.fftSize; meterTap().connect(a);")
+rep("    a.getByteTimeDomainData(buf);\n", "    const wv=window.__wave; if(wv)buf.set(wv.subarray(0,buf.length)); else a.getByteTimeDomainData(buf);\n")
+rep("ctx.state!=='running'||!nodes.analyser||!c.offsetParent)return;", "(ctx.state!=='running'&&!window.__wave)||!nodes.analyser||!c.offsetParent)return;")
+rep("const g=c.getContext('2d'), a=nodes.analyser; if(!buf||buf.length!==a.fftSize)buf=new Uint8Array(a.fftSize); a.getByteTimeDomainData(buf);",
+    "const g=c.getContext('2d'), a=nodes.analyser; const len=window.__wave?window.__wave.length:a.fftSize; if(!buf||buf.length!==len)buf=new Uint8Array(len); if(window.__wave)buf.set(window.__wave); else a.getByteTimeDomainData(buf);")
+# XY pad: its own arp settings survive the app being closed with the pad open (put back on 'initDone' in HOOKS)
+rep("arp.pat.steps.forEach(x=>{ delete x.n; }); drawSteps(); } }\nfunction xpPin(", "arp.pat.steps.forEach(x=>{ delete x.n; }); drawSteps(); }\n  try{ localStorage.setItem('dc106xp',JSON.stringify(xp.saved)); }catch(e){} }\nfunction xpPin(")
+rep("setters.arpHold('Off'); Object.keys(xp.arp)", "setters.arpHold('Off'); try{ localStorage.setItem('dc106xp',JSON.stringify(xp.saved)); }catch(e){} Object.keys(xp.arp)")
+rep("function xpLeave(){ xpUp(); if(!xp.saved)return; const o=xp.saved; xp.saved=null; xpRestore(o); }",
+    "function xpLeave(){ xpUp(); if(!xp.saved)return; const o=xp.saved; xp.saved=null; try{ localStorage.removeItem('dc106xp'); }catch(e){} xpRestore(o); }")
+# Juno view: the engine puts the sub under every chord note (subAll), like the 106
+rep("juno.on=true; juno.lift", "juno.on=true; P.subAll='On'; juno.lift")
+rep("else{ juno.on=false; viewRestore(juno);", "else{ juno.on=false; P.subAll='Off'; viewRestore(juno);")
 # (17 Nov night) BIG_PREF stays 'auto' like the web: the synth-first fit (sfFit: one-row synth, compact effects row, keyboard folds) only runs in Big view. Was forced '0' since 11 Nov.
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]
