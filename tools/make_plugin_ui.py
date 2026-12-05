@@ -158,7 +158,7 @@ HOOKS = r'''
   lpSay('Press LOOP, then play.');
   J.addEventListener('scope',e=>{ if(e&&e.w)window.__wave=Uint8Array.from(e.w); });      // SCOPE: the engine's waveform (the page's own audio is silent)
   // the app was closed while the XY pad had its arp on: put the player's own arp settings back
-  J.addEventListener('initDone',()=>setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem('dc106xp')); if(o&&!xp.saved){ localStorage.removeItem('dc106xp'); Object.keys(o).forEach(k=>setters[k](o[k])); arpSync(); } }catch(x){} },300));      /* after the engine's state has arrived, so the engine hears it too */
+  J.addEventListener('initDone',()=>setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem('dc106xp')); if(o&&!xp.saved){ localStorage.removeItem('dc106xp'); xpRestore(o); } }catch(x){} },300));      /* after the engine's state has arrived, so the engine hears it too */
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
   const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
   let lastDP=null, lastDM='', lastSW=null;
@@ -270,6 +270,8 @@ for tag in ("'#seqPlay','#seqRec','#tipApp','#shareBtn',", "'#seqPlay','#seqRec'
 # 4 Dec 2026: the phone view button shrinks instead of closing
 if 'x.onclick=()=>fb.remove();' in s: rep('x.onclick=()=>fb.remove();',
     "x.onclick=()=>{ x.remove(); go.textContent='PHONE'; go.style.padding='1.2vw 1.8vw'; fb.style.fontSize='2.4vw'; };      // × only shrinks it: there is always a way back")
+# 4 Dec 2026: the app needs no tap to start; hidden from the first paint (the HOOKS hide ran only after the page had loaded)
+rep('<div id="start">', '<div id="start" style="display:none">')
 # (17 Nov night) BIG_PREF stays 'auto' like the web: the synth-first fit (sfFit: one-row synth, compact effects row, keyboard folds) only runs in Big view. Was forced '0' since 11 Nov.
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]

@@ -68,6 +68,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .phone .sec .row{flex-wrap:wrap}
   .phone .kbrow{position:sticky;bottom:0;bottom:var(--kbLift,0px);z-index:6;background:#1c1e22;margin:0 -8px;padding:6px 8px max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--line);align-items:stretch}
   .phone .keys{height:clamp(110px,26vh,170px);height:clamp(110px,26svh,170px);margin:0}      /* svh: the height with Safari's bars showing (vh = bars hidden, so the keys ran under the bottom bar when not added to the home screen, 16 Nov) */
+  .phone .key.black{height:61%}      /* phones set the keys' height themselves: black keys follow it, not --kbH (sideways they ran past the white ones) */
   .phone .wheels{gap:6px;margin-right:6px}
   .phone .wheel{width:26px;height:auto;min-height:100px}
   .phone .wlab span{font-size:8px}
@@ -891,7 +892,7 @@ html.ipad.phone #viewBtn{display:none!important}
 </style>
 </head>
 <body>
-<div id="start">CLICK / TAP TO START</div>
+<div id="start" style="display:none">CLICK / TAP TO START</div>
 <div id="rotateHint">Turn your phone sideways for a bigger keyboard<span style="color:var(--dim)"> (tap to dismiss)</span></div>
 <div id="fitbox"><div class="synth" id="synth">
  <div class="body">
@@ -4569,7 +4570,7 @@ function fillUser(selectName){
   else names.forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; userSel.appendChild(o); });
   if(selectName&&userPatches[selectName])userSel.value=selectName;
 }
-function snapshot(){ const o={}; Object.keys(setters).forEach(k=>o[k]=P[k]); try{ if(xp.saved)Object.assign(o,xp.saved); }catch(e){} /* the XY pad's own arp settings are never saved */ o.chordOn=!!P.chordOn; o.groove=JSON.parse(JSON.stringify(arp.pat)); o.seq=seqState(); return o; }
+function snapshot(){ const o={}; Object.keys(setters).forEach(k=>o[k]=P[k]); try{ if(xp.saved)Object.assign(o,xp.saved); }catch(e){} /* the XY pad's own arp settings are never saved */ o.chordOn=!!P.chordOn; o.groove=JSON.parse(JSON.stringify(arp.pat)); try{ if(xp.saved){ xpPin(o.groove,xp.saved.pin); delete o.pin; } }catch(e){} o.seq=seqState(); return o; }
 function loadSnapshot(o){ if(o.seq)seqApply(o.seq); const wasClassic=o.arpStyle==='Classic'; if(wasClassic)o=Object.assign({},o,{arpStyle:'Manual'}); applyParams(o); if(wasClassic){ allStepsOn(); delete o.groove; } if('chordOn' in o){ P.chordOn=!!o.chordOn; chordBtn.classList.toggle('on',P.chordOn); }
   if(o.groove){ const g=cleanGroove(o.groove); if(g){ arp.pat=g; drawSteps(); } } }
 function loadSelected(){      // a saved patch also brings back the view it was saved in (older ones have none: the view stays as it is)
@@ -7586,9 +7587,16 @@ function xpNotes(){
 function xpWith(fn){ const was=P.chordOn; P.chordOn=xp.mode==='chord'; try{ return fn(); }finally{ P.chordOn=was; } }
 function xpName(m){ const q=window.__INBOUND; window.__INBOUND=true; try{ return xpWith(()=>chordName(getNotes(m))); }finally{ window.__INBOUND=q; } }      // naming only: the plugin must not hear this chord switch
 function xpArp(k,v){ xp.arp[k]=v; setters[k](v); arpSync(); }
+// while the pad is up its Direction decides the note order: a plain arpeggio over the sound's rhythm (Smart / pinned step notes ignored it); one note under the finger runs over two octaves
+const xpSig=g=>JSON.stringify(g.steps.map(x=>[x.on,x.vel,x.len,x.oct]));
+function xpShape(){ if(!xp.saved)return; setters.arpPlay('Arp'); setters.arpStyle('Manual'); setters.arpRange(xp.mode==='chord'?xp.saved.arpRange:'2 oct');
+  if(arp.pat.steps.some(x=>x.n!==undefined)){ xp.saved.pin={sig:xpSig(arp.pat),n:arp.pat.steps.map(x=>x.n===undefined?null:x.n)}; arp.pat.steps.forEach(x=>{ delete x.n; }); drawSteps(); }
+  try{ localStorage.setItem('dc106xp',JSON.stringify(xp.saved)); }catch(e){} }
+function xpPin(g,pin){ if(pin&&xpSig(g)===pin.sig)g.steps.forEach((x,i)=>{ if(pin.n[i]!=null)x.n=pin.n[i]; }); }      // step notes go back only onto the pattern they came from
+function xpRestore(o){ Object.keys(o).forEach(k=>{ if(k!=='pin')setters[k](o[k]); }); xpPin(arp.pat,o.pin); drawSteps(); arpSync(); }
 function xpHtml(){
-  if(!xp.saved){ xp.saved={arpOn:P.arpOn,arpDir:P.arpDir,arpRate:P.arpRate,arpHold:P.arpHold}; setters.arpHold('Off'); try{ localStorage.setItem('dc106xp',JSON.stringify(xp.saved)); }catch(e){} Object.keys(xp.arp).forEach(k=>setters[k](xp.arp[k])); arpSync(); }
-  xp.notes=xpNotes(); const root=xp.notes[0]%12;
+  if(!xp.saved){ xp.saved={arpOn:P.arpOn,arpDir:P.arpDir,arpRate:P.arpRate,arpHold:P.arpHold,arpPlay:P.arpPlay,arpStyle:P.arpStyle,arpRange:P.arpRange}; setters.arpHold('Off'); try{ localStorage.setItem('dc106xp',JSON.stringify(xp.saved)); }catch(e){} Object.keys(xp.arp).forEach(k=>setters[k](xp.arp[k])); arpSync(); }
+  xpShape(); xp.notes=xpNotes(); const root=xp.notes[0]%12;
   const opt=(list,v)=>list.map(([a,t])=>'<option value="'+a+'"'+(a===v?' selected':'')+'>'+t+'</option>').join('');
   return '<div class="gtabs">'+[['chrom','CHROMATIC'],['scale','SCALE'],['chord','CHORDS']].map(([k,t])=>'<button type="button" data-pm="'+k+'" class="'+(xp.mode===k?'on':'')+'">'+t+'</button>').join('')+'</div>'+
     '<div class="xyrow xpsel"><select data-p="arpOn" aria-label="Arpeggio">'+opt([['Off','Arp off'],['On','Arp on']],xp.arp.arpOn)+'</select><select data-p="arpDir" aria-label="Arp direction">'+opt(['Up','Down','Up-Down','Random'].map(x=>[x,x]),xp.arp.arpDir)+'</select><select data-p="arpRate" aria-label="Arp rate">'+opt(Object.keys(ARP_RATES).map(x=>[x,x]),xp.arp.arpRate)+'</select><select data-p="y" aria-label="Up and down">'+opt([['fc','↕ Filter'],['dMix','↕ Echo']],xp.y)+'</select></div>'+
@@ -7610,10 +7618,11 @@ function xpUp(e){
   P.chordOn=d.chordOn; setters.fc(d.fc); updCut(); setters.dMix(d.dMix); updDelay();
   const pad=xyEl.querySelector('#xyPlay'); if(pad){ pad.querySelector('.xdot').style.display='none'; pad.querySelectorAll('.xpc').forEach(c=>c.classList.remove('hit')); }
 }
-function xpLeave(){ xpUp(); if(!xp.saved)return; const o=xp.saved; xp.saved=null; try{ localStorage.removeItem('dc106xp'); }catch(e){} Object.keys(o).forEach(k=>setters[k](o[k])); arpSync(); }
+function xpLeave(){ xpUp(); if(!xp.saved)return; const o=xp.saved; xp.saved=null; try{ localStorage.removeItem('dc106xp'); }catch(e){} xpRestore(o); }
 xyEl.addEventListener('pointerdown',e=>{
   const pad=e.target.closest('#xyPlay'); if(!pad||xp.drag)return; e.preventDefault(); ensureAudio(); pad.setPointerCapture&&pad.setPointerCapture(e.pointerId);
   // shortcut: chords are switched for as long as the finger is down (the arp reads it later); a running sequencer hears it too. Give the pad its own chord flag if that bothers.
+  xpShape();      /* a sound picked while the pad is open brings its own pattern */
   xp.drag={id:e.pointerId,i:null,fc:P.fc,dMix:P.dMix,chordOn:P.chordOn}; P.chordOn=xp.mode==='chord'; xpPoint(e);
 });
 xyEl.addEventListener('pointermove',e=>{ if(xp.drag&&e.pointerId===xp.drag.id)xpPoint(e); });
@@ -7769,7 +7778,7 @@ function sfFold(list,syn){
   foldRefit();
 }
 function foldView(){      // after load and after every Phone / Full view switch
-  foldMake(); if(mixFocusUpd.st&&mixFocusUpd.st.on){ mixFocusUpd.st.on=false; mixFocusUpd.st.prev=null; document.documentElement.classList.remove('mixfocus'); }
+  foldMake(); if(mixFocusUpd.st&&mixFocusUpd.st.on){ mixFocusUpd.st.on=false; mixFocusUpd.st.prev=null; document.documentElement.classList.remove('mixfocus'); if(PHONE)setTimeout(()=>{ const r=fold.D.find(d=>d.id==='record'); if(r){ foldSet(r,true); mixFocusUpd(true); } },0); }      // rotating rebuilds the folds (and may close RECORD): reopen the mixer in focus, with its KEYS bar
   const de=document.documentElement; de.classList.add('fold');
   fold.key='dubChords106.fold.'+foldBucket(); fold.mem={}; try{ fold.mem=JSON.parse(localStorage.getItem(fold.key)||'{}')||{}; }catch(e){}
   const use=d=>PHONE?!d.computerOnly:!d.phoneOnly&&!(d.id==='keys'&&tabFold()),      /* tablets: keyboard always open, no KEYS bar (16 Nov) */ BIGSCR=!PHONE&&bigK(viewW())>0, pr=d=>BIGSCR&&FOLD_BIG[d.id]!=null?FOLD_BIG[d.id]:FOLD_PRIO[d.id][PHONE?0:1], list=fold.D.filter(use).sort((a,b)=>pr(a)-pr(b));      // big screens (monitor / 4K): SYNTH and EFFECTS are tried first, so they start open; laptops, iPads and phones fold them
@@ -7957,7 +7966,7 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   lpSay('Press LOOP, then play.');
   J.addEventListener('scope',e=>{ if(e&&e.w)window.__wave=Uint8Array.from(e.w); });      // SCOPE: the engine's waveform (the page's own audio is silent)
   // the app was closed while the XY pad had its arp on: put the player's own arp settings back
-  J.addEventListener('initDone',()=>setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem('dc106xp')); if(o&&!xp.saved){ localStorage.removeItem('dc106xp'); Object.keys(o).forEach(k=>setters[k](o[k])); arpSync(); } }catch(x){} },300));      /* after the engine's state has arrived, so the engine hears it too */
+  J.addEventListener('initDone',()=>setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem('dc106xp')); if(o&&!xp.saved){ localStorage.removeItem('dc106xp'); xpRestore(o); } }catch(x){} },300));      /* after the engine's state has arrived, so the engine hears it too */
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
   const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
   let lastDP=null, lastDM='', lastSW=null;
