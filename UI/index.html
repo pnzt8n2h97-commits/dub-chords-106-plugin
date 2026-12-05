@@ -99,7 +99,6 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #fitbox{flex:none}
   .synth>.body{flex:1 1 auto;min-width:0}
   .synth{transform-origin:0 0;display:flex;flex:none;width:max-content;box-shadow:0 20px 60px #000a;border-radius:8px;overflow:hidden}
-  .cheek{width:38px;flex:none;background:linear-gradient(90deg,#4a2a14,#7a4a26 40%,#5a3318);border-left:1px solid #00000066;border-right:1px solid #00000066}
   .body{background:linear-gradient(#34373e,var(--panel) 30%,var(--panel2));padding:18px 24px 16px}
   header{display:flex;align-items:center;gap:22px;margin-bottom:14px}
   .fsTop{flex:none;padding:7px 12px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
@@ -847,7 +846,6 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.jline #junoRow .jpanel .jfxb button{width:100%;min-height:0;padding:6px 6px;font-size:10px}
   /* ---- visual upgrade (14-15 Nov): depth, a brushed panel, real wood, calmer buttons, glass on the meters. Colours and layout are unchanged. ---- */
   .body{background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 3px),linear-gradient(#383b43,var(--panel) 30%,var(--panel2));box-shadow:inset 0 1px 0 #ffffff14}
-  .cheek{background:repeating-linear-gradient(0deg,#ffffff0b 0 1px,#00000014 1px 4px),linear-gradient(90deg,#3a210f,#7d4c27 38%,#5e381a 72%,#3a210f);box-shadow:inset 0 0 14px #0009}
   .stripe{box-shadow:0 0 14px #e8672a44,0 1px 0 #ffffff22 inset}
   .logo{text-shadow:0 2px 0 #0008,0 0 22px #e8672a22}
   .sec h2{text-shadow:0 1px 0 #000b}
@@ -881,7 +879,6 @@ html.ipad.phone #viewBtn{display:none!important}
 <div id="start">CLICK / TAP TO START</div>
 <div id="rotateHint">Turn your phone sideways for a bigger keyboard<span style="color:var(--dim)"> (tap to dismiss)</span></div>
 <div id="fitbox"><div class="synth" id="synth">
- <div class="cheek"></div>
  <div class="body">
   <div class="seq" id="seq">
     <div class="seqtop">
@@ -1015,7 +1012,6 @@ html.ipad.phone #viewBtn{display:none!important}
     Wheels (left of the keys): Bend springs back, Mod stays put. MIDI: press “Enable MIDI”, then play from a keyboard (notes, pitch bend, mod wheel CC1, sustain pedal CC64). Knobs: CC74 cutoff, CC71 resonance, CC73/75/72 attack/decay/release work out of the box; pick your controller in the MIDI box (Akai, Arturia, Novation, Korg, M-Audio, Native Instruments) for a ready-made layout; for anything else press “MIDI Learn”, click a slider, move a knob.
   </div>
  </div>
- <div class="cheek"></div>
 </div></div>
 
 <script>
