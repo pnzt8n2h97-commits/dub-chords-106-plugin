@@ -395,6 +395,14 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .lmix .lk span{font-size:9.5px;letter-spacing:.12em;font-weight:700;color:#dfe7ea;margin-top:1px}
   .lmix .lk em{font-style:normal;font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums;height:11px}
   .lmix .lk em.set{color:var(--ac)}
+  /* stacked loop waveforms (owner 5 Dec 2026, mock-up P-13-loop): one wide row per layer under the LOOP bar, same moving line as the strips */
+  #recBarBox[data-mode=rec]~#lpStack{display:none!important}
+  #lpStack{flex-direction:column;gap:4px;padding:6px 10px 2px}
+  .lprow{display:flex;align-items:center;gap:8px;padding:4px 6px;border:1px solid #000;border-radius:8px;background:#16191c}
+  .lprow b{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#111;background:var(--lc)}
+  .lprow span{flex:none;width:58px;font-size:10px;font-weight:800;letter-spacing:.08em;color:#d8dde0;overflow:hidden;text-overflow:ellipsis}
+  .lprow canvas{flex:1;min-width:0;height:30px;background:#08090a;border-radius:5px}
+  .lprow.dim{opacity:.45}
   .lmix .lwf{width:100%;height:30px;flex:none;background:#08090a;border:1px solid #000;border-radius:5px;margin-bottom:4px}
   .lmix .leq{display:flex;flex-direction:column;align-items:center;gap:2px}
   .lmix .leq>b{font-size:9.5px;letter-spacing:.2em;color:#f2b632;font-weight:800}
@@ -1010,6 +1018,7 @@ html.ipad.phone #viewBtn{display:none!important}
     <button id="loopStems" class="m-loop recdl" disabled title="Download every layer as its own WAV, in one zip, at the level it was recorded">STEMS</button><button id="loopFx" class="m-loop recdl fxwd" title="WET: WAV / STEMS as you hear them. Tap for DRY: no chorus, flanger, delay or reverb. Only layers recorded with KEEP DRY on have a dry copy; the others stay wet">WET</button><button id="loopKeep" class="m-loop recdl keepdry" aria-pressed="false" title="KEEP DRY: while on, every new layer also keeps a dry copy (no chorus, flanger, delay or reverb) for a DRY download. Off by default: it doubles the memory a layer takes">KEEP DRY</button>
     <button id="clickBtn" class="recdl on" title="Click: a metronome you hear while you record (REC, LOOP and the sequencer's REC). The count-in before a recording always plays. The click is never in the recording.">CLICK</button>
   </div>
+  <div id="lpStack" style="display:none" aria-label="Loop layers"></div>
   <div id="loopMix" class="packrow" style="display:none"></div>
   <div id="packRow" class="packrow" style="display:none">
     <label>Range <select id="packRange" title="Note names follow the MPC: middle C is C3 here (the on-screen keyboard calls it C4)"><option value="36-72" selected>C1 – C4</option><option value="24-60">C0 – C3 (bass)</option><option value="48-84">C2 – C5 (high)</option><option value="24-84">C0 – C5 (wide)</option></select></label>
@@ -4964,6 +4973,12 @@ function lpHearNote(t,midi){ try{ if(!lp.collect)return; }catch(e){ return; }
   if(!t){ const tab=curTab(); t=tab==='drum'?'DRUMS':tab==='bass'?'BASS':tab==='pad'?'PAD':tab==='keys'?'KEYS':P.chordOn?'CHORDS':midi<48?'BASS':'LEAD'; }
   lpHear[t]=(lpHear[t]||0)+(t==='DRUMS'?.35:1); }      // drums hit far more often than notes are played, so they count less
 function lpGuessTag(){ let best='SYNTH',n=0; for(const k in lpHear)if(lpHear[k]>n){ n=lpHear[k]; best=k; } return best; }
+const lpStack=document.getElementById('lpStack');
+function lpStackUI(){      // the stacked waveforms: number, name, the layer's waveform (drawn by lpWaveDraw into l.wc2); a muted / unheard layer is dimmed
+  lpStack.innerHTML=''; lpStack.style.display=lp.layers.length?'flex':'none';
+  lp.layers.forEach((l,i)=>{ const r=document.createElement('div'); r.className='lprow'; r.classList.toggle('dim',!lpAudible(l)); r.style.setProperty('--lc',LP_COL[i%LP_COL.length]);
+    const c=document.createElement('canvas'); c.title='Layer '+(i+1)+' as recorded. The white line is where the loop is now'; l.wc2=c;
+    r.innerHTML='<b>'+(i+1)+'</b><span>'+(l.tag||'LAYER')+'</span>'; r.appendChild(c); lpStack.appendChild(r); }); }
 function lpMixUI(){      // a console: one vertical channel strip per layer, EQ knobs (HIGH / MID / LOW) on top, M S, level fader, name
   loopMix.innerHTML=''; loopMix.style.display=lp.layers.length?'flex':'none';
   lp.layers.forEach((l,i)=>{
@@ -4998,16 +5013,17 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     const nm=document.createElement('div'); nm.className='lname';
     const tg=document.createElement('select'); tg.className='ltag'; tg.title='What is on this strip (guessed while it recorded). Tap to change'; tg.setAttribute('aria-label','Instrument on strip '+(i+1));
     LP_TAGS.forEach(t=>{ const o=document.createElement('option'); o.value=o.textContent=t; tg.appendChild(o); }); tg.value=l.tag||'SYNTH';
-    tg.onchange=()=>{ l.tag=tg.value; lpPersist(); tg.blur(); }; nm.appendChild(tg);
+    tg.onchange=()=>{ l.tag=tg.value; lpPersist(); lpStackUI(); tg.blur(); }; nm.appendChild(tg);
     w.append(wc,eqg,fk,fxr,ms,val,fd,nm);
     loopMix.appendChild(w);
   });
+  lpStackUI();
   if(lp.layers.length)lpMeterRun();
   try{ mixFocusUpd(); }catch(e){}
 }
 function lpMeterRun(){ if(lpMeterRun.on)return; lpMeterRun.on=1; const FLOOR=-48, N=22, buf=new Float32Array(512);
   (function loop(){ const now=performance.now();
-    const ph=lpPhase(); for(const l of lp.layers)lpWaveDraw(l,ph);
+    const ph=lpPhase(); for(const l of lp.layers){ lpWaveDraw(l.wc,l,ph); lpWaveDraw(l.wc2,l,ph); }
     for(const l of lp.layers){ const c=l.mc; if(!c||!c.offsetParent)continue; const st=l.vu||(l.vu={lvl:-99,pk:-99,pkT:0,clip:0});
       let p=0; if(l.met&&lp.playing){ l.met.getFloatTimeDomainData(buf); for(let i=0;i<buf.length;i++){ const v=Math.abs(buf[i]); if(v>p)p=v; } }
       const db=p>0?20*Math.log10(p):-99; st.lvl=db>st.lvl?db:Math.max(db,st.lvl-1.2);
@@ -5024,7 +5040,7 @@ const LP_COL=['#e8672a','#f2b632','#d9412f','#3a7fd0','#3fd36a','#b58cf0','#4fe3
 function lpPeaks(b){ const n=b.length, a=b.getChannelData(0), c=b.numberOfChannels>1?b.getChannelData(1):a, w=new Float32Array(LP_WN);
   for(let k=0;k<LP_WN;k++){ let m=0; for(let i=Math.floor(k*n/LP_WN),e=Math.floor((k+1)*n/LP_WN);i<e;i++){ const v=Math.max(Math.abs(a[i]),Math.abs(c[i])); if(v>m)m=v; } w[k]=m; } return w; }
 function lpPhase(){ return lp.playing&&lp.period>0&&ctx?((((ctx.currentTime-lp.t0)%lp.period)+lp.period)%lp.period)/lp.period:-1; }      // 0..1 through the loop, -1 = stopped
-function lpWaveDraw(l,ph){ const c=l.wc; if(!c||!c.offsetParent)return; if(!l.wave&&l.obuf)l.wave=lpPeaks(l.obuf);
+function lpWaveDraw(c,l,ph){ if(!c||!c.offsetParent)return; if(!l.wave&&l.obuf)l.wave=lpPeaks(l.obuf);
   const k=window.devicePixelRatio||1, W=Math.round(c.clientWidth*k), H=Math.round(c.clientHeight*k); if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
   const g=c.getContext('2d'), w=c.clientWidth, h=c.clientHeight, p=l.wave, col=LP_COL[lp.layers.indexOf(l)%LP_COL.length]; g.setTransform(k,0,0,k,0,0); g.clearRect(0,0,w,h); if(!p)return;
   const n=Math.max(16,Math.min(p.length,Math.floor(w/3))), bw=w/n, x0=ph<0?w:ph*w, top=Math.max(...p)||1;      // bars about 3 px wide, each the loudest of its peaks; scaled to the layer's own loudest moment
@@ -7751,7 +7767,7 @@ function foldMake(){
     sq.after(wrap); const d=bar('scope','Scope','The waveform you hear',()=>[wrap],wrap); d.always=true; d.phoneOnly=true; }
   const tools=document.querySelector('.tools'), rb=document.getElementById('recBarBox');
   bar('sound','Sound','Scale · key · chords · patches · XY · morph',()=>[tools],tools);
-  bar('record','Record','REC · LOOP · WAV · MIDI · PACK',()=>[rb,document.getElementById('loopMix'),document.getElementById('packRow')].filter(Boolean),rb);
+  bar('record','Record','REC · LOOP · WAV · MIDI · PACK',()=>[rb,document.getElementById('lpStack'),document.getElementById('loopMix'),document.getElementById('packRow')].filter(Boolean),rb);
   // computers only (the phone already shows these as folding cards of its own)
   const jr=document.getElementById('junoRow');
   bar('synth','Synth','LFO · PWM · DCO 1-3 · sub · HPF · VCF · envelopes · poly-mod',()=>PHONE?[]:[rowA,jr].filter(Boolean),jr||rowA).computerOnly=true;
