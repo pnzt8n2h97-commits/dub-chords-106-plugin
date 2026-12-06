@@ -191,6 +191,9 @@ public:
         // owner 4 Dec: nothing goes online unless this is clicked
         addAndMakeVisible (check);
         const juce::Component::SafePointer<DubChordsEditor> self (this);      // made here: MSVC reads "this" inside a nested lambda's capture as the lambda
+        // owner 6 Dec: check by itself when the window opens, unless "Auto" is switched off (saved for every project and host)
+        autoChk.setToggleState (autoCheckOn(), juce::dontSendNotification); addAndMakeVisible (autoChk);
+        autoChk.onClick = [this] { if (auto* f = settingsFile()) { f->setValue ("autoUpdateCheck", autoChk.getToggleState()); f->saveIfNeeded(); } };
         check.onClick = [this, self]
         {
             status.setText ("Checking dubchords106.com...", juce::dontSendNotification);
@@ -207,6 +210,7 @@ public:
                 });
             });
         };
+        if (autoCheckOn()) check.onClick();
        #endif
     }
     ~DubChordsEditor() override { stopTimer(); }
@@ -220,13 +224,13 @@ public:
     void resized() override
     {
         auto r = getLocalBounds(); const bool hidden = barHidden(); auto top = r.removeFromTop (barH());
-        for (juce::Component* c : { (juce::Component*) &imp, (juce::Component*) &exp, (juce::Component*) &mode, (juce::Component*) &status, (juce::Component*) &check })
+        for (juce::Component* c : { (juce::Component*) &imp, (juce::Component*) &exp, (juce::Component*) &mode, (juce::Component*) &status, (juce::Component*) &check, (juce::Component*) &autoChk })
             c->setVisible (! hidden && ! onMobile);
         hideBar.setVisible (! hidden && ! onMobile); showBar.setVisible (hidden && ! onMobile);
         if (hidden) { showBar.setBounds (top); update.setBounds ({}); web->setBounds (r); generic.setBounds (r); return; }
         top = top.reduced (4); hideBar.setBounds (top.removeFromRight (70)); top.removeFromRight (6);
         imp.setBounds (top.removeFromLeft (150)); top.removeFromLeft (6); exp.setBounds (top.removeFromLeft (150)); top.removeFromLeft (6);
-        mode.setBounds (top.removeFromLeft (110)); top.removeFromLeft (8); if (update.isVisible()) update.setBounds (top.removeFromRight (150)); check.setBounds (top.removeFromRight (140)); status.setBounds (top);
+        mode.setBounds (top.removeFromLeft (110)); top.removeFromLeft (8); if (update.isVisible()) update.setBounds (top.removeFromRight (150)); check.setBounds (top.removeFromRight (140)); autoChk.setBounds (top.removeFromRight (62)); status.setBounds (top);
         web->setBounds (r); generic.setBounds (r);
     }
 
@@ -406,6 +410,14 @@ private:
     juce::TextButton imp, exp, mode;
     juce::Label status;
     juce::TextButton check { "Check for updates" }, hideBar, showBar;
+    juce::ToggleButton autoChk { "Auto" };      // check for updates when the window opens (one public line from the site, nothing sent about the user)
+    static juce::PropertiesFile* settingsFile()
+    {
+        static juce::ApplicationProperties props; static bool init = false;
+        if (! init) { juce::PropertiesFile::Options o; o.applicationName = "Dub Chords 106"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; props.setStorageParameters (o); init = true; }
+        return props.getUserSettings();
+    }
+    static bool autoCheckOn() { auto* f = settingsFile(); return f == nullptr || f->getBoolValue ("autoUpdateCheck", true); }
     juce::HyperlinkButton update;      // hidden until the site says a newer version exists
     std::unique_ptr<juce::FileChooser> chooser;
     juce::ScopedMessageBox shareBox;      // the open share sheet (iOS)
