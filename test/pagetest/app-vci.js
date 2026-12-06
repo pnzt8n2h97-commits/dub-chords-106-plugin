@@ -9,5 +9,8 @@ const {webkit}=require('playwright'); const path=require('path');
   const r=await p.evaluate(async()=>{ const w=ms=>new Promise(r=>setTimeout(r,ms)); const hello=__sent.filter(s=>s[0]==='midiOut').length; __sent.length=0;
     __fire('midiIn',{m:[['VCI-400',0x92,7,100]]}); await w(150); const notes=__sent.filter(s=>s[0]==='note'||s[0]==='noteOn').length, leds=__sent.filter(s=>s[0]==='midiOut'&&s[1].b[2]===127);
     __fire('midiIn',{m:[['VCI-400',0x82,7,0]]}); await w(400); return {tpl:ccTpl,hello,notes,leds:leds.map(s=>s[1]),kinds:[...new Set(__sent.map(s=>s[0]))]}; });
+  const q=await p.evaluate(async()=>{ const w=ms=>new Promise(r=>setTimeout(r,ms)); __sent.length=0; __fire('seqnotes',{notes:[48,55]}); await w(150); const on=__sent.filter(s=>s[0]==='midiOut'&&s[1].b[2]===127).length;
+    __sent.length=0; __fire('seqnotes',{notes:[]}); await w(150); return {on,off:__sent.filter(s=>s[0]==='midiOut'&&s[1].b[2]===0).length}; });
+  chk('sequencer notes light the pads and let go',q.on>0&&q.off>0,q);
   chk('VCI template on',r.tpl==='vci400',r); chk('hello lights sent',r.hello>0,r); chk('pad plays a note through the page',r.notes>0,r); chk('pad LED lit on the VCI',r.leds.length>0&&r.leds[0].name==='VCI-400',r);
   chk('no page errors',!e.length,e); await b.close(); process.exit(ok?0:1); })();

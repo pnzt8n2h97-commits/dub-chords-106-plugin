@@ -89,6 +89,7 @@ HOOKS = r'''
   release=function(id){ const d=down[id]; if(!d)return; delete down[id]; J.emitEvent('note',{on:false,note:d.m}); d.el&&d.el.classList.remove('act'); };
   { const hl={}; setInterval(()=>{ if(ccTpl!=='vci400'||!midiAccessMain)return; const want={};      // app / plugin: the engine plays the notes, so the VCI-400 pads light from the held notes here
       Object.values(down).forEach(d=>{ let ns; try{ ns=getNotes(d.m); }catch(e){ ns=[d.m]; } ns.forEach(m=>vciPadsFor(m).forEach(k=>want[k]=1)); });
+      (seqLitNotes||[]).forEach(m=>vciPadsFor(m).forEach(k=>want[k]=1));      // the pattern / arp notes the engine is playing (owner 5 Dec: the sequence lights the pads too)
       Object.keys(want).forEach(k=>{ if(!hl[k]){ hl[k]=1; const [c,n]=k.split(':'); vciLed(+c,+n,true); } });
       Object.keys(hl).forEach(k=>{ if(!want[k]){ delete hl[k]; const [c,n]=k.split(':'); vciLed(+c,+n,false); } }); },30); }
   releaseAll=function(){ Object.keys(down).forEach(release); J.emitEvent('cc',{cc:123,val:0}); };
