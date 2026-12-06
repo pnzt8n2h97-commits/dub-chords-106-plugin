@@ -13,7 +13,7 @@ struct TipJar : private juce::InAppPurchases::Listener
     ~TipJar() override { juce::InAppPurchases::getInstance()->removeListener (this); }
 
     static juce::StringArray ids()   { return { "com.dubchords.dubchords106.tip1", "com.dubchords.dubchords106.tip5",
-                                                "com.dubchords.dubchords106.tip10", "com.dubchords.dubchords106.tip20" }; }
+                                                "com.dubchords.dubchords106.tip10", "com.dubchords.dubchords106.tip20", "com.dubchords.dubchords106.tip100" }; }
     void ask()                       { if (juce::JUCEApplicationBase::isStandaloneApp()) juce::InAppPurchases::getInstance()->getProductsInformation (ids()); }
     void buy (const juce::String& id) { if (ids().contains (id)) juce::InAppPurchases::getInstance()->purchaseProduct (id); }
 
