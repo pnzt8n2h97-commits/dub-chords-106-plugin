@@ -71,6 +71,7 @@ public:
     std::atomic<bool> hostLock { false };         // host is playing: its tempo rules (page box shows it, locked)
     std::vector<juce::MidiMessage> uiEcho;        // audio thread only: this block's on-screen-key events, sent back out as MIDI
     juce::SpinLock uiLock; std::vector<juce::MidiMessage> uiQ;
+    juce::MidiBuffer outMidi; bool clkRunning = false;      // the app's MIDI out, built each block
     std::unique_ptr<AppMidi> appMidi;             // iPhone / iPad app only: MIDI keyboards (null in a DAW, where the host sends the MIDI)
     std::atomic<bool> seqRecArm { false };        // page: sequencer REC pressed, waiting for a full count-in
     std::atomic<int> seqRecOut { -1 };           // 1 = recording starts now, 0 = cancelled (the UI thread tells the page, then -1)

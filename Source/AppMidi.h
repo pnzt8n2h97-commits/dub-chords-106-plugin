@@ -20,6 +20,10 @@ struct AppMidi : private juce::Timer, private juce::MidiInputCallback
 
     void select (const juce::String& name, int ch) { const juce::ScopedLock l (lock); want = name; chan = juce::jlimit (0, 16, ch); }
     int version() const { return ver.load(); }
+    // MIDI out (note + clock) to the device the page picked: built on the audio thread, sent with timestamps by JUCE's output thread
+    void outCfg (const juce::String& n, int ch, bool clk) { const juce::ScopedLock l (lock); outName = n; outChan = juce::jlimit (0, 15, ch); clock = clk; }
+    bool outWanted (int& ch, bool& clk) { const juce::ScopedTryLock l (lock); if (! l.isLocked() || outName.isEmpty()) return false; ch = outChan; clk = clock; return true; }
+    void sendOut (const juce::MidiBuffer& b, double sr) { const juce::ScopedTryLock l (lock); if (! l.isLocked()) return; for (auto& o : outs) if (o->getName() == outName) { o->sendBlockOfMessages (b, juce::Time::getMillisecondCounterHiRes() + 1.0, sr); return; } }
     static bool pageOnly (const juce::String& src) { return src.containsIgnoreCase ("vci") && src.contains ("400"); }      // Vestax VCI-400: the page's own setup plays its pads and lights them
     juce::StringArray outNames() { const juce::ScopedLock l (lock); juce::StringArray s; for (auto& o : outs) s.addIfNotAlreadyThere (o->getName()); return s; }
     void send (const juce::String& name, const juce::MidiMessage& m) { const juce::ScopedLock l (lock); for (auto& o : outs) if (o->getName() == name) o->sendMessageNow (m); }
@@ -81,5 +85,6 @@ private:
     std::vector<std::pair<juce::String, juce::MidiMessage>> copy;
     juce::Array<juce::MidiDeviceInfo> last, lastOut;
     juce::String want; int chan = 0;
+    juce::String outName; int outChan = 0; bool clock = false;
     std::atomic<int> ver { 0 };
 };

@@ -302,6 +302,9 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     if (appMidi) { midi.clear(); appMidi->collector.removeNextBlockOfMessages (midi, n); }      // the app: our own keyboard inputs (input + channel the page picked) replace the standalone wrapper's
     uiEcho.clear();
     { const juce::SpinLock::ScopedTryLockType l (uiLock); if (l.isLocked()) { for (auto& m : uiQ) { midi.addEvent (m, 0); uiEcho.push_back (m); } uiQ.clear(); } }
+    int moCh = 0; bool moClk = false; const bool moOn = appMidi && appMidi->outWanted (moCh, moClk);      // the app's MIDI out (page: MIDI out device, channel, clock)
+    outMidi.clear(); synth.outBuf = moOn ? &outMidi : nullptr; synth.outCh = moCh + 1;
+    if (moOn) for (const auto e : midi) { auto m = e.getMessage(); if (m.isNoteOnOrOff()) { m.setChannel (moCh + 1); outMidi.addEvent (m, e.samplePosition); } }      // keys you play go out too
     auto it = midi.begin();
     for (int start = 0; start < n; start += chunk)
     {
@@ -314,10 +317,10 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         {
             const auto m = *it;
             const int at = juce::jlimit (pos, end, m.samplePosition);
-            if (at > pos) { synth.render (mono.data() + (pos - start), side.data() + (pos - start), at - pos); pos = at; }
+            if (at > pos) { synth.outBase = pos; synth.render (mono.data() + (pos - start), side.data() + (pos - start), at - pos); pos = at; }
             synth.handleMidi (m.getMessage());
         }
-        if (end > pos) synth.render (mono.data() + (pos - start), side.data() + (pos - start), end - pos);
+        synth.outBase = pos; if (end > pos) synth.render (mono.data() + (pos - start), side.data() + (pos - start), end - pos);
         const double ppqHere = ppq + start / sr * bpm / 60.0;
         renderFx (l + start, r + start, len, ppqHere, synced);
         const int lst = looper.state.load();
@@ -375,6 +378,19 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         for (int k = 0; k < n; ++k) { scope[w].store (d[k], std::memory_order_relaxed); w = (w + 1) % scopeLen; }
         scopePos.store (w, std::memory_order_relaxed);
     }
+    if (moOn)      // MIDI clock: 24 ticks a beat while the sequencer runs, Start on its first block, Stop when it stops
+    {
+        const double pps = bpm / 60.0 / sr;
+        if (moClk && seqRun && synced)
+        {
+            if (! clkRunning) { outMidi.addEvent (juce::MidiMessage::midiStart(), 0); clkRunning = true; }
+            for (double k = std::ceil (ppq * 24.0 - 1e-9); k < (ppq + n * pps) * 24.0 - 1e-9; k += 1.0)
+                outMidi.addEvent (juce::MidiMessage::midiClock(), juce::jlimit (0, n - 1, (int) std::lround ((k / 24.0 - ppq) / pps)));
+        }
+        else if (clkRunning) { outMidi.addEvent (juce::MidiMessage::midiStop(), 0); clkRunning = false; }
+        if (! outMidi.isEmpty()) appMidi->sendOut (outMidi, sr);
+    }
+    synth.outBuf = nullptr;
 }
 
 int DubChordsProcessor::getNumPrograms() { return DubPresets::kNumPatches; }
