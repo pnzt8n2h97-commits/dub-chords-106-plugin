@@ -42,7 +42,7 @@ HOOKS = r'''
   // the keyboard plays the engine directly (no delay); the page gets a copy of every message for the input list, MIDI Learn, controllers, lit keys and step edit.
   // Vestax VCI-400 (owner 5 Dec): its messages skip the engine (AppMidi::pageOnly) and go through the page's VCI setup (pad notes, lights); the lights go out via 'midiOut'.
   { const A=window.__appMidi={ins:new Map(),on:false}, mk=n=>({name:n,id:n,state:'connected',onmidimessage:null});
-    const outs=new Map(), access={inputs:A.ins,outputs:outs,onstatechange:null}, vciRe=/vci[\s-]*400/i;
+    const outs=new Map(), access={inputs:A.ins,outputs:outs,onstatechange:null,sysexEnabled:true}, vciRe=/vci[\s-]*400/i;
     J.addEventListener('midiDevices',d=>{ const names=(d&&d.names)||[]; [...A.ins.keys()].forEach(k=>{ if(!names.includes(k))A.ins.delete(k); }); names.forEach(n=>{ if(!A.ins.has(n))A.ins.set(n,mk(n)); }); const on2=(d&&d.outs)||[]; [...outs.keys()].forEach(k=>{ if(!on2.includes(k))outs.delete(k); }); on2.forEach(n=>{ if(!outs.has(n))outs.set(n,{name:n,id:n,state:'connected',send:b=>J.emitEvent('midiOut',{name:n,b:[...b]})}); }); if(A.on&&access.onstatechange)access.onstatechange({}); });
     J.addEventListener('midiIn',d=>{ if(!A.on)return; (d&&d.m||[]).forEach(a=>{ const inp=A.ins.get(a[0])||mk(a[0]), data=new Uint8Array(a.slice(1)), cmd=data[0]&0xF0;
       if((cmd===0x90||cmd===0x80)&&data.length>2&&!vciRe.test(a[0])){ if(!midiPass({currentTarget:inp},data))return;      // the engine already played it: light the key, or write the step in keyboard step edit

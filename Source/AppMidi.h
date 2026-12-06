@@ -41,9 +41,9 @@ private:
         const auto avail = juce::MidiInput::getAvailableDevices(), oav = juce::MidiOutput::getAvailableDevices();
         if (avail == last && oav == lastOut) return;
         last = avail; lastOut = oav;
-        {      // outputs: only the ones the page lights up (VCI-400)
+        {      // every output: controller lights and hellos (VCI-400, Impulse, Launchkey, nanoKONTROL), Juno-106 / DeepMind SysEx
             std::vector<std::unique_ptr<juce::MidiOutput>> keep;
-            for (auto& d : oav) if (pageOnly (d.name)) if (auto o = juce::MidiOutput::openDevice (d.identifier)) keep.push_back (std::move (o));
+            for (auto& d : oav) if (auto o = juce::MidiOutput::openDevice (d.identifier)) keep.push_back (std::move (o));
             const juce::ScopedLock l (lock); outs.swap (keep);
         }
         std::vector<std::unique_ptr<juce::MidiInput>> gone;
