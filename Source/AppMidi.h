@@ -20,6 +20,9 @@ struct AppMidi : private juce::Timer, private juce::MidiInputCallback
 
     void select (const juce::String& name, int ch) { const juce::ScopedLock l (lock); want = name; chan = juce::jlimit (0, 16, ch); }
     int version() const { return ver.load(); }
+    static bool pageOnly (const juce::String& src) { return src.containsIgnoreCase ("vci") && src.contains ("400"); }      // Vestax VCI-400: the page's own setup plays its pads and lights them
+    juce::StringArray outNames() { const juce::ScopedLock l (lock); juce::StringArray s; for (auto& o : outs) s.addIfNotAlreadyThere (o->getName()); return s; }
+    void send (const juce::String& name, const juce::MidiMessage& m) { const juce::ScopedLock l (lock); for (auto& o : outs) if (o->getName() == name) o->sendMessageNow (m); }
     juce::StringArray names() { const juce::ScopedLock l (lock); juce::StringArray s; for (auto& i : ins) s.addIfNotAlreadyThere (i->getName()); return s; }
     std::vector<std::pair<juce::String, juce::MidiMessage>> take() { const juce::ScopedLock l (lock); std::vector<std::pair<juce::String, juce::MidiMessage>> v; v.swap (copy); return v; }
 
@@ -27,6 +30,7 @@ struct AppMidi : private juce::Timer, private juce::MidiInputCallback
     static bool forEngine (const juce::MidiMessage& m, const juce::String& src, const juce::String& want, int chan)
     {
         if (m.isSysEx() || m.getRawDataSize() < 2 || m.getRawData()[0] >= 0xF0) return false;
+        if (pageOnly (src)) return false;
         if (want.isNotEmpty() && src != want) return false;
         return chan == 0 || m.getChannel() == chan;
     }
@@ -34,9 +38,14 @@ struct AppMidi : private juce::Timer, private juce::MidiInputCallback
 private:
     void timerCallback() override      // plugged in / unplugged / newly paired: open the new inputs, drop the gone ones
     {
-        const auto avail = juce::MidiInput::getAvailableDevices();
-        if (avail == last) return;
-        last = avail;
+        const auto avail = juce::MidiInput::getAvailableDevices(), oav = juce::MidiOutput::getAvailableDevices();
+        if (avail == last && oav == lastOut) return;
+        last = avail; lastOut = oav;
+        {      // outputs: only the ones the page lights up (VCI-400)
+            std::vector<std::unique_ptr<juce::MidiOutput>> keep;
+            for (auto& d : oav) if (pageOnly (d.name)) if (auto o = juce::MidiOutput::openDevice (d.identifier)) keep.push_back (std::move (o));
+            const juce::ScopedLock l (lock); outs.swap (keep);
+        }
         std::vector<std::unique_ptr<juce::MidiInput>> gone;
         {
             const juce::ScopedLock l (lock);
@@ -68,8 +77,9 @@ private:
 
     juce::CriticalSection lock;
     std::vector<std::unique_ptr<juce::MidiInput>> ins;
+    std::vector<std::unique_ptr<juce::MidiOutput>> outs;
     std::vector<std::pair<juce::String, juce::MidiMessage>> copy;
-    juce::Array<juce::MidiDeviceInfo> last;
+    juce::Array<juce::MidiDeviceInfo> last, lastOut;
     juce::String want; int chan = 0;
     std::atomic<int> ver { 0 };
 };

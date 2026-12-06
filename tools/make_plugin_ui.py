@@ -40,12 +40,12 @@ HOOKS = r'''
     const mb=document.getElementById('midiBtn'); if(mb){ const sc=mb.closest('.sec'); if(sc) sc.style.display='none'; } }catch(e){}
   // 5 Dec 2026 (owner): the iPhone / iPad app gets the website's MIDI section. iOS web views have no Web MIDI, so the app's own MIDI (Source/AppMidi.h) stands in:
   // the keyboard plays the engine directly (no delay); the page gets a copy of every message for the input list, MIDI Learn, controllers, lit keys and step edit.
-  // shortcut: notes skip the page's controller templates (VCI-400 pads play as plain notes) and the page's chord naming; route them through onMidi if that is ever needed.
+  // Vestax VCI-400 (owner 5 Dec): its messages skip the engine (AppMidi::pageOnly) and go through the page's VCI setup (pad notes, lights); the lights go out via 'midiOut'.
   { const A=window.__appMidi={ins:new Map(),on:false}, mk=n=>({name:n,id:n,state:'connected',onmidimessage:null});
-    const access={inputs:A.ins,outputs:new Map(),onstatechange:null};
-    J.addEventListener('midiDevices',d=>{ const names=(d&&d.names)||[]; [...A.ins.keys()].forEach(k=>{ if(!names.includes(k))A.ins.delete(k); }); names.forEach(n=>{ if(!A.ins.has(n))A.ins.set(n,mk(n)); }); if(A.on&&access.onstatechange)access.onstatechange({}); });
+    const outs=new Map(), access={inputs:A.ins,outputs:outs,onstatechange:null}, vciRe=/vci[\s-]*400/i;
+    J.addEventListener('midiDevices',d=>{ const names=(d&&d.names)||[]; [...A.ins.keys()].forEach(k=>{ if(!names.includes(k))A.ins.delete(k); }); names.forEach(n=>{ if(!A.ins.has(n))A.ins.set(n,mk(n)); }); const on2=(d&&d.outs)||[]; [...outs.keys()].forEach(k=>{ if(!on2.includes(k))outs.delete(k); }); on2.forEach(n=>{ if(!outs.has(n))outs.set(n,{name:n,id:n,state:'connected',send:b=>J.emitEvent('midiOut',{name:n,b:[...b]})}); }); if(A.on&&access.onstatechange)access.onstatechange({}); });
     J.addEventListener('midiIn',d=>{ if(!A.on)return; (d&&d.m||[]).forEach(a=>{ const inp=A.ins.get(a[0])||mk(a[0]), data=new Uint8Array(a.slice(1)), cmd=data[0]&0xF0;
-      if((cmd===0x90||cmd===0x80)&&data.length>2){ if(!midiPass({currentTarget:inp},data))return;      // the engine already played it: light the key, or write the step in keyboard step edit
+      if((cmd===0x90||cmd===0x80)&&data.length>2&&!vciRe.test(a[0])){ if(!midiPass({currentTarget:inp},data))return;      // the engine already played it: light the key, or write the step in keyboard step edit
         const n=data[1], on=cmd===0x90&&data[2]>0; if(on&&seq.edit&&seqEditNote(n,data[2]))return; const i=n-startMidi(), el=i>=0&&i<NKEYS?keyEls[i]:null; if(el)el.classList.toggle('act',on); return; }
       if(typeof inp.onmidimessage==='function')inp.onmidimessage({data,currentTarget:inp,target:inp,timeStamp:performance.now()}); }); });
     J.addEventListener('initDone',e=>{ if(!e||!e.app||A.on)return; A.on=true; navigator.requestMIDIAccess=()=>Promise.resolve(access);
@@ -87,6 +87,10 @@ HOOKS = r'''
   const down={};
   press=function(id,midi,el){ if(down[id])return; recNote(midi); lpHearNote(drumPatch?'DRUMS':null,midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); };
   release=function(id){ const d=down[id]; if(!d)return; delete down[id]; J.emitEvent('note',{on:false,note:d.m}); d.el&&d.el.classList.remove('act'); };
+  { const hl={}; setInterval(()=>{ if(ccTpl!=='vci400'||!midiAccessMain)return; const want={};      // app / plugin: the engine plays the notes, so the VCI-400 pads light from the held notes here
+      Object.values(down).forEach(d=>{ let ns; try{ ns=getNotes(d.m); }catch(e){ ns=[d.m]; } ns.forEach(m=>vciPadsFor(m).forEach(k=>want[k]=1)); });
+      Object.keys(want).forEach(k=>{ if(!hl[k]){ hl[k]=1; const [c,n]=k.split(':'); vciLed(+c,+n,true); } });
+      Object.keys(hl).forEach(k=>{ if(!want[k]){ delete hl[k]; const [c,n]=k.split(':'); vciLed(+c,+n,false); } }); },30); }
   releaseAll=function(){ Object.keys(down).forEach(release); J.emitEvent('cc',{cc:123,val:0}); };
   setSustain=function(on){ sustainOn=on; J.emitEvent('cc',{cc:64,val:on?127:0}); };
   setBend=function(v){ bendVal=v; J.emitEvent('bend',{v:v}); };

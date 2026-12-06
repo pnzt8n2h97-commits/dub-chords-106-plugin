@@ -64,6 +64,8 @@ public:
                 web->emitEventIfBrowserIsVisible ("pasteText", juce::var (o));
             })
             .withEventListener ("midiSel", [this] (juce::var v) { if (proc.appMidi) proc.appMidi->select (v.getProperty ("name", {}).toString(), (int) v.getProperty ("ch", 0)); })
+            .withEventListener ("midiOut", [this] (juce::var v) { auto* b = v.getProperty ("b", {}).getArray(); if (proc.appMidi && b && b->size() >= 3 && b->size() <= 3)
+                { const juce::uint8 d[3] { (juce::uint8) (int) (*b)[0], (juce::uint8) (int) (*b)[1], (juce::uint8) (int) (*b)[2] }; proc.appMidi->send (v.getProperty ("name", {}).toString(), juce::MidiMessage (d, 3)); } })      // VCI-400 pad lights
             .withEventListener ("btMidi",  [] (juce::var) { juce::BluetoothMidiDevicePairingDialogue::open(); })      // iOS: Bluetooth MIDI is paired from inside the app
             .withEventListener ("presetPicked", [this] (juce::var v) { proc.presetName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })
@@ -362,7 +364,7 @@ private:
             if (am->version() != midiVer)
             {
                 midiVer = am->version(); juce::Array<juce::var> nm; for (auto& s : am->names()) nm.add (s);
-                auto* o = new juce::DynamicObject(); o->setProperty ("names", nm); web->emitEventIfBrowserIsVisible ("midiDevices", juce::var (o));
+                auto* o = new juce::DynamicObject(); o->setProperty ("names", nm); juce::Array<juce::var> on; for (auto& s : am->outNames()) on.add (s); o->setProperty ("outs", on); web->emitEventIfBrowserIsVisible ("midiDevices", juce::var (o));
             }
             const auto got = am->take();
             if (! got.empty())
