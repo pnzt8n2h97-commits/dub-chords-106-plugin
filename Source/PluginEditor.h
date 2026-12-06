@@ -67,7 +67,7 @@ public:
             .withEventListener ("midiOut", [this] (juce::var v) { auto* b = v.getProperty ("b", {}).getArray(); if (! proc.appMidi || b == nullptr || b->isEmpty() || b->size() > 65536) return;      // page -> a MIDI device: lights, hellos, SysEx
                 juce::MemoryBlock d; for (auto& x : *b) { const auto c = (juce::uint8) (int) x; d.append (&c, 1); }
                 proc.appMidi->send (v.getProperty ("name", {}).toString(), juce::MidiMessage (d.getData(), (int) d.getSize())); })
-            .withEventListener ("moCfg", [this] (juce::var v) { if (proc.appMidi) proc.appMidi->outCfg (v.getProperty ("name", {}).toString(), (int) v.getProperty ("ch", 0), (bool) v.getProperty ("clock", false)); })
+            .withEventListener ("moCfg", [this] (juce::var v) { if (proc.appMidi) proc.appMidi->outCfg (v.getProperty ("name", {}).toString(), (int) v.getProperty ("ch", 0), (bool) v.getProperty ("clock", false), (bool) v.getProperty ("one", false)); })
             .withEventListener ("btMidi",  [] (juce::var) { juce::BluetoothMidiDevicePairingDialogue::open(); })      // iOS: Bluetooth MIDI is paired from inside the app
             .withEventListener ("presetPicked", [this] (juce::var v) { proc.presetName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })

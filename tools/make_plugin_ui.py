@@ -52,7 +52,7 @@ HOOKS = r'''
       const sel=()=>J.emitEvent('midiSel',{name:midiInName,ch:midiCh}); midiInSel.addEventListener('change',sel); midiChSel.addEventListener('change',sel); sel();
       const sc=midiBtn.closest('.sec'); if(sc)sc.style.display='';
       { const x=document.getElementById('clockNote'); if(x)x.style.display='none'; }
-      const moCfg=()=>J.emitEvent('moCfg',{name:mo.name,ch:mo.ch,clock:mo.clock}); [midiOutSel,midiOutCh].forEach(x=>x.addEventListener('change',moCfg)); midiClkOut.addEventListener('click',moCfg); moCfg();      // MIDI note + clock out: the engine sends them, stamped on its own clock (Source/AppMidi.h)
+      const moCfg=()=>J.emitEvent('moCfg',{name:mo.name,ch:mo.ch,clock:mo.clock,one:mo.one}); [midiOutSel,midiOutCh,midiOutVo].forEach(x=>x.addEventListener('change',moCfg)); midiClkOut.addEventListener('click',moCfg); moCfg();      // MIDI note + clock out: the engine sends them, stamped on its own clock (Source/AppMidi.h)
       if(!document.getElementById('midiBt')){ const bt=document.createElement('button'); bt.id='midiBt'; bt.type='button'; bt.textContent='Connect Bluetooth'; bt.title='Pair a Bluetooth MIDI keyboard (on iPhone / iPad the app does the pairing)'; bt.onclick=()=>{ J.emitEvent('btMidi',{}); bt.blur(); }; midiBtn.after(bt); }
       enableMidi(); }); }
   const known=window.__KNOWN; let seqOnNow=false, lastG='', lastS='', gotPat=false;

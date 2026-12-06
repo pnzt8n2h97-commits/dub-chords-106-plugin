@@ -377,7 +377,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   /* 21 Nov: level meter next to each fader (after the fader, like the main meter: green / yellow from -12 dB / red from -3 dB, clip lamp on top stays 1.5 s) */
   .lmix .lfad{display:flex;align-items:flex-start;gap:8px}
   /* 21 Nov (owner): phone, loop mixer on screen = the step pads and the four big knobs fold away too (see mixFocusUpd) */
-  /* desktop mixer focus: strips stack from the very left like everywhere else (owner 5 Dec 2026: centred looked weird with one channel; was centred since 21 Nov) */
+  html.focus[data-focus=record] #loopMix>.lmix:first-child{margin-left:auto} html.focus[data-focus=record] #loopMix>.lmix:last-child{margin-right:auto}      /* desktop mixer focus: strips centred */
   /* 21 Nov (owner): phone mixer focus folds the KEYBOARD too; a KEYS bar brings it back (then a KEYS tab above it folds it again) */
   #mixKeys{display:none}
   html.phone.mixfocus #mixKeys{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;letter-spacing:.14em}
@@ -1720,7 +1720,8 @@ SECTIONS.forEach(([title,cls,defs])=>{
     +'<div class="midipick"><select id="midiInSel" title="Which MIDI input plays the synth. The tempo clock and the Juno / DeepMind links always listen to every input."><option value="">All inputs</option></select>'
     +'<select id="midiChSel" title="Which MIDI channel plays the synth (the Vestax VCI-400 setup always listens to all, its pads use channels 3-6)"><option value="0">Omni (all channels)</option>'+[...Array(16)].map((_,i)=>'<option value="'+(i+1)+'">Channel '+(i+1)+'</option>').join('')+'</select></div>'
     +'<div class="midipick"><select id="midiOutSel" title="MIDI OUT: send everything this synth plays (chords, the sequencer, the arp, your keys) to a hardware synth or a DAW. Drums are not sent."><option value="">MIDI out: off</option></select>'
-    +'<select id="midiOutCh" title="Channel the notes are sent on">'+[...Array(16)].map((_,i)=>'<option value="'+i+'">Out ch '+(i+1)+'</option>').join('')+'</select></div>'
+    +'<select id="midiOutCh" title="Channel the notes are sent on">'+[...Array(16)].map((_,i)=>'<option value="'+i+'">Out ch '+(i+1)+'</option>').join('')+'</select>'
+    +'<select id="midiOutVo" title="Send the whole chord, or only its root note (one note for a mono synth or a bass line)"><option value="0">Out: chords</option><option value="1">Out: one note</option></select></div>'
     +'<div class="midipick"><button id="midiClkOut" class="led" title="Also send MIDI clock (24 per beat) and Start / Stop while the sequencer plays, so a hardware synth or drum machine follows this tempo">Send clock</button></div>'
     +'<select id="ccTemplate" title="CC layout for your controller"></select>'
     +'<button id="learnBtn" class="led" title="Click, then click a slider, then move a knob on your controller">MIDI Learn</button>'
@@ -3878,7 +3879,7 @@ function makeVoice(midi,t0,scale,isRoot,fromMidi,accOct,gateAt,lfoStart){
     if(drumBurst){ gateAt=t0+drumBurst.hold*M.decay; scale*=dp.lvl*drumBurst.lvl; } else { gateAt=t0+dp.hold*M.decay; scale*=dp.lvl; } }
   if(drumVoice){ if(isRoot||DRUM_KITS[drumVoice])drumHit(drumVoice,midi,t0,.9*noteVel/110); return {isReleased:()=>true,release(){},kill(){}}; }   // DRUMS tab: a one-shot, no synth voice
   if(ccTpl==='vci400'&&midiAccessMain)vciEv.push({m:midi,t0,t1:gateAt?gateAt+.04:t0+.12});     // the VCI-400 light show follows every note the engine starts
-  let moOff=null; if(mo.name&&midiAccessMain&&!drumPatch){ if(gateAt!=null){ const off=moOn(midi,t0,noteVel); if(off)off(Math.max(gateAt,t0+.01)); } else moOff=moOn(midi,t0,noteVel); }      // MIDI OUT (the sequencer and arp know their note length; a held key waits for release)
+  let moOff=null; if(mo.name&&midiAccessMain&&!drumPatch&&(!mo.one||isRoot)){ if(gateAt!=null){ const off=moOn(midi,t0,noteVel); if(off)off(Math.max(gateAt,t0+.01)); } else moOff=moOn(midi,t0,noteVel); }      // MIDI OUT (the sequencer and arp know their note length; a held key waits for release)
   const f=makeVCF();
   const hp=voiceHPF(f.input);                 // the 106's HPF, before this voice's filter
   const amp=ctx.createGain(); amp.gain.value=0;     // closed until the note starts
@@ -4457,10 +4458,10 @@ async function enableMidi(){
 // Notes are stamped with the audio time they sound at (converted to the MIDI clock), so a sequenced chord leaves exactly when it plays. Sequenced and arp notes
 // know their length up front; a held key sends its Note Off when the voice is released. Same structure as the VCI-400 lights above.
 const MO_KEY='dubChords106.midiOut';
-const mo={name:'',ch:0,clock:false,running:false,nextT:0};
-try{ const o=JSON.parse(localStorage.getItem(MO_KEY)||'{}'); mo.name=o.name||''; mo.ch=o.ch|0; mo.clock=!!o.clock; }catch(e){}
+const mo={name:'',ch:0,clock:false,one:false,running:false,nextT:0};      // one: only the chord's root note goes out (owner 5 Dec: switch chords / one note)
+try{ const o=JSON.parse(localStorage.getItem(MO_KEY)||'{}'); mo.name=o.name||''; mo.ch=o.ch|0; mo.clock=!!o.clock; mo.one=!!o.one; }catch(e){}
 const midiOutSel=document.getElementById('midiOutSel'), midiOutCh=document.getElementById('midiOutCh'), midiClkOut=document.getElementById('midiClkOut');
-function moSave(){ try{ localStorage.setItem(MO_KEY,JSON.stringify({name:mo.name,ch:mo.ch,clock:mo.clock})); }catch(e){} }
+function moSave(){ try{ localStorage.setItem(MO_KEY,JSON.stringify({name:mo.name,ch:mo.ch,clock:mo.clock,one:mo.one})); }catch(e){} }
 function moPort(){ if(!midiAccessMain||!mo.name)return null; for(const o of midiAccessMain.outputs.values())if(o.name===mo.name)return o; return null; }
 const moTs=t=>{      // audio time -> MIDI timestamp. getOutputTimestamp pairs the audio clock with performance.now() exactly, so every message uses the same offset (ctx.currentTime only moves in blocks of ~3 ms)
   let ts=null; try{ ts=ctx.getOutputTimestamp(); }catch(e){}
@@ -4477,11 +4478,12 @@ function moFillOuts(){
   midiOutSel.innerHTML='<option value="">MIDI out: off</option>'+names.map(()=>'<option></option>').join('');
   names.forEach((n,i)=>{ midiOutSel.options[i+1].value=n; midiOutSel.options[i+1].textContent='Out: '+n; });
   if(mo.name&&!names.includes(mo.name)){ const o=document.createElement('option'); o.value=mo.name; o.textContent='Out: '+mo.name+' (not connected)'; midiOutSel.appendChild(o); }
-  midiOutSel.value=mo.name; midiOutCh.value=String(mo.ch); midiClkOut.classList.toggle('on',mo.clock);
+  midiOutSel.value=mo.name; midiOutCh.value=String(mo.ch); document.getElementById('midiOutVo').value=mo.one?'1':'0'; midiClkOut.classList.toggle('on',mo.clock);
 }
 function moPanic(){ const o=moPort(); if(!o)return; try{ for(let c=0;c<16;c++)o.send([0xB0|c,123,0]); }catch(e){} }      // All Notes Off
 midiOutSel.onchange=()=>{ moPanic(); mo.name=midiOutSel.value; moSave(); midiOutSel.blur(); if(!mo.name&&mo.running)moClockStop(); };
 midiOutCh.onchange=()=>{ moPanic(); mo.ch=+midiOutCh.value; moSave(); midiOutCh.blur(); };
+const midiOutVo=document.getElementById('midiOutVo'); midiOutVo.onchange=()=>{ moPanic(); mo.one=midiOutVo.value==='1'; moSave(); midiOutVo.blur(); };
 midiClkOut.onclick=function(){ mo.clock=!mo.clock; this.classList.toggle('on',mo.clock); moSave(); if(!mo.clock&&mo.running)moClockStop(); this.blur(); };
 function moClockStop(){ const o=moPort(); mo.running=false; if(o){ try{ o.send([0xFC]); }catch(e){} } }
 setInterval(()=>{      // clock: 24 ticks per beat from the sequencer's own start step, scheduled ahead on the audio clock; Start on the first step, Stop when the sequencer stops
@@ -7920,7 +7922,7 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
       const sel=()=>J.emitEvent('midiSel',{name:midiInName,ch:midiCh}); midiInSel.addEventListener('change',sel); midiChSel.addEventListener('change',sel); sel();
       const sc=midiBtn.closest('.sec'); if(sc)sc.style.display='';
       { const x=document.getElementById('clockNote'); if(x)x.style.display='none'; }
-      const moCfg=()=>J.emitEvent('moCfg',{name:mo.name,ch:mo.ch,clock:mo.clock}); [midiOutSel,midiOutCh].forEach(x=>x.addEventListener('change',moCfg)); midiClkOut.addEventListener('click',moCfg); moCfg();      // MIDI note + clock out: the engine sends them, stamped on its own clock (Source/AppMidi.h)
+      const moCfg=()=>J.emitEvent('moCfg',{name:mo.name,ch:mo.ch,clock:mo.clock,one:mo.one}); [midiOutSel,midiOutCh,midiOutVo].forEach(x=>x.addEventListener('change',moCfg)); midiClkOut.addEventListener('click',moCfg); moCfg();      // MIDI note + clock out: the engine sends them, stamped on its own clock (Source/AppMidi.h)
       if(!document.getElementById('midiBt')){ const bt=document.createElement('button'); bt.id='midiBt'; bt.type='button'; bt.textContent='Connect Bluetooth'; bt.title='Pair a Bluetooth MIDI keyboard (on iPhone / iPad the app does the pairing)'; bt.onclick=()=>{ J.emitEvent('btMidi',{}); bt.blur(); }; midiBtn.after(bt); }
       enableMidi(); }); }
   const known=window.__KNOWN; let seqOnNow=false, lastG='', lastS='', gotPat=false;

@@ -62,7 +62,9 @@ public:
     std::atomic<uint64_t> notesStarted { 0 };   // counts every note / drum hit started: the looper folds its tail only if none started after the loop ended
     std::atomic<double> seqPosOut { -1.0 }; std::atomic<long long> seqAbsOut { 0 };
     // notes the sequencer is sounding right now (bit k of lo/hi = MIDI note k / k+64): the UI lights those piano keys
-    juce::MidiBuffer* outBuf = nullptr; int outBase = 0, outCh = 1;      // the app's MIDI note out: every sequenced / arp note, stamped at its sample in the block
+    juce::MidiBuffer* outBuf = nullptr; int outBase = 0, outCh = 1; bool outOne = false;      // outOne: only the chord's root goes out
+    int outSent[128][8] {}, outSentN[128] {};      // what each held key sent, for its Note Offs
+         // the app's MIDI note out: every sequenced / arp note, stamped at its sample in the block
     int outHere = 0;
     std::atomic<uint64_t> seqLitLo { 0 }, seqLitHi { 0 };
     void setPatterns (const ArpPattern& a, const SeqPattern& s, const SeqSlots& sl);

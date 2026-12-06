@@ -180,6 +180,8 @@ void DubSynth::trigger (int note)
         enforceCap();
     }
     active[note] = true;
+    if (outBuf != nullptr)      // the app's MIDI out: the chord this key plays (or its root)
+    { outSentN[note] = 0; for (int idx = 0; idx < (outOne ? 1 : n) && idx < 8; ++idx) { outBuf->addEvent (juce::MidiMessage::noteOn (outCh, notes[idx], (juce::uint8) 100), outHere); outSent[note][outSentN[note]++] = notes[idx]; } }
     for (int i = 0; i < n; ++i) lastChord[i] = notes[i];
     lastChordN = n;
 }
@@ -203,6 +205,8 @@ void DubSynth::doRelease (int note)
         auto& v = voices[(size_t) activeVoice[note][k]];
         if (v.serial == activeSerial[note][k]) v.release (set);
     }
+    if (outBuf != nullptr) for (int k = 0; k < outSentN[note]; ++k) outBuf->addEvent (juce::MidiMessage::noteOff (outCh, outSent[note][k]), outHere);
+    outSentN[note] = 0;
     active[note] = false;
 }
 

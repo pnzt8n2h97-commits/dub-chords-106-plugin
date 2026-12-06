@@ -186,7 +186,7 @@ void DubSynth::startNotes (const int* notes, int n, double amp, double accOct, b
         v->start (notes[idx], f, set, sr, ++serial, frame, amp, rootAll || idx == rootIdx, (long) std::lround (idx * strumSamples) + extraDelay + (noteJit > 0 ? (long) rng.nextInt ((int) noteJit) : 0L), accOct);
         v->key = -1;                                                  // not a held key: only its own gate releases it
         const long left = std::max (1L, (long) std::lround (gateSamples)) + extraDelay;
-        if (outBuf != nullptr && gateSamples > 0)
+        if (outBuf != nullptr && gateSamples > 0 && (! outOne || rootAll || idx == rootIdx))
         { const int on = outHere + (int) (idx * strumSamples) + (int) extraDelay, vel = juce::jlimit (1, 127, (int) std::lround (amp * 100));
           outBuf->addEvent (juce::MidiMessage::noteOn (outCh, notes[idx], (juce::uint8) vel), on); outBuf->addEvent (juce::MidiMessage::noteOff (outCh, notes[idx]), outHere + (int) left); }
         Sched* slot = nullptr;
