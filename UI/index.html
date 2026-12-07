@@ -7752,7 +7752,7 @@ function foldMake(){
   const btn=document.createElement('button'); btn.type='button'; btn.className='fpat'; btn.title='Pattern tools: rate, steps, slots A-D, gate, swing, octave, transpose, shift, random, clear, MIDI in, undo, build, edit, CLIP';
   btn.innerHTML='PATTERN <span class="ftri">▸</span>';
   const share=document.getElementById('shareBtn'), rec=document.getElementById('seqRec'); (share&&share.parentNode===seqtop?share:rec).after(btn);
-  if(PHONE){ const xb=document.createElement('button'); xb.type='button'; xb.id='xyHero'; xb.className='xyhero'; xb.textContent='✦ XY PAD'; xb.title='Play the sound with your finger: slide on the pad to open the filter and add echo';
+  if(PHONE||IPAD){ const xb=document.createElement('button'); xb.type='button'; xb.id='xyHero'; xb.className='xyhero'; xb.textContent='✦ XY PAD'; xb.title='Play the sound with your finger: slide on the pad to open the filter and add echo';
     let seen=false; try{ seen=!!localStorage.getItem('dubChords106.xySeen'); }catch(e){} if(!seen)xb.classList.add('new');
     xb.onclick=()=>{ xyOpen('xy'); xb.blur(); }; btn.after(xb); }
   const pat={id:'pattern',btn,open:true,els:()=>{ const K=PHONE?KEEP_P:KEEP_C; return [...seqtop.children].filter(c=>!K.some(s=>c.matches(s))); }};
