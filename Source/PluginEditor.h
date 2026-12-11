@@ -103,7 +103,7 @@ public:
             {
                 if (onMobile) return;      // iPhone / iPad: the app always fills the screen
                 if ((bool) v.getProperty ("restore", false)) { if (tallH > 0) setSize (getWidth(), tallH); tallH = 0; return; }
-                const int h = (int) v.getProperty ("h", 0) + barH();      // + the Import / Export bar on top
+                const int h = (int) v.getProperty ("h", 0) + barH() + gripH;      // + the Import / Export bar on top and the resize strip below
                 if (h < 200) return;
                 if (tallH == 0) { if (h >= getHeight()) return; tallH = getHeight(); }
                 if (h >= tallH) { setSize (getWidth(), tallH); tallH = 0; return; }      // STEPS / KEYS opened again: grow, never past the height you had
@@ -221,9 +221,12 @@ public:
    #endif
     int tallH = 0;      // the window height before the keyboard was folded (0 = not shrunk)
 
+    static constexpr int gripH = 14;
+    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff1b1c20)); }      // behind the bottom strip
     void resized() override
     {
         auto r = getLocalBounds(); const bool hidden = barHidden(); auto top = r.removeFromTop (barH());
+        if (! onMobile) r.removeFromBottom (gripH);      // the web view is a native view drawn over everything: keep a strip free so the resize corner can be grabbed (owner 11 Dec, GarageBand)
         for (juce::Component* c : { (juce::Component*) &imp, (juce::Component*) &exp, (juce::Component*) &mode, (juce::Component*) &status, (juce::Component*) &check, (juce::Component*) &autoChk })
             c->setVisible (! hidden && ! onMobile);
         hideBar.setVisible (! hidden && ! onMobile); showBar.setVisible (hidden && ! onMobile);
