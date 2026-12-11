@@ -595,7 +595,19 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone #junoRow .sl .lab{font:800 12px system-ui,sans-serif;letter-spacing:.04em;color:#e8e6e0}
   html.phone #junoRow .sec>.row{justify-content:space-between;gap:4px}
   html.phone #junoRow .sl{flex:1 1 0;min-width:44px;width:auto}
-  html.phone:not(.ipad) #junoRow .jpanel>.sec{flex-grow:1}html.phone:not(.ipad) #junoRow .sec>.row{width:100%}
+  html.phone:not(.ipad) #junoRow .jpanel>.sec{flex-grow:1}
+  /* jury follow-ups: no empty strip above the faders (only Controller has VOICE there); RANGE and WAVE side by side under the DCO faders; brighter values; fader tops line up */
+  html.phone #junoRow .sec>.stop:not(:has(*)){display:none}
+  html.phone:not(.ipad) #junoRow .row:has(>.btns+.btns)>.btns{flex:1 1 45%;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+  html.phone:not(.ipad) #junoRow .row:has(>.btns+.btns)>.btns>.lab{flex:0 0 100%;text-align:left}
+  html.phone:not(.ipad) #junoRow .row:has(>.btns+.btns)>.btns>button{flex:1 1 0;min-height:42px}
+  html.phone #junoRow .sl .val{color:#d6d8dd}
+  html.phone #junoRow .sec>.row{align-items:flex-start}
+  html.phone #junoRow .sl .lab{min-height:28px}
+  html.phone #junoRow .sec>.stop:has(.j6top){display:flex;align-items:flex-end;gap:10px;flex-wrap:nowrap}
+  html.phone #junoRow .j6top{margin:0}html.phone #junoRow .j6top button{white-space:nowrap;min-height:36px;padding:0 12px;width:auto!important;min-width:max-content}
+  html.ipad.phone #junoRow .jhpfsec .jhpf::after{content:"0 boost\A 1 flat\A 2-3 bass cut";white-space:pre;display:block;margin-top:6px;font:700 13px/1.35 system-ui,sans-serif;color:#dfe1e5;letter-spacing:.02em}
+  html.ipad.phone #junoRow .sl .val{font-size:15px;color:#e6e8ec;height:20px}html.phone:not(.ipad) #junoRow .sec>.row{width:100%}
   html.phone #junoRow .sl .vs{background:repeating-linear-gradient(#0000 0 13px,#ffffff1f 13px 14px) center/30px 100% no-repeat}
   html.phone #junoRow .btns button{min-height:40px;font-size:14px}
   .jbr{display:none}html.ipad.phone #junoRow .jpanel>.jbr{display:block;flex-basis:100%;height:0;margin:0;padding:0;border:0}      /* the iPad 2-row Juno / DeepMind panel break */
@@ -2168,6 +2180,7 @@ function junoTwoRows(p){
 // Simple view on a computer: the one-line Juno panel is zoomed down to the window width when it would not fit (Chrome, Safari and current Firefox support zoom).
 function junoFit(){
   const de=document.documentElement;
+  if(PHONE)document.querySelectorAll('#junoRow .btns.j6').forEach(b=>{ const st=b.closest('.sec')&&b.closest('.sec').querySelector(':scope>.stop'); if(st&&b.parentElement!==st){ st.appendChild(b); b.classList.add('j6top'); } });      // phones / iPad upright: '6 voices' sits next to VOICE, on one line (jury)
   if(!de.classList.contains('jline')){ document.querySelectorAll('#junoRow .jpanel').forEach(p=>{ p.style.zoom=''; p.style.width=''; }); return; }
   const full=!de.classList.contains('simple');
   document.querySelectorAll('#junoRow .jpanel').forEach(p=>{ p.style.zoom=''; p.style.width=full?'max-content':''; if(!p.offsetWidth)return;   // full view: measure the content, not the stretched box
