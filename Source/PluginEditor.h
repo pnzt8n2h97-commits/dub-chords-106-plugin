@@ -210,6 +210,12 @@ public:
                     safe->update.setVisible (newer); safe->resized();
                     const bool read = remote.isNotEmpty() && remote.containsOnly ("0123456789.");
                     safe->status.setText (newer ? "Version " + remote + " is out." : read ? juce::String ("You have the latest version (") + JucePlugin_VersionString + ")." : "Could not check. Try dubchords106.com/beta.", juce::dontSendNotification);
+                    if (safe->isMacApp() && (newer || std::exchange (safe->manualCheck, false)))
+                    {
+                        if (newer) juce::NativeMessageBox::showAsync (juce::MessageBoxOptions::makeOptionsOkCancel (juce::MessageBoxIconType::InfoIcon, "Dub Chords 106", "Version " + remote + " is out.", "Download", "Later"),
+                                                                    [] (int r) { if (r == 1) juce::URL (UpdateCheck::downloadUrl).launchInDefaultBrowser(); });
+                        else juce::NativeMessageBox::showAsync (juce::MessageBoxOptions::makeOptionsOk (juce::MessageBoxIconType::InfoIcon, "Dub Chords 106", safe->status.getText()), nullptr);
+                    }
                 });
             });
         };
@@ -226,7 +232,28 @@ public:
    #if JUCE_MAC
     // Mac app (owner 11 Dec): a real Mac window (native title bar, Audio/MIDI Settings in the app menu instead of JUCE's "Options" button),
     // and key presses the page did not use are swallowed here, else the Mac plays its alert sound on every computer-keyboard note
-    struct NoMenus : juce::MenuBarModel { juce::StringArray getMenuBarNames() override { return {}; } juce::PopupMenu getMenuForIndex (int, const juce::String&) override { return {}; } void menuItemSelected (int, int) override {} } noMenus;
+    struct MacMenus : juce::MenuBarModel
+    {
+        DubChordsEditor& ed; explicit MacMenus (DubChordsEditor& e) : ed (e) {}
+        juce::StringArray getMenuBarNames() override { return { "File", "View" }; }
+        juce::PopupMenu getMenuForIndex (int i, const juce::String&) override
+        {
+            juce::PopupMenu m;
+            if (i == 0) { m.addItem ("Import Patch...", [this] { ed.imp.onClick(); }); m.addItem ("Export Patch...", [this] { ed.exp.onClick(); }); }
+            else m.addItem ("Generic View", true, ed.showGeneric, [this] { ed.mode.onClick(); });
+            return m;
+        }
+        void menuItemSelected (int, int) override {}
+    } noMenus { *this };
+    void setAppMenu()
+    {
+        juce::PopupMenu extra;
+        extra.addItem ("Check for Updates...", [this] { manualCheck = true; check.onClick(); });
+        extra.addItem ("Check Automatically", true, autoChk.getToggleState(), [this] { autoChk.setToggleState (! autoChk.getToggleState(), juce::dontSendNotification); autoChk.onClick(); setAppMenu(); });
+        extra.addSeparator();
+        extra.addItem ("Audio/MIDI Settings...", [] { if (auto* h = juce::StandalonePluginHolder::getInstance()) h->showAudioSettingsDialog(); });
+        juce::MenuBarModel::setMacMainMenu (&noMenus, &extra);
+    }
     juce::Component::SafePointer<juce::DocumentWindow> appWin;
     void parentHierarchyChanged() override
     {
@@ -237,14 +264,13 @@ public:
         juce::MessageManager::callAsync ([self]
         {
             if (self == nullptr || self->appWin == nullptr) return;
-            auto* w = self->appWin.getComponent(); auto& noMenus = self->noMenus; auto* me = self.getComponent();
+            auto* w = self->appWin.getComponent(); auto* me = self.getComponent();
             const auto size = me->getBounds().getBottomRight();
             for (auto* c : w->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getButtonText() == "Options") b->setVisible (false);
             w->setTitleBarButtonsRequired (juce::DocumentWindow::allButtons, true);
             w->setUsingNativeTitleBar (true);
             w->addKeyListener (me);
-            juce::PopupMenu extra; extra.addItem ("Audio/MIDI Settings...", [] { if (auto* h = juce::StandalonePluginHolder::getInstance()) h->showAudioSettingsDialog(); });
-            juce::MenuBarModel::setMacMainMenu (&noMenus, &extra);
+            me->macApp = true; me->setAppMenu(); me->resized();
             w->setContentComponentSize (size.x, size.y);
         });
     }
@@ -266,8 +292,9 @@ public:
         auto r = getLocalBounds(); const bool hidden = barHidden(); auto top = r.removeFromTop (barH());
         if (! onMobile) r.removeFromBottom (gripH);      // the web view is a native view drawn over everything: keep a strip free so the resize corner can be grabbed (owner 11 Dec, GarageBand)
         for (juce::Component* c : { (juce::Component*) &imp, (juce::Component*) &exp, (juce::Component*) &mode, (juce::Component*) &status, (juce::Component*) &check, (juce::Component*) &autoChk })
-            c->setVisible (! hidden && ! onMobile);
-        hideBar.setVisible (! hidden && ! onMobile); showBar.setVisible (hidden && ! onMobile);
+            c->setVisible (! hidden && ! onMobile && ! isMacApp());
+        hideBar.setVisible (! hidden && ! onMobile && ! isMacApp()); showBar.setVisible (hidden && ! onMobile && ! isMacApp());
+        if (isMacApp()) { update.setBounds ({}); web->setBounds (r); generic.setBounds (r); return; }
         if (hidden) { showBar.setBounds (top); update.setBounds ({}); web->setBounds (r); generic.setBounds (r); return; }
         top = top.reduced (4); hideBar.setBounds (top.removeFromRight (70)); top.removeFromRight (6);
         imp.setBounds (top.removeFromLeft (150)); top.removeFromLeft (6); exp.setBounds (top.removeFromLeft (150)); top.removeFromLeft (6);
@@ -275,8 +302,10 @@ public:
         web->setBounds (r); generic.setBounds (r);
     }
 
+    bool macApp = false, manualCheck = false;      // macApp: the Mac app (owner 11 Dec), whose top bar lives in the Mac menu bar instead
+    bool isMacApp() const { return macApp; }
     bool barHidden() const { return ! onMobile && (bool) proc.apvts.state.getProperty ("barHidden", false); }
-    int barH() const       { return onMobile ? 0 : barHidden() ? 12 : 32; }
+    int barH() const       { return onMobile || isMacApp() ? 0 : barHidden() ? 12 : 32; }
     void setBarHidden (bool h)
     {
         proc.apvts.state.setProperty ("barHidden", h, nullptr);
