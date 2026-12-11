@@ -2487,6 +2487,7 @@ const autoPrevBtn=document.getElementById('autoPrev');
 autoPrevBtn.classList.toggle('on',autoPreview); autoPrevBtn.setAttribute('aria-pressed',autoPreview);
 autoPrevBtn.onclick=()=>{ autoPreview=!autoPreview; autoPrevBtn.classList.toggle('on',autoPreview); autoPrevBtn.setAttribute('aria-pressed',autoPreview); try{ localStorage.setItem(AUTOPREV_KEY,autoPreview?'1':'0'); }catch(e){} autoPrevBtn.blur(); };
 function auditionChord(len){      // the keyboard's root note (as a chord when Chords is on), straight to the voices
+  if(window.__PLUGIN&&window.__J){ const m=startMidi(), J=window.__J; J.emitEvent('note',{on:true,note:m}); setTimeout(()=>J.emitEvent('note',{on:false,note:m}),len*1000); np.textContent=chordName(getNotes(m)); return; }      // app / plugin: the page makes no sound, the engine plays it like a key press
   ensureAudio(); const t=ctx.currentTime+.04, notes=getNotes(startMidi()), scale=.55/Math.sqrt(notes.length);
   noteVel=100; notes.forEach((m,idx)=>makeVoice(m,t+idx*P.strum/1000,scale,idx===0,null,0,t+len,null));
   np.textContent=chordName(notes);
@@ -2511,7 +2512,7 @@ function patchStep(dir){
 }
 document.getElementById('patchPrev').onclick=function(){ patchStep(-1); this.blur(); };
 document.getElementById('patchNext').onclick=function(){ patchStep(1); this.blur(); };
-setTimeout(()=>{ [presetSel,junoSel,userSel,dubSel,padSel,bassSel,keysSel,motSel,drumSel].forEach(x=>x.addEventListener('change',patchCountUpd)); patchCountUpd(); },0);   // after the whole script has run (userSel is defined further down)
+setTimeout(()=>{ [presetSel,junoSel,userSel,dubSel,padSel,bassSel,keysSel,motSel,drumSel].forEach(x=>x.addEventListener('change',()=>{ patchCountUpd(); if(autoPreview&&!seq.on)auditionChord(x===padSel?2.2:.9); })); patchCountUpd(); },0);      // AUTO also plays when a sound is picked from the list (owner 11 Dec)   // after the whole script has run (userSel is defined further down)
 tabPre.onclick=()=>{tabPick('pre');tabPre.blur()};
 tabJuno.onclick=()=>{tabPick('juno');tabJuno.blur()};
 tabUser.onclick=()=>{tabPick('user');tabUser.blur()};
