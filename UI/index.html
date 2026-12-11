@@ -588,6 +588,16 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .sndc .seg button.on{background:#ff6a1f;color:#1a0d05}
   .sndc .seg button::before{display:none}
   .sndHide{display:none!important}
+  /* JUNO / DEEPMIND PANEL, TEST-PAGE LOOK on phones / iPad upright (owner 11 Dec "middle option": the look of the touch-fader test page, no rebuild):
+     bold readable section names, values on top in plain units, bold labels, faders spread across each section, a quiet groove behind each fader */
+  html.phone #junoRow .sec h2{font:800 13px system-ui,sans-serif;letter-spacing:.16em;color:#d9d6cf}
+  html.phone #junoRow .sl .val{font:600 13px system-ui,sans-serif;color:#b9bcc4;height:18px}
+  html.phone #junoRow .sl .lab{font:800 12px system-ui,sans-serif;letter-spacing:.04em;color:#e8e6e0}
+  html.phone #junoRow .sec>.row{justify-content:space-between;gap:4px}
+  html.phone #junoRow .sl{flex:1 1 0;min-width:44px;width:auto}
+  html.phone:not(.ipad) #junoRow .jpanel>.sec{flex-grow:1}html.phone:not(.ipad) #junoRow .sec>.row{width:100%}
+  html.phone #junoRow .sl .vs{background:repeating-linear-gradient(#0000 0 13px,#ffffff1f 13px 14px) center/30px 100% no-repeat}
+  html.phone #junoRow .btns button{min-height:40px;font-size:14px}
   .jbr{display:none}html.ipad.phone #junoRow .jpanel>.jbr{display:block;flex-basis:100%;height:0;margin:0;padding:0;border:0}      /* the iPad 2-row Juno / DeepMind panel break */
   /* RECORD ON PHONES / iPad upright (full jury 11 Dec): 3 tidy rows; CLICK a quiet toggle with a light (it looked as loud as REC); greyed WAV / MIDI say why */
   html.phone #recBarBox{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
