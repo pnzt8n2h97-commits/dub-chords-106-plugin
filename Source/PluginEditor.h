@@ -8,8 +8,11 @@
 #include "TipJar.h"
 #include "UpdateCheck.h"
 #include <juce_audio_utils/juce_audio_utils.h>
+#if JUCE_MAC
+ #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
+#endif
 
-class DubChordsEditor : public juce::AudioProcessorEditor, private juce::Timer
+class DubChordsEditor : public juce::AudioProcessorEditor, private juce::Timer, private juce::KeyListener
 {
 public:
     explicit DubChordsEditor (DubChordsProcessor& p) : juce::AudioProcessorEditor (p), proc (p), generic (p)
@@ -213,7 +216,42 @@ public:
         if (autoCheckOn()) check.onClick();
        #endif
     }
-    ~DubChordsEditor() override { stopTimer(); }
+    ~DubChordsEditor() override
+    {
+        stopTimer();
+       #if JUCE_MAC
+        if (appWin != nullptr) { appWin->removeKeyListener (this); juce::MenuBarModel::setMacMainMenu (nullptr); }
+       #endif
+    }
+   #if JUCE_MAC
+    // Mac app (owner 11 Dec): a real Mac window (native title bar, Audio/MIDI Settings in the app menu instead of JUCE's "Options" button),
+    // and key presses the page did not use are swallowed here, else the Mac plays its alert sound on every computer-keyboard note
+    struct NoMenus : juce::MenuBarModel { juce::StringArray getMenuBarNames() override { return {}; } juce::PopupMenu getMenuForIndex (int, const juce::String&) override { return {}; } void menuItemSelected (int, int) override {} } noMenus;
+    juce::Component::SafePointer<juce::DocumentWindow> appWin;
+    void parentHierarchyChanged() override
+    {
+        if (appWin != nullptr || proc.wrapperType != juce::AudioProcessor::wrapperType_Standalone) return;
+        auto* w = dynamic_cast<juce::DocumentWindow*> (getTopLevelComponent()); if (w == nullptr) return;
+        appWin = w;
+        juce::Component::SafePointer<DubChordsEditor> self (this);      // a moment later: the window is still being built now (switching here left it at its smallest size)
+        juce::MessageManager::callAsync ([self]
+        {
+            if (self == nullptr || self->appWin == nullptr) return;
+            auto* w = self->appWin.getComponent(); auto& noMenus = self->noMenus; auto* me = self.getComponent();
+            const auto size = me->getBounds().getBottomRight();
+            for (auto* c : w->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getButtonText() == "Options") b->setVisible (false);
+            w->setTitleBarButtonsRequired (juce::DocumentWindow::allButtons, true);
+            w->setUsingNativeTitleBar (true);
+            w->addKeyListener (me);
+            juce::PopupMenu extra; extra.addItem ("Audio/MIDI Settings...", [] { if (auto* h = juce::StandalonePluginHolder::getInstance()) h->showAudioSettingsDialog(); });
+            juce::MenuBarModel::setMacMainMenu (&noMenus, &extra);
+            w->setContentComponentSize (size.x, size.y);
+        });
+    }
+    bool keyPressed (const juce::KeyPress& k, juce::Component*) override { return ! k.getModifiers().isCommandDown(); }      // Cmd shortcuts (Quit...) still reach the menu
+   #else
+    bool keyPressed (const juce::KeyPress&, juce::Component*) override { return false; }
+   #endif
    #if JUCE_IOS || JUCE_ANDROID
     static constexpr bool onMobile = true;
    #else

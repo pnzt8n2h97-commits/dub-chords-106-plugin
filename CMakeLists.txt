@@ -31,7 +31,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(DUB_WEBVIEW2 FALSE)
     set(DUB_MIDI_OUT FALSE)
 elseif(APPLE)
-    set(DUB_FORMATS AU VST3)
+    set(DUB_FORMATS AU VST3 Standalone)   # owner 11 Dec: the Mac app is the C++ standalone too (same engine as the plugin), not Electron
     set(DUB_WEBVIEW2 FALSE)
     set(DUB_MIDI_OUT TRUE)      # on-screen keys are also sent out as MIDI so the host can record them
 elseif(UNIX)

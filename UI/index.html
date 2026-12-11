@@ -8564,7 +8564,7 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
 <div id="betaPop"><a href="/beta" target="_blank" rel="noopener">Get the free beta plugin &rarr;</a><button type="button" aria-label="Close">&times;</button></div>
 <script>
 (function(){
-  var K='dcBetaPop', pop=document.getElementById('betaPop'); if(!pop) return;
+  var K='dcBetaPop', pop=document.getElementById('betaPop'); if(!pop||window.__PLUGIN) return;      // not inside the plugin / app (owner 11 Dec)
   try{ if(localStorage.getItem(K)) return; }catch(e){}
   function done(){ pop.classList.remove('on'); try{ localStorage.setItem(K,'1'); }catch(e){} }
   pop.querySelector('button').onclick=done; pop.querySelector('a').addEventListener('click',done);
