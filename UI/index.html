@@ -131,6 +131,8 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .seq{margin:0 0 14px;padding:10px 12px 12px;background:#00000030;border:1px solid #00000050;border-radius:5px}
   .seqtop{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:10px}
   .seqtop label{display:flex;align-items:center;gap:6px;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  html:not(.phone) #rowC :is(.sel .lab,.lab0){font-size:12px;color:#eef0f3} html:not(.phone) #rowC .sl .val{font-size:13px;font-weight:700;color:#fff} html:not(.phone) #rowC .sl .lab{color:#eef0f3;white-space:nowrap}      /* r23 director: smallest labels +1 px */
+  html:not(.phone) .seqtop label,html:not(.phone) .seqtop .seqoct>small{font-size:11px;font-weight:800;letter-spacing:.12em;color:#dfe3e8}      /* r22 jury of 6: toolbar captions 9.5 px grey -> 11 px bright */
   .seqtop select{padding:6px 8px}
   .seqtop input[type=range]{width:78px;accent-color:var(--orange)}
   .seqplay{padding:9px 18px;letter-spacing:.12em}
@@ -186,6 +188,15 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .sstep.cur em{color:#4fd0ff;font-weight:800}
   #seqEdit.on{background:#4fd0ff;color:#06222c;font-weight:800}
   .seq{position:relative}
+  /* STEP PANEL ON COMPUTERS (owner 11 Dec: "make the suggested notes bigger like the iPhone"): iPhone text sizes, a wider panel that scrolls inside */
+  html:not(.phone) .seqpop:not(.genpanel){width:400px;max-height:70vh;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 10px}
+  html:not(.phone) .seqpop h4{font-size:14px}
+  html:not(.phone) .seqpop p{font-size:13.5px;line-height:1.4;color:#c3c6cd}
+  html:not(.phone) .seqpop .sopt{grid-template-columns:64px 1fr 16px;padding:9px 10px;margin-bottom:6px}
+  html:not(.phone) .seqpop .sopt b{font-size:17px}
+  html:not(.phone) .seqpop .sopt span{font-size:15px}
+  html:not(.phone) .seqpop .sopt small{font-size:13px;color:#b9bcc4;margin-top:2px}
+  html:not(.phone) .seqpop .sprob button{min-width:40px;min-height:34px;padding:5px 8px!important;font-size:15px}
   .seqpop{position:absolute;z-index:40;width:330px;max-width:calc(100% - 16px);background:#1b1d23;border:1px solid #000;border-radius:6px;box-shadow:0 12px 34px #000c;padding:10px 10px 8px}
   .genpanel{width:420px;max-height:70vh;overflow:auto}
   .phone .genpanel{position:fixed!important;top:auto!important;left:8px!important;right:8px;bottom:8px;width:auto;max-height:58vh;max-height:58svh;z-index:70}      /* phone: a bottom sheet, so it stays put when the pinned bar shrinks while you scroll */
@@ -252,6 +263,11 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .pscopebox{display:none}
   html.fold.phone .pscopebox{display:block;margin:0 0 10px}
   html.fold .fbar[data-d=scope]{margin-top:2px}
+  /* IDLE STATE (full jury 11 Dec: "empty black boxes look broken"): before any sound the meter shows its unlit lights and the scope a flat line + a hint */
+  html.phone .seqtop>#pmeter{background:repeating-linear-gradient(90deg,#173a22 0 calc(4.1% - 2px),#0000 calc(4.1% - 2px) 4.1%) 4px 3px/calc(100% - 22px) 3px no-repeat,repeating-linear-gradient(90deg,#173a22 0 calc(4.1% - 2px),#0000 calc(4.1% - 2px) 4.1%) 4px calc(100% - 3px)/calc(100% - 22px) 3px no-repeat,radial-gradient(circle,#3a1512 3px,#0000 3.5px) calc(100% - 6px) 50%/8px 8px no-repeat,#0b0e10}      /* unlit lights before any sound */
+  .pscopebox{position:relative}
+  .pscopebox:not(.live)::after{content:"press PLAY to see the sound";position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;justify-content:center;color:#8f939b;font:600 13px system-ui,sans-serif;letter-spacing:.04em;pointer-events:none}
+  .pscopebox:not(.live) #pscope{background:linear-gradient(#0000 calc(50% - 1px),#2a5a3a calc(50% - 1px) calc(50% + 1px),#0000 0),#0d0f12}
   #pscope{display:block;width:100%;height:64px;background:#0d0f12;border-radius:6px;box-shadow:0 0 0 1px #000b,inset 0 2px 8px #000c,0 1px 0 #ffffff12}
   .phone .seq.compact .seqtop>#seqUndo.fz{display:inline-block!important}.phone .seq.compact .seqtop>#seqEdit.on.fz{display:inline-block!important}.phone .seq.compact .seqtop>.seqpages.show.fz{display:inline-flex!important}      /* the shrunk bar keeps its UNDO / EDIT / bar buttons */
   .gtabs{display:flex;gap:6px;margin:0 0 8px}.gtabs button{flex:1;padding:6px 0}.gtabs button.on{box-shadow:inset 0 0 0 2px #f2b533}
@@ -271,6 +287,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .sopt em{font-style:normal}
   .sled{display:block;height:4px;border-radius:2px;background:#3a1512}
   .sstep.now .sled{background:#ff4a3c;box-shadow:0 0 8px #ff4a3c}
+  @media (max-height:1000px){ html:not(.phone):not(.tabfold) .spitch{height:62px!important} }      /* r14: laptops - effects start higher (cold jury: effects below the fold) */
   .spitch{position:relative;height:96px;background:#00000060;border:1px solid #00000080;border-radius:3px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
   .spitch b{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#7a8fb0,#4d6285);opacity:.85}
   .spitch span{position:absolute;left:0;right:0;top:3px;text-align:center;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
@@ -327,6 +344,17 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .phone #preset,.phone #junoSel,.phone #dubSel,.phone #padSel,.phone #bassSel,.phone #keysSel,.phone #motSel,.phone #drumSel,.phone #userSel{min-width:0;font-size:16px}
   .phone #userPane2 input[type=text]{width:100px}
   .phone .seqpop{left:8px!important;width:calc(100% - 16px)}
+  /* STEP PANEL ON PHONES (owner 11 Dec video: scrolling the page dragged the panel around with the pinned bar, and the text was too small to read):
+     the panel stays put between the steps and the keyboard and scrolls inside itself; the page behind does not move. Bigger, brighter text and 44 pt chips. */
+  .phone .seqpop:not(.genpanel){position:fixed!important;right:8px;width:auto;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;z-index:70;padding:12px 12px 10px}
+  .phone .seqpop h4{font-size:14px}
+  .phone .seqpop p{font-size:13.5px;line-height:1.4;color:#c3c6cd}
+  .phone .sopt{grid-template-columns:64px 1fr 16px;padding:9px 10px;margin-bottom:6px}
+  .phone .sopt b{font-size:17px}
+  .phone .sopt span{font-size:15px}
+  .phone .sopt small{font-size:13px;color:#b9bcc4;margin-top:2px}
+  .phone .sprob button{min-width:40px;min-height:40px;padding:6px 7px!important;margin:4px 4px 0 0!important;font-size:15px}
+  .phone .sprob{grid-template-columns:58px 1fr 0}
   .phone .seqgrid{gap:2px}
   .phone .spitch{height:70px}
   .phone .spitch span{font-size:7px}
@@ -339,7 +367,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .rmode button.on{background:var(--orange);color:#1a0d05}
   #recBarBox[data-mode=rec] .m-loop,#recBarBox[data-mode=loop] .m-rec{display:none!important}
   #clickBtn{margin-left:auto}
-  #recBarBox[data-mode=rec]~#loopMix,#recBarBox[data-mode=loop]~#packRow{display:none!important}
+  #recBarBox[data-mode=rec]~#loopMix{display:none!important}      /* PACK works in both modes (owner 11 Dec) */
   #clickBtn.on{background:var(--orange);color:#1a0d05}
   #countIn{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9999;pointer-events:none;display:none;text-align:center;font:800 min(34vw,260px)/1 "Helvetica Neue",Arial,sans-serif;color:#fff;text-shadow:0 0 40px #ff3b30,0 6px 30px #000a;opacity:.92}
   #countIn small{display:block;font:700 min(5vw,26px)/1.4 "Helvetica Neue",Arial,sans-serif;letter-spacing:.3em;color:#ffd7b0;text-shadow:0 2px 10px #000}
@@ -351,6 +379,9 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   @keyframes recblink{50%{opacity:.55}}
   .recsel{flex:none;padding:9px 8px}
   .recmid{flex:1;min-width:0}
+  html:not(.phone) .recmid{flex:0 1 760px;margin-right:auto}  html:not(.phone) #recStatus{font-size:13.5px;color:#eef0f3}      /* overall jury: long empty bar, greyed buttons with no reason */
+  html:not(.phone) .recdl{font-size:13px;padding:10px 16px} html:not(.phone) .recdl:disabled{border-style:dashed;opacity:.85;color:#c9ced5;background:transparent;box-shadow:none;border:1px dashed #80868f}      /* r25: waiting = outline only, ready = filled */
+  .recexp{display:none} html:not(.phone) .recexp{display:block;flex:none;font:800 11px "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.14em;color:#eef0f3;margin-right:-2px}      /* r24 director: faintest text on the page */
   #recStatus,#loopStatus{font-size:11px;color:var(--dim);margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #recProg,#loopProg{height:6px;background:#00000060;border-radius:3px;overflow:hidden}
   #recProg i,#loopProg i{display:block;height:100%;width:0;background:var(--orange)}
@@ -456,6 +487,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .sec:first-child{border-left:0;padding-left:0}
   .sec h2{margin:0 0 10px;font-size:11.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;display:flex;align-items:center;gap:8px;white-space:nowrap}
   .sec h2::after{content:"";flex:1;height:1px;background:var(--fg);opacity:.7}
+  html:not(.phone) #rowA>.sec[data-t="Poly-mod"] h2{letter-spacing:.14em!important}      /* r13: title a bit tighter so its rule line isn't a stub */
   .stop{min-height:36px;display:flex;gap:6px;margin-bottom:6px}
   .row{display:flex;gap:6px;align-items:flex-end;flex:1}
   .sl{display:flex;flex-direction:column;align-items:center;width:50px}
@@ -473,26 +505,202 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html:not(.phone) .vs input::-moz-range-track{height:12px;border-radius:6px;box-shadow:inset 0 2px 4px #000,0 0 0 1px #000}
   html:not(.phone) .vs input::-webkit-slider-thumb{width:26px;height:46px;margin-top:-17px;border-radius:5px;box-shadow:0 3px 6px #000b,inset 0 0 0 1px #ffffff40}
   html:not(.phone) .vs input::-moz-range-thumb{width:24px;height:44px;border-radius:5px;box-shadow:0 3px 6px #000b}
-  html:not(.phone) .vs{margin:12px 0}      /* the 46 px caps stick out past the ends of the track: room above (value text) and below (label) so a cap at the top or bottom never touches them (owner, 17 Nov) */
+  html:not(.phone) .vs{margin:12px 0}
+  /* TOUCH FADERS (owner 11 Dec, after the touch jury 4.1/10): on touch screens the whole fader column is the grab zone, the drag is relative (no jump),
+     slide sideways or add a 2nd finger = fine (1/5 speed), double-tap = reset, value tag beside the thumb, and touching a fader never scrolls the page.
+     The native range input stays for the value and its oninput; it just stops taking touches itself. Computers with a mouse keep the native faders. */
+  @media (pointer:coarse){
+    .sl:has(.vs input),.lfad{touch-action:none}
+    .vs input{pointer-events:none}
+    .sl.tfOn{background:#ffffff10;border-radius:8px}
+    html.phone .vs input::-webkit-slider-thumb{width:24px;height:40px;margin-top:-17px;border-radius:5px}
+  }
+  /* IPHONE PATTERN (owner 11 Dec, designers' plan, blind jury 7.96 vs 5.26): 3 rows instead of 7, the rest in a MORE sheet.
+     Rows 1-2 live in .ptm (A B C D SONG / RATE STEPS SWING); row 3 = RANDOM EDIT UNDO MORE stay direct children (the pinned bar still finds UNDO / EDIT). iPhone only. */
+  .ptm,.ptMore,.ptSheet,.ptShade{display:none}
+  html.phone:not(.ipad) .seqtop>.ptm{display:grid;order:31!important;flex:1 1 100%;gap:8px}
+  html.phone:not(.ipad) .ptm .r{display:grid;gap:8px;align-items:end}
+  html.phone:not(.ipad) .ptm .r1{grid-template-columns:repeat(4,minmax(0,1fr)) 1.6fr}.ptm .r2{grid-template-columns:1fr 1fr 1.4fr}
+  html.phone:not(.ipad) .ptm #seqSlots{display:contents!important}
+  html.phone:not(.ipad) .ptm #seqSlots button{min-height:46px;font-size:18px;width:100%;margin:0}
+  html.phone:not(.ipad) .ptm label,.ptSheet label{display:flex!important;flex-direction:column;gap:4px;font:700 12px system-ui,sans-serif;letter-spacing:.12em;color:#b9bcc4;text-transform:uppercase;margin:0}
+  html.phone:not(.ipad) .ptm select,.ptSheet select{width:100%;min-height:44px;font-size:16px}
+  html.phone:not(.ipad) .ptm .songx{flex-direction:row!important;align-items:stretch;gap:6px}
+  html.phone:not(.ipad) .ptm .songx button{flex:1;min-height:46px;margin:0}
+  html.phone:not(.ipad) .ptm input[type=range],.ptSheet input[type=range]{width:100%;accent-color:#ff6a1f;height:28px}
+  html.ptOn .seqtop>#seqRnd,html.ptOn .seqtop>#seqEdit,html.ptOn .seqtop>#seqUndo,html.ptOn .seqtop>.ptMore{flex:1 1 20%;min-height:44px;margin:0;display:inline-flex;align-items:center;justify-content:center}
+  html.ptOn .seqtop>#seqUndo:disabled{opacity:.35}
+  html.ptOn .seqtop>#seqRnd{order:32!important}html.ptOn .seqtop>#seqEdit{order:33!important}html.ptOn .seqtop>#seqUndo{order:34!important}html.ptOn .seqtop>.ptMore{order:35!important}
+  html.phone:not(.ipad) .seqtop>.ptMore{display:inline-flex}
+  .ptShade{position:fixed;inset:0;background:#0009;z-index:89}
+  .ptSheet{position:fixed;left:0;right:0;bottom:0;z-index:90;background:#202227;border-top:1px solid #555a62;border-radius:16px 16px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #000c;gap:12px;max-height:80vh;overflow:auto}
+  .ptSheet.open,.ptShade.open{display:grid}.ptShade.open{display:block}
+  .ptSheet .top{display:flex;justify-content:space-between;align-items:center}.ptSheet .top b{font:800 15px system-ui,sans-serif;color:#eee;letter-spacing:.06em}
+  .ptSheet h4{margin:0;font:800 12px system-ui,sans-serif;letter-spacing:.16em;color:#d9d6cf}
+  .ptSheet .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+  .ptSheet .g4{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ptSheet .gp{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}.ptSheet .gp>.seqoct+.seqoct{border-left:1px solid #44474d;padding-left:14px;margin-left:-14px}      /* OCTAVE + and TRANSPOSE - apart (jury: mis-taps) */.ptSheet .gp>label{grid-column:1/-1}
+  .ptSheet button{min-height:44px;width:100%;margin:0;font-size:15px}
+  .ptSheet .seqoct{display:flex!important;align-items:center;gap:6px;flex-wrap:nowrap}
+  .ptSheet .seqoct button{flex:0 0 44px;width:44px}
+  .ptSheet .seqoct b{flex:1;text-align:center;font:800 18px system-ui,sans-serif;color:#eee}
+  .ptSheet .seqoct small{order:-1;flex:1 1 100%;font:700 12px system-ui,sans-serif;letter-spacing:.12em;color:#b9bcc4}
+  .ptSheet .seqoct{flex-wrap:wrap}
+  .ptSheet #seqVo{font-size:15px;padding-left:8px;padding-right:22px;letter-spacing:0}
+  /* polish (jury 8.0): SONG as bold as A-D; labels line up (every control 44 pt tall, bottoms aligned); values on SWING / GATE / HUMAN */
+  html.ptOn .ptm .songx button{font-size:18px!important;font-weight:800!important;letter-spacing:.08em}
+  html.ptOn .ptm .r2>label,.ptSheet .gf>*{align-self:end}
+  html.ptOn .ptm input[type=range],.ptSheet input[type=range]{height:44px;margin:0}
+  .ptSheet .gf>.seqoct{align-content:flex-end}
+  .pv{position:absolute;right:2px;top:0;font:800 13px system-ui,sans-serif;color:#ffb347;letter-spacing:.04em;text-transform:none}
+  html.ptOn .ptm label:has(.pv),.ptSheet label:has(.pv){position:relative}
+  /* IPHONE SOUND SECTION (owner 11 Dec "so messy"; designers' layout, blind jury 7.6 vs 4.8): cards = sounds / CHORDS / PLAY TRICKS / SYNTH VIEW.
+     Built only on iPhone (the script moves the real controls into .sndc cards). No key hints, no 2nd XY PAD (top bar), no OCTAVE (keyboard has OCT), no chord readout. */
+  .sndc{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+  .sndc .blk{background:#1d1f24;border:1px solid #33363c;border-radius:10px;padding:10px}
+  .sndc h3{margin:0 0 8px;font:800 12px system-ui,sans-serif;letter-spacing:.16em;color:#d9d6cf}
+  .sndc button{min-height:44px;width:100%;margin:0!important;font-size:15px;text-align:center;justify-content:center}
+  .sndc .tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+  .sndc .tabs button{min-height:40px;font-size:13px;padding:0 4px!important}
+  .sndc .pickrow{display:grid!important;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;margin-top:8px;align-items:stretch}
+  .sndc .pickrow select{min-height:48px;font-size:17px;width:100%}
+  .sndc .pickrow #userPane2{grid-column:1/-1}
+  .sndc .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font:600 14px system-ui,sans-serif;color:#c3c6cd}
+  .sndc .meta b{font:800 11px system-ui,sans-serif;letter-spacing:.12em;color:#1a0d05;background:#f2b533;border-radius:4px;padding:3px 6px;margin-right:6px}
+  .sndc .meta button{width:auto;min-height:38px;padding:0 14px!important}
+  .sndc #scaleGrp{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:8px}
+  .sndc #scaleGrp .sel{display:flex;flex-direction:column;gap:4px;margin:0}
+  .sndc #scaleGrp .sel{grid-column:span 2}.sndc #scaleGrp .sel:nth-child(4),.sndc #scaleGrp #rndScaleBtn{grid-column:span 3}      /* KEY wide enough for 'A# / Bb' (jury blocker) */
+  .sndc #scaleGrp select{width:100%;min-height:44px;font-size:16px}
+  .sndc #scaleGrp .lab{font:700 12px system-ui,sans-serif;letter-spacing:.12em;color:#b9bcc4;text-align:left;padding-left:2px}
+  .sndc #scaleGrp select{letter-spacing:0!important;text-indent:0!important;padding-left:8px!important;padding-right:22px!important;font-size:15px!important;background-position:right 6px center!important}
+  .sndc #scaleGrp .sel{align-items:stretch!important}
+  .sndc #rndScaleBtn{align-self:end;white-space:nowrap;font-size:14px;letter-spacing:.04em;padding:0 6px!important}
+  .sndc .g3 button{position:relative}.sndc .g3 button::before{display:none!important}.sndc .g3 button.on{box-shadow:inset 0 0 0 2px #ff6a1f!important;color:#ffb347}      /* MORPH on = orange outline (a light sat on top of the M) */
+  .sndc #chordBtn::after{content:" · OFF";color:#9a9ca2}.sndc #chordBtn.on::after{content:" · ON";color:#ffb347}
+  .sndc .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .sndc .g3 button{flex-direction:column;display:flex;align-items:center;gap:3px;font-size:15px;letter-spacing:.06em;padding:6px 2px!important}
+  .sndc .g3 small{font:600 11px system-ui,sans-serif;letter-spacing:.04em;color:#b9bcc4;text-transform:none}
+  .sndc #throwBtn::before{display:none}
+  .sndc .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #555a62;border-radius:9px;overflow:hidden}
+  .sndc .seg button{border:0;border-radius:0;background:#2b2e33;color:#ddd;font-weight:800}
+  .sndc .seg button+button{border-left:1px solid #555a62}
+  .sndc .seg button.on{background:#ff6a1f;color:#1a0d05}
+  .sndc .seg button::before{display:none}
+  .sndHide{display:none!important}
+  /* RECORD ON PHONES / iPad upright (full jury 11 Dec): 3 tidy rows; CLICK a quiet toggle with a light (it looked as loud as REC); greyed WAV / MIDI say why */
+  html.phone #recBarBox{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+  html.phone #recBarBox .rmode{order:1}
+  html.phone #recBarBox .recb{order:2;flex:1 1 150px}
+  html.phone #recBarBox .recsel{order:3;flex:1 1 40%;min-height:44px}
+  html.phone #clickBtn{order:4;flex:1 1 40%;margin-left:0;min-height:44px;background:linear-gradient(#41444a,#33363b);color:#eee}
+  html.phone #clickBtn::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#3a1512;margin-right:8px;box-shadow:0 0 0 1px #000}
+  html.phone #clickBtn.on{background:linear-gradient(#41444a,#33363b);color:#eee}
+  html.phone #clickBtn.on::before{background:#ff6a1f;box-shadow:0 0 0 1px #000,0 0 8px #ff6a1f}
+  html.phone #recBarBox .recexp{display:none}
+  html.phone #recBarBox .recdl:not(#clickBtn){order:5;flex:1 1 18%;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  html.phone #recWav:disabled::after,html.phone #recMid:disabled::after,html.phone #loopAdd:disabled::after{content:"after a take";display:block;font:600 10px system-ui,sans-serif;letter-spacing:0;white-space:nowrap;margin-top:2px;opacity:.9}
+  html.phone #loopAdd:disabled::after{content:"after a loop"}
+  html.phone #recBarBox .recmid{order:6;flex:1 1 100%}
+  html.phone #loopAdd,html.phone #loopPlay,html.phone #loopUndo,html.phone #loopClear{order:5!important}      /* LOOP rows: controls / downloads / extras (owner 11 Dec) */
+  html.phone #loopWav,html.phone #loopMid,html.phone #loopStems,html.phone #loopFx{order:7!important;flex:1 1 18%!important}
+  html.phone #packBtn,html.phone #loopKeep{order:8!important;flex:1 1 40%!important}
+  html.phone #recBarBox[data-mode=loop] .recmid{order:9}
+  html.ipad .sndc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px}      /* iPad upright: sounds left, the rest right (jury: use the width) */
+  html.ipad .sndc>.blk:first-child{grid-row:span 3}
+  /* ONE TEMPO (owner 11 Dec "we have bpm 2 times"): the header tempo box goes on phones / iPad upright; the top bar has it. TAP and RESET live in the ••• menu */
+  html.phone header .bpm,html.phone #resetBtn{display:none!important}
+  .tbT input{width:58px;height:100%;border:0;background:#111;color:#ffb347;font:800 21px ui-monospace,Menlo,monospace;text-align:center}
+  /* IPHONE TOP BAR (owner 11 Dec, iPhone plan step 1): row 1 = PLAY, tempo, REC NOTES; row 2 = PATTERN, XY PAD, SHARE, ••• (PASTE LINK, CLIP, FULL SCREEN, FULL VIEW).
+     XY PAD always stays visible (tilt / motion sensors, owner rule). iPhone and iPad upright (iPad jury 8.1 vs 6.6); computers keep their bar. */
+  .tbT,.tbMore,.tbBr,.tbN{display:none}
+  /* polish after the blind jury (7.4, 11 Dec): rows reach the right edge, tempo centred with BPM label and 44 pt -/+, SHARE without a record light */
+  html.phone .seqtop>#seqPlay,html.phone .seqtop>#seqRec,html.phone .seqtop>.fpat,html.phone .seqtop>#xyHero,html.phone .seqtop>#shareBtn,html.phone .seqtop>.tbMore{flex:1 1 auto;justify-content:center;text-align:center}
+  html.phone .seqtop>.tbT{flex:1 1 auto}
+  html.phone .seqtop>.tbMore>button{width:100%}
+  html.phone .seqtop>#shareBtn::before{display:none}
+  .tbT button{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;padding:0;line-height:1}
+  .tbT b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:100%}
+  .tbT b small{font:700 8px/1 system-ui,sans-serif;color:#9a9ca2;letter-spacing:.14em}
+  html.phone .seqtop{column-gap:8px}
+  html.phone .tbBr{display:block;flex-basis:100%;height:0;order:20!important}      /* !important: beats the older phone rule that puts every button at order 3 */
+  html.phone #seqPlay{order:21!important}html.phone .tbT{order:22!important}html.phone #seqRec{order:23!important}
+  html.phone .seqtop>.fpat{order:24!important}html.phone #xyHero{order:25!important}html.phone #shareBtn{order:26!important}html.phone .tbMore{order:27!important}
+  html.phone .seqtop>button,html.phone .tbMore>button{padding-left:10px;padding-right:10px}
+  .tbMore>button,.tbMenu button{border:1px solid #0008;border-radius:6px;background:linear-gradient(#41444a,#33363b);color:#eee;font:800 15px/1 system-ui,sans-serif;letter-spacing:.1em;box-shadow:0 2px 4px #0008,inset 0 1px 0 #ffffff18}
+  .tbMore>button{height:var(--tbH,36px);font-size:18px;padding-top:0;padding-bottom:0}
+  html.phone .tbN{display:inline}
+  html.phone .seqtop>:not(.pbrand):not(.seqdemo):not(#pmeter):not(#igLink):not(.tbBr):not(#seqPlay):not(.tbT):not(#seqRec):not(.fpat):not(#xyHero):not(#shareBtn):not(.tbMore):not(.ptm):not(.ptMore):not(.ptR){order:30!important}      /* PATTERN open: its controls go UNDER the two button rows (bug 11 Dec: PLAY dropped below them) */
+  html.phone .tbT{display:inline-flex;align-items:center;border:1px solid #555a62;border-radius:8px;overflow:hidden;height:var(--tbH,36px);background:#16171a}
+  .tbT button{width:34px;height:100%;border:0;background:#2b2e33;color:#eee;font:800 22px system-ui;touch-action:manipulation}
+  .tbT b{min-width:50px;text-align:center;font:800 21px/1 ui-monospace,Menlo,monospace;color:#ffb347}
+  html.phone .tbMore{display:inline-block;position:relative}
+  .tbMore>button{min-width:52px;font-size:18px;letter-spacing:.05em}
+  .tbMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;background:#25272b;border:1px solid #555a62;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:180px;box-shadow:0 10px 30px #000c}
+  .tbMenu[hidden]{display:none}
+  .tbMenu button{min-height:44px;text-align:left;padding:0 14px}
+  html.phone #pasteBtn,html.phone #clipBtn,html.phone #fsBtn,html.phone #viewBtn{display:none!important}
+  #tfTag{position:fixed;z-index:99;pointer-events:none;background:#fff;color:#111;border-radius:10px;padding:6px 10px;font:800 15px/1.2 system-ui,sans-serif;box-shadow:0 6px 18px #000a;opacity:0;transition:opacity .25s;white-space:nowrap}
+  #tfTag small{display:block;font:700 11px system-ui,sans-serif;color:#666;letter-spacing:.06em;text-transform:uppercase}
+  #tfTag.fine{background:#ff6a1f}#tfTag.fine small{color:#3a1500}
+  #tfTag.show{opacity:1;transition:none}
+      /* the 46 px caps stick out past the ends of the track: room above (value text) and below (label) so a cap at the top or bottom never touches them (owner, 17 Nov) */
   /* 17 Nov synth-first: ONE-ROW synth (html.sf1, set by sfFit), Chorus always first, compact 5-column effects row (html.fx5), shorter Delay card (computers / tablets, not Juno / DeepMind view) */
   html.sf1:not(.phone):not(.jline) #rowA{justify-content:space-between!important}
   html:not(.phone) #rowB>.sec[data-t="Chorus"]{order:-2!important}
   html.tabfold:not(.phone) #rowB>.sec[data-t="Chorus"]{order:0!important}      /* 18 Nov (owner): tablets use the Simple view's effect order: Dub Delay + Reverb on top, Chorus / Flanger / Sidechain below */
-  html.fx5:not(.phone) #rowB{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;row-gap:10px!important}
+  html.fx5:not(.phone) #rowB{display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,.8fr)!important;gap:10px!important;row-gap:10px!important}      /* 9 Dec (owner + jury): Chorus / Flanger / Sidechain narrower, Dub delay + Reverb wider (were 5 equal columns: half-empty and cramped cards) */
   html.fx5:not(.phone) #rowB>.sec{grid-column:auto!important;grid-row:auto!important;margin:0!important}
-  html.fx5:not(.phone) #rowB canvas.fxview{height:64px!important}
+  html.fx5:not(.phone) #rowB>.sec.rack{display:flex;flex-direction:column}  html.fx5:not(.phone) #rowB>.sec.rack>.row{margin-top:auto}      /* r9: every card's knob row sits on the bottom line, no empty card bottoms */
+  html.fx5:not(.phone) #rowB canvas.fxview{height:64px!important;flex:1 0 auto}      /* r11: screens stretch into leftover card height (no empty band in chorus / flanger) */
   html.fx5:not(.phone) #rowB .sec.rack{padding-top:6px!important;padding-bottom:6px!important}
   html:not(.phone) #rowB .stop{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center;height:auto;margin:4px 0}
   html:not(.phone) #rowB .stop .sel{display:flex;flex-direction:row;align-items:center;gap:4px;height:auto;margin:0}
-  html:not(.phone) #rowB .stop .sel .lab{font-size:8px;letter-spacing:.06em;margin:0;height:auto}
-  html:not(.phone) #rowB .stop select{height:28px;font-size:11px;padding:0 2px 0 4px;min-width:46px;width:auto}
+  html:not(.phone) #rowB .stop .sel .lab{font-size:11px;letter-spacing:.06em;margin:0;height:auto}
+  /* 9 Dec (owner: "very small fonts"; jury): no text under 11 px on computers, step numbers + note names 12 px. Phone sizes untouched. */
+  html:not(.phone) :is(.sl .val,.sl .lab,.sel .lab,.tg .lab0,.seg button,.pickrow button,.fbar .fsum,.seqdemo,h2 small,.cbcap){font-size:11px}      /* header (logo, ZOOM, TEMPO) keeps its sizes: bigger pushed TEMPO onto its own row */
+  html:not(.phone) .sec.rack .sl .lab{font-size:11px;white-space:nowrap}
+  html:not(.phone) .sstep em{font-size:12px;color:#e4e7ec}      /* r16: step numbers brighter (were #c3c8d0) */
+  html:not(.phone) .spitch span{font-size:12px}
+  /* 9 Dec "middle way" (owner + jury r8, 7.1/10): laptops (<1800 css px) lay the one-row synth out ~1860 px instead of ~2140, so sfFit scales it up ~15%
+     (14" MacBook at 115%: 0.59x -> 0.68x). Fader slots 50 -> 44 px (caps never touch), header in two rows on purpose: logo + TEMPO top right, buttons below. Tablets untouched. */
+  /* 9 Dec jury r19 (4 juries): TEMPO moved between sizes (top right <1800, logo row at 2056, own row at 2560+) -> same 2-row header at every computer size */
+  html:not(.phone):not(.tabfold) header{flex-wrap:wrap;row-gap:8px}
+  html:not(.phone):not(.tabfold) header>*{order:2}
+  html:not(.phone):not(.tabfold) header>.logo,html:not(.phone):not(.tabfold) header>#igLink,html:not(.phone):not(.tabfold) header>.stripe{order:0}
+  html:not(.phone):not(.tabfold) header>.stripe{flex:0 0 190px}
+  html:not(.phone):not(.tabfold) header>.bpm{order:1;margin-left:auto}
+  html:not(.phone):not(.tabfold) header>#resetBtn{order:3;margin-left:auto}      /* r12: RESET far right, not next to FULL SCREEN (outsiders: easy mis-click) */
+  html:not(.phone):not(.tabfold) header::after{content:"";order:1;flex-basis:100%;height:0}
+  /* step 2: brighter bold labels, bigger value numbers (computers only) */
+  html:not(.phone){--dim:#c3c8d0}
+  html:not(.phone) :is(.sl .lab,.sel .lab,.lab0,.sec h2 small){color:#eef0f3!important}
+  html:not(.phone) .sl .lab{font-weight:800}
+  html:not(.phone) .sl .val{font-size:12px}
+  html:not(.phone) #rowA .sl .val{color:#f2f4f7;font-weight:700;font-size:13px!important;white-space:nowrap}      /* r17: 12 -> 13 (widest '+2.2oct' still within its gap, measured) */
+  html:not(.phone) #rowA .sl .lab{font-size:12px!important;white-space:nowrap}
+  html:not(.phone) #rowA .sel select{font-size:12px}      /* r15: nowrap at every width (TO DCO wrapped at 2056+ and pushed its fader up) */      /* r14: 11 -> 12 (largest size where DETUNE still clears OCT / LEVEL at 1280-1496) */      /* synth row only: effects keep their own colour (--ac) */
+  html:not(.phone) :is(.fbar .fsum,h2 small,.zmLbl,.seqdemo){color:#e4e7ec!important}      /* grey hints (SCALE · KEY..., ZOOM) brighter */
+  @media (max-width:1800px){
+    html:not(.phone):not(.tabfold) #rowA .sl{width:44px;min-width:0}
+    html:not(.phone):not(.tabfold) #rowA>.sec[data-t="LFO"] .sl{width:50px}
+    html:not(.phone):not(.tabfold) #rowA .row{gap:4px}
+    html:not(.phone):not(.tabfold) #rowA>.sec:is([data-t^="DCO"],[data-t="LFO"]) .row{gap:7px}      /* r20: only where labels crowd (DETUNE LEVEL, TO DCO TO VCF); keeps the one-row scale */
+    html:not(.phone):not(.tabfold) #rowA>.sec{padding-left:9px;padding-right:9px}
+    html:not(.phone):not(.tabfold) #rowA .sl .lab{white-space:nowrap;letter-spacing:0}
+       html:not(.phone):not(.tabfold) #rowB .sec[data-t="Sidechain"] .sl{min-width:54px}      /* ATTACK / RELEASE labels touched */
+    html:not(.phone):not(.tabfold) #rowB .sec[data-t="Sidechain"] .sl .lab{letter-spacing:.05em}
+    html:not(.phone):not(.tabfold) #rowB .sec[data-t="Sidechain"] .btns{flex:0 0 auto}
+    html:not(.phone):not(.tabfold) #rowB .sec[data-t="Sidechain"] .btns .lab{white-space:nowrap}      /* KICK DUCK wrapped, squashing Off / On */
+  }
+  html:not(.phone) #rowB .stop select{height:28px;font-size:12.5px;padding:0 2px 0 4px;min-width:46px;width:auto}
   html:not(.phone) #rowB .stop select.dstyle{width:92px}
   html:not(.phone) #rowB .sec.d{position:relative}
   html:not(.phone) #rowB .sec.d h2 small{display:none}
   html:not(.phone) #rowB .sec.d h2{letter-spacing:.1em!important;font-size:11px}      /* the title no longer touches the mode switch */
   html:not(.phone) #rowB .sec.d .stop .seg{right:78px}
-  html:not(.phone) #rowB .sec.d .stop .seg{position:absolute;top:10px;right:74px;height:auto;display:flex;width:auto}
-  html:not(.phone) #rowB .sec.d .stop .seg button{height:24px;padding:0 7px;font-size:9.5px}
+  html:not(.phone) #rowB .sec.d .stop .seg{position:absolute;top:10px;right:84px;height:auto;display:flex;width:auto}
+  html:not(.phone) #rowB .sec.d .stop .seg button{height:24px;padding:0 6px;font-size:11px}
   html:not(.phone) #rowB .sec.d .stop .sel:first-child .lab,html:not(.phone) #rowB .sec.d .stop .sel[data-k="dMode"]{display:none}      /* 18 Nov: was :nth-child(3), which also hid the Flanger Before / After delay switch */
 
   /* ---- Studio rack (15 Nov 2026, owner chose style A): the effect sections look like dark-metal rack modules with a lit LED, accent-coloured fader caps and a recessed display. Looks only. ---- */
@@ -504,7 +712,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .sec.rack[data-t]{--cap:var(--ac)}
   .sec.rack h2{color:#dfe7ea;letter-spacing:.2em}
   .sec.rack h2::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ac);box-shadow:0 0 9px var(--ac);flex:none}
-  .sec.rack h2::after{background:linear-gradient(90deg,#4a555d,#ffffff08);opacity:1}
+  .sec.rack h2::after{background:linear-gradient(90deg,#4a555d,#ffffff08);opacity:1;min-width:24px}      /* r12: rule line shows at every size (vanished at 1280/1728) */
   .sec.rack .vs input::-webkit-slider-runnable-track{background:#0b1013;box-shadow:inset 0 1px 3px #000,0 0 0 1px #1f2a2f}
   .sec.rack .vs{display:none}      /* the fader hides, the ring knob (below) drives the very same input */
   .rk{position:relative;width:58px;height:58px;margin:4px 0 2px;touch-action:none;cursor:ns-resize;-webkit-tap-highlight-color:transparent}
@@ -530,7 +738,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .rk.big i{inset:14px}
   .sec.rack .btns.fxon{position:absolute;top:8px;right:14px;width:auto;margin:0}
   .sec.rack .btns.fxon button{font-size:0;height:28px;width:46px;padding:0;border-radius:6px;border:1px solid #47525a;background:#161b1e;box-shadow:none;text-align:center}
-  .sec.rack .btns.fxon button::after{content:"OFF";font:700 11px "Helvetica Neue",Arial,sans-serif;letter-spacing:.1em;color:#7f9098}
+  .sec.rack .btns.fxon button::after{content:"OFF";font:800 12.5px "Helvetica Neue",Arial,sans-serif;letter-spacing:.1em;color:#c2ccd2}      /* r20: OFF brighter / bigger (dark room) */
   .sec.rack .btns.fxon button.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
   .sec.rack .btns.fxon button.on::after{content:"ON";color:var(--ac)}
   .sec.rack .btns.fxon button .led,.sec.rack .btns.fxon button::before{display:none}
@@ -584,6 +792,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .key{background:linear-gradient(#f7f7f2,#d8d8d0);border:1px solid #000;border-top:0;border-radius:0 0 6px 6px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:8px;color:#444;cursor:pointer;margin-right:-1px;flex:1;font-weight:700;font-size:11px;gap:2px}
   .key small{font-size:11px;color:#e8672a;font-weight:800;min-height:12px}
   .key b{font-size:11px;color:#777;font-weight:600;min-height:12px}
+  html:not(.phone) .key:not(.black) b{color:#3b3b3b;font-weight:800;font-size:12px}  html:not(.phone) .key.black b{color:#d8d8d8;font-weight:700}      /* overall jury: C3 / C4 labels almost invisible */
   .key b.kc{color:#f0efe8;font-weight:800}
   .key.black b{color:#aaa;font-size:9px}
   .phone .key b{font-size:13px;color:#555}
@@ -633,6 +842,44 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #sizeCtl{display:inline-flex;align-items:center;gap:4px;flex:none}
   #sizeCtl i{font-style:normal;font-size:12px;color:var(--dim);min-width:30px;text-align:center}
   html.big:not(.sf1) #bigBtn{background:#4a4f58;box-shadow:0 -2px 0 var(--orange) inset}
+  html:not(.phone) #rowB :is(.lab,.btns .lab,h2 small,.sel .lab,.stop .lab){color:#eef0f3!important}      /* r17: TIME L/R, POSITION, DUCKS, DUAL CHORUS bright */
+  html:not(.phone) .sec.rack :is(.val,.kval){filter:brightness(1.3);font-weight:700;font-family:"Helvetica Neue",Arial,sans-serif!important;font-size:13px}      /* loop r4-r6: faint; one value font with the synth row (colours kept) */
+  html:not(.phone) #rowB .sec>h2{color:#eef0f3}
+  html:not(.phone) #rowB .sec.d .stop .sel:first-child:not([data-k="dMode"]) .lab{display:inline-block!important;margin-right:6px}      /* r19: 'Custom' menus get their STYLE label back */
+  html:not(.phone) #rowB .sel[data-k="divR"] select{width:64px!important;min-width:0}  html:not(.phone) #rowB .sel[data-k="div"] select{width:104px!important}      /* room for STYLE on one line */  html:not(.phone) #rowB .sec>h2 small{color:#dfe3e8!important}
+  html:not(.phone) .sec.rack:has(.btns.fxon button:not(.on)) .sl:not(.fxon *) :is(.kdial,svg,canvas,.knob){opacity:.7}      /* r9 (jury of 10): an effect switched OFF must clearly look off */
+  html:not(.phone) .sec.rack:has(.btns.fxon button:not(.on)) .sl:not(.fxon *) :is(.val,.kval,.lab){opacity:1}      /* r14 (cold jury): numbers stay bright when OFF; only the knob rings dim */
+  html:not(.phone) .sec.rack:has(.btns.fxon button:not(.on)) h2::before{background:#4a5258;box-shadow:none}      /* r10: the title dot goes grey with OFF */
+  html:not(.phone) .sec.rack .cbcap{display:none}      /* r10: the chorus screen shows the mode; the small "I" under the buttons looked like a leftover */
+  html:not(.phone) .sec.rack .lab{font-size:11px}
+  /* r11 (owner 9 Dec, photo of the Juno-106 chorus): OFF (cream) + I + II (amber) joined push buttons, labels above, red LED above I / II, a line above OFF. Computers only. */
+  .cboff{display:none}
+  html:not(.phone) .sec.rack .cboff{display:flex}
+  html:not(.phone) .sec.rack .chbtns{width:auto;flex-basis:100%;align-items:center;margin:0 0 12px}      /* own row above the knobs, like the 106's own chorus section */
+  html:not(.phone) .sec.rack[data-t="Chorus"] .row{flex-wrap:wrap;justify-content:center}  html:not(.phone) .sec.rack .chbtns>.lab{display:none}
+  html:not(.phone) .sec.rack .cbrow{gap:3px;padding:3px;background:#111;border-radius:3px}
+  html:not(.phone) .sec.rack .cb{display:flex;flex-direction:column;align-items:center;gap:5px;position:relative}
+  html:not(.phone) .sec.rack .cb::before{content:attr(data-l);font:700 11px "Helvetica Neue",Arial,sans-serif;letter-spacing:.1em;color:#e9e9e4;height:13px;line-height:13px;position:absolute;top:-36px}
+  html:not(.phone) .sec.rack .cbrow{margin-top:36px}
+  html:not(.phone) .sec.rack .cb i{position:absolute;top:-17px;left:50%;margin-left:-4px}
+  html:not(.phone) .sec.rack .cboff i{width:1px;height:20px;top:-22px;margin-left:0;border-radius:0;background:#cfcfc4;box-shadow:none}
+  html:not(.phone) .sec.rack .cb button{width:54px;height:30px;padding:0;font-size:0;border-radius:2px;border:1px solid #000;background:linear-gradient(#f4b552,#d89130);box-shadow:inset 0 1px 0 #ffffff55,0 5px 0 #6b4a1c;transform:none}
+  html:not(.phone) .sec.rack .cboff button{background:linear-gradient(#ece3bf,#cfc39a);box-shadow:inset 0 1px 0 #ffffff77,0 5px 0 #6d6650}
+  html:not(.phone) .sec.rack .cb.on button{transform:translateY(4px);box-shadow:inset 0 3px 6px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.25),0 1px 0 #6b4a1c}      /* pressed = pushed in, same colour (r12: darker read as 'off') */
+  html:not(.phone) .sec.rack .cboff.on button{box-shadow:inset 0 2px 3px rgba(0,0,0,.45),0 1px 0 #6d6650}
+  html:not(.phone) .sec.rack .cbrow{padding-bottom:7px}
+  .scpill,.chpill{display:none}  html:not(.phone) .sec.rack .chpill{display:flex}  html:not(.phone) .sec.rack .chpill button::after,html:not(.phone) .sec.rack .chpill button.on::after{content:attr(data-s)}  html:not(.phone) .sec.rack .scpill{display:flex}  html:not(.phone) .sec.rack .btns[data-k="scOn"]{display:none!important}
+  html:not(.phone) .sec.rack .btns[data-k="scOff_unused"]{display:grid!important;grid-template-columns:1fr 1fr;gap:0!important;align-content:end}      /* r11: Kick duck Off|On as one pill, like MONO/STEREO (was two stacked buttons) */
+  html:not(.phone) .sec.rack .btns[data-k="scOn"]>.lab{grid-column:1/-1;margin-bottom:6px}
+  html:not(.phone) .sec.rack .btns[data-k="scOn"]>button{margin:0!important;border-radius:0;min-width:0;width:46px;height:34px;padding:0 6px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px}      /* same size as the chorus I|II pill, LED beside the text */
+  html:not(.phone) .sec.rack .btns[data-k="scOn"]>button::before,html:not(.phone) .sec.rack .btns[data-k="scOn"]>button::after{flex:none}
+  html:not(.phone) .sec.rack .btns[data-k="scOn"]>button:nth-of-type(1){border-radius:6px 0 0 6px}  html:not(.phone) .sec.rack .btns[data-k="scOn"]>button:nth-of-type(2){border-radius:0 6px 6px 0;border-left:0}      /* r10: MODE / KICK DUCK / DUCKS the same size as the knob captions */
+  html:not(.phone) .fbar .fsum{font-weight:600;font-size:12px;color:#f2f4f7!important}      /* r24 director: hints bigger + brighter */
+  html:not(.phone) #rowA :is(.sel .lab,.btns button,.lab0){color:#eef0f3!important}      /* r16: WAVE / MODE captions and Env / Gate text bright */
+  html:not(.phone) #rowA>.sec:not(:has(.sel)) .sl{margin-top:var(--noselPad,13px)}
+  html:not(.phone) #rowA .stop:has(>canvas.mini){position:relative}
+  html:not(.phone) #rowA .stop>canvas.mini{position:absolute;left:0;right:0;top:0;width:100%;height:40px;box-sizing:border-box;border-radius:5px;border:1px solid #1f2a2f;box-shadow:inset 0 2px 6px #000c}      /* absolute: the canvas pixel size must never widen the column (moved buttons at 4K) */      /* mini envelope / pulse screens in the empty top slot */      /* loop r5: PWM / FILTER ENV / VCA ENV have no menu, so their sliders sat higher than the rest */
+  html:not(.phone) #rowB .sel:is([data-k="flPos"],[data-k="scTarget"]){flex-basis:100%}      /* loop r4: POSITION / DUCKS on their own line at every size (they jumped between 1 and 2 lines)*/      /* effect sub-labels (KICK DUCK, MODE, DUCKS) were dim grey */
   html.wide #wideBtn{background:#4a4f58;box-shadow:0 -2px 0 var(--orange) inset}
   /* WIDE layout (ultrawide, 16 Nov): SYNTH on the left, EFFECTS on the right, everything else full width; the whole interface in about one screen. Not in Juno / DeepMind view (jline), not on the phone. */
   html.wide:not(.phone):not(.jline) #grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:18px;row-gap:18px;align-items:start}
@@ -793,9 +1040,26 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .wheel{position:relative;width:38px;height:150px;border-radius:6px;border:1px solid #000;background:repeating-linear-gradient(#34373d 0 5px,#16171a 5px 7px);touch-action:none;cursor:ns-resize;box-shadow:inset 0 0 10px #000a}
   .wheel i{position:absolute;left:-2px;right:-2px;height:12px;border-radius:3px;background:linear-gradient(#ff9a5a,#e8672a);border:1px solid #000;box-shadow:0 2px 4px #0009;pointer-events:none}
   .midi{display:flex;flex-direction:column;gap:6px;min-width:130px}
+  .selHint{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-weight:700;font-size:13px;color:#d3d7dd;white-space:nowrap;overflow:hidden;max-width:calc(100% - 40px);z-index:1}
+  /* overall jury (MIDI panel 4.5/10: tall narrow column, half the line empty): computers lay MIDI out in 3 columns - connect | routing | controllers - and stretch it across the free space */
+  html:not(.phone) #rowC>.sec.open:has(#midiBtn){flex:1 1 auto;margin-top:14px} html:not(.phone) #rowC>.sec.open:has(#outSel){margin-top:14px;flex:0 0 230px;align-self:flex-start;padding:10px 14px 12px;background:#00000030;border:1px solid #00000060;border-radius:5px}      /* r24 director: a fixed card right after the MIDI Learn column, no 700 px gap */
+  html:not(.phone) #outNote.ok{font-size:0!important} html:not(.phone) #outNote.ok::before{content:"\25CF  Connected";font:700 12px "Helvetica Neue",Helvetica,Arial,sans-serif;color:#7fd98f;white-space:pre}      /* r23: status dot, the menu already names the device */      /* only when open: a shut MIDI bar must not wrap the section-bar row (it folded the keyboard at 1728) */
+  html:not(.phone) #rowC>.sec.open>.midi:has(#midiBtn){display:grid;grid-template-columns:minmax(170px,240px) minmax(320px,560px) minmax(264px,364px);gap:8px 22px;align-items:start;justify-content:space-between}      /* r25: columns spread over the row, no dead right third */      /* r22: fixed widths, no stretched form */
+  html:not(.phone) #rowC .midi>.midipick{flex-wrap:wrap;row-gap:6px}  html:not(.phone) #rowC .midi>.midipick>select{min-width:118px;flex:1 1 auto}      /* routing menus never cut off ("MID" at 2560) */
+  html:not(.phone) .midi>#midiBtn{grid-area:1/1} html:not(.phone) .midi>#midiStatus{grid-area:2/1;font-size:12px;color:#d3d7dd}
+  html:not(.phone) .midi>.midipick:nth-child(5){grid-area:3/1}
+  html:not(.phone) .midi>.midipick:nth-child(3){grid-area:1/2} html:not(.phone) .midi>.midipick:nth-child(4){grid-area:2/2}
+  html:not(.phone) .midi>#learnNote{grid-area:3/2;font-size:12px;color:#d3d7dd}
+  html:not(.phone) .midi>#ccTemplate{grid-area:1/3} html:not(.phone) .midi>#learnBtn{grid-area:2/3} html:not(.phone) .midi>#knobMode{grid-area:3/3} html:not(.phone) .midi>#mapReset{grid-area:4/3} html:not(.phone) .midi>:is(#ccTemplate,#learnBtn,#knobMode,#mapReset){margin-left:44px}      /* room for the CC label, like IN / OUT */
+  html:not(.phone) .midi>#clockNote{grid-column:1/3;grid-row:4;align-self:center;font-size:12.5px!important;line-height:1.45!important;color:#d3d7dd!important;width:auto!important;max-width:none!important}      /* inline style was 10 px / 190 px wide */
+  html:not(.phone) .midi>:is(#midiStatus,#learnNote){font-size:12.5px!important;color:#d3d7dd!important;max-width:none!important}
   #midiStatus,#learnNote{font-size:10px;color:var(--dim);max-width:190px}
   #learnNote{min-height:12px}
   #knobMode,#ccTemplate{font-size:10.5px;padding:5px 4px}
+  html:not(.phone) #rowC .midi>:is(#knobMode,#ccTemplate){font-size:12px;padding:8px 13px}      /* r24 director: same size as the other MIDI menus */
+  html:not(.phone) #rowC .midi>.midipick:is(:nth-child(3),:nth-child(4))::before,html:not(.phone) #rowC .midi:has(#midiBtn)::after{font:800 11px "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.14em;color:#eef0f3;align-self:center}
+  html:not(.phone) #rowC .midi>.midipick:nth-child(3)::before{content:"IN";flex:0 0 34px} html:not(.phone) #rowC .midi>.midipick:nth-child(4)::before{content:"OUT";flex:0 0 34px}
+  html:not(.phone) #rowC .midi:has(#midiBtn)::after{content:"CC";grid-area:1/3;justify-self:start;align-self:center}      /* r24: column labels IN / OUT / CC */
   body.learn .sl{position:relative}
   body.learn .sl::after{content:"";position:absolute;inset:-3px;border-radius:4px;cursor:crosshair;background:#e8672a1a;outline:1px dashed #e8672a99}
   body.learn .sl[data-cc]::after{background:#3fa96a26;outline-color:#3fa96aaa}
@@ -827,6 +1091,12 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .arpbtns button:disabled{opacity:.35;cursor:default}
   .arpbtns{display:flex;gap:8px}
   .arpbtns button{flex:1;white-space:nowrap}
+  /* r22 jury of 6 (Arp 6.9: groove strip floats, empty right side): computers let the groove pattern fill the row, fader-tall, captioned */
+  html:not(.phone) #rowC .sec.a.open{flex:1 1 auto}
+  html:not(.phone) .arpbox{flex:1 1 360px;padding-bottom:22px}
+  html:not(.phone) .arpbox::before{content:"GROOVE PATTERN";font:700 11.5px "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.22em;color:#eef0f3;text-shadow:0 1px 0 #000b;margin-bottom:-2px}
+  html:not(.phone) .arpgrid .stp{flex:1 1 18px;width:auto;max-width:none;height:74px}
+  html:not(.phone) .arpnotes .nt{flex:1 1 18px;width:auto;max-width:none}
   /* big tempo control (header) */
   .bpm{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#00000040;border:1px solid #00000070;border-radius:6px;flex:none}
   .bpm .lab0{font-size:9.5px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;margin-bottom:3px;text-align:center}
@@ -849,7 +1119,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.jfold:not(.jline) #rowA .sec,html.jfold #rowB .sec{border-left:1px solid #55585d;padding:0 12px;flex:0 0 auto;margin:0}
   html.jfold:not(.jline) #rowA .sec:first-child,html.jfold #rowB .sec:first-child{border-left:0}
   html.jfold:not(.jline) #rowA .sec h2,html.jfold #rowB .sec h2{letter-spacing:.24em;color:#f4f4ef;white-space:nowrap}
-  html.jfold:not(.jline) #rowC{background:linear-gradient(#37393d,#2a2c2f);border:1px solid #000;border-radius:5px;padding:12px 10px;justify-content:flex-start;gap:0;flex-wrap:wrap}
+  html.jfold:not(.jline) #rowC{background:linear-gradient(#37393d,#2a2c2f);border:1px solid #000;border-radius:5px;padding:6px 10px;justify-content:flex-start;gap:0;flex-wrap:wrap}      /* 9 Dec: was 12px, left an empty band under VOICE…AUDIO OUT */
   html.jfold:not(.jline) #rowC .sec{border-left:1px solid #55585d;padding:0 12px}
   html.jfold:not(.jline) #rowC .sec:first-child{border-left:0}
   html.jline body.dm #junoRow .jpanel.jdm{flex-wrap:nowrap;width:auto;min-width:0;row-gap:0}   /* DeepMind on one line too */
@@ -863,7 +1133,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.jline #junoRow .jpanel .sec{padding:0 7px;flex:0 0 auto;max-width:none;border-left:1px solid #55585d}
   html.jline #junoRow .jpanel .sec:first-child{border-left:0}
   html.jline #junoRow .jpanel .sec h2{font-size:9.5px;letter-spacing:.22em;white-space:nowrap;margin-bottom:10px}
-  html.jline:not(.simple):not(.phone) #junoRow .jpanel .sec[data-t="J Chorus"],html.jline:not(.simple):not(.phone) #junoRow .jpanel .sec[data-t="J Delay"],html.jline:not(.simple):not(.phone) #junoRow .jpanel .sec[data-t="J Reverb"]{display:none!important}      /* Juno / DeepMind view on a computer: Chorus / Delay / Reverb live in the EFFECTS row (owner, 17 Nov), not twice */
+  html.jline #junoRow .jpanel .sec[data-t="J Chorus"],html.jline #junoRow .jpanel .sec[data-t="J Delay"],html.jline #junoRow .jpanel .sec[data-t="J Reverb"],body.juno #junoRow .jpanel .sec[data-t="J Chorus"],body.juno #junoRow .jpanel .sec[data-t="J Delay"],body.juno #junoRow .jpanel .sec[data-t="J Reverb"]{display:none!important}      /* Juno / DeepMind view, every device (owner 11 Dec: phones / iPad too): Chorus / Delay / Reverb live in the EFFECTS row (owner, 17 Nov), not twice */
   html.jline #junoRow .jhpfsec{flex:0 0 auto;border-top:0;padding-top:0}
   html.jline #junoRow .jhpfsec .btns,html.jline #junoRow .jhpfsec .jhpf{width:34px;flex-direction:column;gap:4px;margin:0}
   html.jline #junoRow .jhpfsec .jhpf button{flex:none;padding:6px 0;font-size:11px}
@@ -895,7 +1165,9 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .phone body.dv .seq.compact .fun,.phone body.kv .seq.compact .fun{display:none}
   .phone body.dv .keys,.phone body.kv .keys{height:clamp(84px,15vh,110px);height:clamp(84px,15svh,110px)}
   .phone body.dv .phoneOct,.phone body.kv .phoneOct{display:none}
-  #sizeCtl .zmLbl{font:800 10px Helvetica,Arial,sans-serif;letter-spacing:.12em;color:#9aa3a8;margin-right:5px;align-self:center}
+  html:not(.phone) header>:is(#junoTop,#bigBtn){margin-left:22px;position:relative}      /* r22: header buttons in 3 groups (share/clip | engine | view) */
+  html:not(.phone) header>:is(#junoTop,#bigBtn)::before{content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:1px;background:#5a606a}
+  #sizeCtl .zmLbl{font:800 11px Helvetica,Arial,sans-serif;letter-spacing:.12em;color:#9aa3a8;margin-right:5px;align-self:center}
   html.focus #seq{display:none!important}
   html.focus[data-focus=effects]:not(.fx5):not(.phone) #rowB{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:14px!important}
   html.focus[data-focus=effects]:not(.fx5):not(.phone) #rowB>.sec{grid-column:span 2!important;order:0!important;margin:0!important;min-width:0}
@@ -999,22 +1271,22 @@ html.ipad.phone #viewBtn{display:none!important}
 
   <div id="junoNote" style="display:none"></div>
   <div id="grid" class="sections"><div class="srow" id="junoRow"></div><div id="drumRow"></div><div class="srow" id="rowA"></div><div class="srow" id="rowB"></div><div class="srow" id="rowC"></div></div>
-  <div class="recbar" id="recBarBox" data-mode="rec">
-    <div class="rmode" role="group" aria-label="Record mode"><button id="rmRec" class="on" title="REC: record a take of 4 to 32 bars and download it as a WAV and a MIDI file">REC</button><button id="rmLoop" title="LOOP: record a loop that repeats, then layer more on top">LOOP</button></div>
+  <div class="recbar" id="recBarBox" data-mode="loop">
+    <div class="rmode" role="group" aria-label="Record mode"><button id="rmLoop" class="on" title="LOOP: record a loop that repeats, then layer more on top">LOOP</button><button id="rmRec" title="REC: record a take of 4 to 32 bars and download it as a WAV and a MIDI file">REC</button></div>
     <button id="recBtn" class="m-rec recb" title="Record from the next bar line: a WAV that loops cleanly and a MIDI file of the notes">&#9679; REC 16 BARS</button>
     <button id="loopBtn" class="m-loop recb" title="Record a loop from the next bar line, then it repeats. Use + LAYER to record more on top.">&#9679; LOOP</button>
     <button id="loopAdd" class="m-loop recdl" disabled title="Record another layer on top of the loop, starting at the top of the loop">+ LAYER</button>
     <select id="recLen" class="m-rec recsel" title="How many bars to record"><option value="4">4 bars</option><option value="8">8 bars</option><option value="16" selected>16 bars</option><option value="32">32 bars</option></select>
     <select id="loopLen" class="m-loop recsel" title="How many bars the loop is. The first recording sets it; every layer after that matches it."><option value="1">1 bar</option><option value="2">2 bars</option><option value="4" selected>4 bars</option><option value="8">8 bars</option></select>
-    <div class="recmid m-rec"><div id="recStatus">Press REC, then play. It starts on the next bar line after a count-in.</div><div id="recProg"><i></i></div></div>
+    <div class="recmid m-rec"><div id="recStatus">Press REC, then play. It starts on the next bar line after a count-in. After a take, WAV and MIDI download here.</div><div id="recProg"><i></i></div></div>
     <div class="recmid m-loop"><div id="loopStatus">Press LOOP, then play. It records from the next bar line, then repeats; press + LAYER to add more.</div><div id="loopProg"><i></i></div></div>
-    <button id="recWav" class="m-rec recdl" disabled title="Download the audio loop">WAV</button><button id="recFx" class="m-rec recdl fxwd" title="WET: the WAV as you hear it. Tap for DRY: no chorus, flanger, delay or reverb (the .mid is the same either way)">WET</button>
+    <span class="m-rec recexp">EXPORT</span><button id="recWav" class="m-rec recdl" disabled title="Download the audio loop">WAV</button><button id="recFx" class="m-rec recdl fxwd" title="WET: the WAV as you hear it. Tap for DRY: no chorus, flanger, delay or reverb (the .mid is the same either way)">WET</button>
     <button id="recMid" class="m-rec recdl" disabled title="Download the notes as a MIDI file">MIDI</button>
-    <button id="packBtn" class="m-rec recdl" title="Make a sample pack of the sound you have now: one WAV per note (root note inside each file), plus an SFZ map, zipped. For MPC, Maschine, Kontakt auto-map, Sforzando and others.">PACK</button>
+    <button id="packBtn" class="recdl" title="Make a sample pack of the sound you have now: one WAV per note (root note inside each file), plus an SFZ map, zipped. For MPC, Maschine, Kontakt auto-map, Sforzando and others.">SAMPLE PACK</button>
     <button id="loopPlay" class="m-loop recdl" disabled title="Stop or restart the loop">&#9632; STOP</button>
     <button id="loopUndo" class="m-loop recdl" disabled title="Remove the last layer">UNDO</button>
     <button id="loopClear" class="m-loop recdl" disabled title="Remove the whole loop">CLEAR</button>
-    <button id="loopWav" class="m-loop recdl" disabled title="Download all layers mixed together (at the mixer levels and EQ) as one WAV">WAV</button>
+    <button id="loopWav" class="m-loop recdl" disabled title="Download all layers mixed together (at the mixer levels and EQ) as one WAV">WAV</button><button id="loopMid" class="m-loop recdl" disabled title="Download the notes of every layer as one MIDI loop (muted layers left out)">MIDI</button>
     <button id="loopStems" class="m-loop recdl" disabled title="Download every layer as its own WAV, in one zip, at the level it was recorded">STEMS</button><button id="loopFx" class="m-loop recdl fxwd" title="WET: WAV / STEMS as you hear them. Tap for DRY: no chorus, flanger, delay or reverb. Only layers recorded with KEEP DRY on have a dry copy; the others stay wet">WET</button><button id="loopKeep" class="m-loop recdl keepdry" aria-pressed="false" title="KEEP DRY: while on, every new layer also keeps a dry copy (no chorus, flanger, delay or reverb) for a DRY download. Off by default: it doubles the memory a layer takes">KEEP DRY</button>
     <button id="clickBtn" class="recdl on" title="Click: a metronome you hear while you record (REC, LOOP and the sequencer's REC). The count-in before a recording always plays. The click is never in the recording.">CLICK</button>
   </div>
@@ -1187,7 +1459,7 @@ const TOPDEFS = [
 const osc = n => [
   {k:`o${n}w`,label:'Wave',t:'sel',opts:WAVES,alias:{pulse:'square'},v:n===3?'square':'sawtooth'},
   {k:`o${n}o`,label:'Oct',min:-2,max:2,step:1,v:n===3?-1:0},
-  {k:`o${n}d`,label:'Detune',min:-50,max:50,step:1,v:n===1?-6:n===2?7:0,fmt:v=>Math.round(v)+'c'},
+  {k:`o${n}d`,label:'Detune',min:-50,max:50,step:1,v:n===1?-6:n===2?7:0,fmt:v=>Math.round(v)+'¢'},
   {k:`o${n}l`,label:'Level',min:0,max:1,step:.01,v:n===3?.25:.7}
 ];
 const masterGain=()=>P.vol*Math.pow(10,(P.boost||0)/20);   // Volume x Boost; a gentle compressor then the soft limiter after it
@@ -1195,9 +1467,10 @@ const SECTIONS = [
   ['LFO','',[
     {k:'lfoW',label:'Wave',t:'sel',opts:['sine','triangle','square','sawtooth'],v:'sine',on:()=>updLFO()},
     {k:'lfoR',label:'Rate',min:.05,max:12,log:true,v:.3,fmt:v=>v.toFixed(2)+'Hz',on:()=>updLFO()},
+    {k:'lfoSync',label:'Sync',t:'sel',opts:['Free','1 bar','2 bars','4 bars','8 bars'],v:'Free',on:()=>updLFO()},
     {k:'lfoDel',label:'Delay',min:0,max:3,step:.01,v:0,fmt:v=>v.toFixed(2)+'s'},
-    {k:'vib',label:'To DCO',min:0,max:100,step:1,v:0,fmt:v=>Math.round(v)+'c',on:()=>updLFO()},
-    {k:'lfoD',label:'To VCF',min:0,max:2400,step:10,v:0,fmt:v=>Math.round(v)+'c',on:()=>updLFO()}]],
+    {k:'vib',label:'To DCO',min:0,max:100,step:1,v:0,fmt:v=>Math.round(v)+'¢',on:()=>updLFO()},
+    {k:'lfoD',label:'To VCF',min:0,max:2400,step:10,v:0,fmt:v=>Math.round(v)+'¢',on:()=>updLFO()}]],
   ['PWM','',[
     {k:'pw',label:'Width',min:.05,max:.95,step:.01,v:.5,fmt:v=>Math.round(v*100)+'%',on:()=>updPW()},
     {k:'pwMod',label:'LFO',min:0,max:1,step:.01,v:0,on:()=>updLFO()}]],
@@ -1240,7 +1513,7 @@ const SECTIONS = [
     {k:'dMode',label:'Mode',t:'sel',opts:['Mono','Stereo','Ping-pong','Tape'],v:'Ping-pong',on:()=>updDelay()},
     {k:'div',label:'Time L',t:'sel',opts:Object.keys(DIVS),v:'Dotted 1/8',on:()=>updDelay()},
     {k:'divR',label:'Time R',t:'sel',opts:['= L',...Object.keys(DIVS)],v:'= L',on:()=>updDelay()},
-    {k:'bpm',label:'Tempo',min:40,max:200,step:1,v:124,fmt:v=>Math.round(v)+'bpm',on:()=>updDelay()},
+    {k:'bpm',label:'Tempo',min:40,max:200,step:1,v:124,fmt:v=>Math.round(v)+'bpm',on:()=>{ updDelay(); updLFO(); }},
     {k:'dFb',label:'Feedbk',min:0,max:.95,step:.01,v:.68,on:()=>updDelay()},
     {k:'dHp',label:'Lo cut',min:20,max:1000,log:true,v:180,fmt:v=>Math.round(v)+'Hz',on:()=>updDelay()},
     {k:'dTone',label:'Tone',min:300,max:9000,log:true,v:2200,fmt:v=>Math.round(v)+'Hz',on:()=>updDelay()},
@@ -1270,7 +1543,7 @@ const SECTIONS = [
     {k:'vmode',label:'Mode',t:'sel',opts:['Poly 1','Poly 2','Unison'],v:'Poly 1'},
     {k:'porta',label:'Porta',min:0,max:2,step:.01,v:0,fmt:v=>v.toFixed(2)+'s'}]],
   ['Tune','',[
-    {k:'tune',label:'Tune',min:-100,max:100,step:1,v:0,fmt:v=>Math.round(v)+'c',on:()=>updTune()}]],
+    {k:'tune',label:'Tune',min:-100,max:100,step:1,v:0,fmt:v=>Math.round(v)+'¢',on:()=>updTune()}]],
   ['Bender','',[
     {k:'bendDco',label:'Pitch',min:0,max:12,step:1,v:2,fmt:v=>Math.round(v)+'st',on:()=>updBend()},
     {k:'bendVcf',label:'VCF',min:0,max:1,step:.01,v:0,on:()=>updBend()}]],
@@ -1350,7 +1623,7 @@ const ARPDEFS=[
   {k:'arpStyle',label:'Pattern',t:'btns',opts:['Smart','Manual'],v:'Smart',alias:{Classic:'Manual'},on:()=>{ if(P.arpStyle==='Manual')seedManualNotes(); drawSteps(); }},
   {k:'arpGate',label:'Gate',min:.05,max:1,step:.01,v:.5,fmt:v=>Math.round(v*100)+'%'},
   {k:'arpSwing',label:'Swing',min:50,max:75,step:1,v:50,fmt:v=>Math.round(v)+'%'},
-  {k:'bpm',label:'Tempo',min:40,max:200,step:1,v:124,fmt:v=>Math.round(v)+'bpm',on:()=>updDelay()},
+  {k:'bpm',label:'Tempo',min:40,max:200,step:1,v:124,fmt:v=>Math.round(v)+'bpm',on:()=>{ updDelay(); updLFO(); }},
   {k:'arpDens',label:'Density',min:0,max:1,step:.01,v:.5,fmt:v=>Math.round(v*100)+'%'}
 ];
 // 16-step rhythm templates. X accent, x hit, - tie (holds the hit before it), . rest
@@ -1647,14 +1920,14 @@ function addControl(target,d){
     const w=document.createElement('div'); w.className='chbtns'; w.dataset.k=d.k;
     w.innerHTML=`<span class="lab">${d.label}</span><div class="cbrow"></div><div class="cbcap"></div>`;
     const row=w.querySelector('.cbrow'), cap=w.querySelector('.cbcap');
-    const mk=txt=>{ const c=document.createElement('div'); c.className='cb'; c.innerHTML='<i></i>';
+    const mk=txt=>{ const c=document.createElement('div'); c.className='cb'; c.dataset.l=txt; c.innerHTML='<i></i>';
       const b=document.createElement('button'); b.textContent=txt; c.appendChild(b); row.appendChild(c); return {c,b}; };
-    const I=mk('I'), II=mk('II');
+    const OFF=mk('OFF'), I=mk('I'), II=mk('II'); OFF.c.classList.add('cboff');      // OFF: computers only (owner 9 Dec: like the 106 panel); phones hide it
     const has=(v,n)=>v==='I+II'||v===n;
-    const set=v=>{ P[d.k]=v; I.c.classList.toggle('on',has(v,'I')); II.c.classList.toggle('on',has(v,'II')); cap.textContent=v==='Off'?'OFF':v; };
+    const set=v=>{ P[d.k]=v; OFF.c.classList.toggle('on',v==='Off'); I.c.classList.toggle('on',has(v,'I')); II.c.classList.toggle('on',has(v,'II')); cap.textContent=v==='Off'?'OFF':v; };
     const press=which=>{ const a=has(P[d.k],'I')!==(which==='I'), b=has(P[d.k],'II')!==(which==='II');
-      set(a&&b?'I+II':a?'I':b?'II':'Off'); d.on&&d.on(); };
-    I.b.onclick=()=>{press('I');I.b.blur()}; II.b.onclick=()=>{press('II');II.b.blur()};
+      setters[d.k](a&&b?'I+II':a?'I':b?'II':'Off'); d.on&&d.on(); };      // via setters so the header pill follows
+    OFF.b.onclick=()=>{ setters[d.k]('Off'); d.on&&d.on(); OFF.b.blur(); }; I.b.onclick=()=>{press('I');I.b.blur()}; II.b.onclick=()=>{press('II');II.b.blur()};
     setters[d.k]=set; set(d.v); target.row.appendChild(w);
   } else {
     const w=document.createElement('div'); w.className='sl';
@@ -1727,7 +2000,7 @@ SECTIONS.forEach(([title,cls,defs])=>{
     +'<button id="learnBtn" class="led" title="Click, then click a slider, then move a knob on your controller">MIDI Learn</button>'
     +'<select id="knobMode" title="How your knobs send values"><option value="abs">Knobs: absolute</option><option value="pickup">Absolute, pickup</option><option value="rel2">Endless: 2\'s complement</option><option value="rel64">Endless: offset 64</option></select>'
     +'<button id="mapReset" title="Back to the standard CC map">Reset CC map</button><div id="learnNote"></div>'
-    +'<div id="clockNote" style="font-size:10px;color:var(--dim);max-width:190px;line-height:1.35">Notes play from any DAW. To lock the tempo and Start/Stop too, turn on MIDI clock output in your DAW for this MIDI port (Ableton: Sync on the port; Logic: project Synchronization). GarageBand cannot send clock.</div></div>';
+    +'<div id="clockNote" style="font-size:10px;color:var(--dim);max-width:190px;line-height:1.35" title="Notes play from any DAW. To lock the tempo and Start/Stop too, turn on MIDI clock output in your DAW for this MIDI port (Ableton: Sync on the port; Logic: project Synchronization). GarageBand cannot send clock.">Notes play from any DAW. For tempo + Start/Stop, turn on MIDI clock out in your DAW. <b style="cursor:help">(?)</b></div></div>';
   rowC.appendChild(m); }
 // ---------- audio output picker ----------
 // Send the sound to any output: the speakers, headphones, an interface, or a virtual device such as BlackHole, which Logic (or any DAW) can then take as
@@ -1756,8 +2029,8 @@ async function outFill(){
 async function outApply(){
   if(!ctx||!outCan)return;
   const o=outLoad();
-  try{ await ctx.setSinkId(o&&o.id?o.id:''); outNote.textContent=o&&o.id?(o.label||'Chosen device'):'System default'; }
-  catch(e){ outNote.textContent='Could not use that device, back to the default.'; outSave(null); try{ await ctx.setSinkId(''); }catch(_){} outFill(); }
+  try{ await ctx.setSinkId(o&&o.id?o.id:''); outNote.textContent=o&&o.id?(o.label||'Chosen device'):'System default'; outNote.className='ok'; }
+  catch(e){ outNote.className=''; outNote.textContent='Could not use that device, back to the default.'; outSave(null); try{ await ctx.setSinkId(''); }catch(_){} outFill(); }
 }
 if(outCan){
   outSel.onchange=async()=>{
@@ -1909,7 +2182,7 @@ function sfFit(){
   const fxOpen=!!(fold.D.find(x=>x.id==='effects')||{}).open;
   const bk=VW+'x'+H; if(VW>=2400&&!fxOpen){ while(bottom()>H+1&&S>1){ S=Math.max(1,S-.01); apply(S); } sfBigS={k:bk,S}; } else if(fxOpen&&sfBigS&&sfBigS.k===bk&&sfBigS.S<S){ S=sfBigS.S; apply(S); }      // the same scale with EFFECTS open as with it closed      // big screens: smaller scale (panel capped + centred) until it fits the height (not with EFFECTS open: then the page scrolls, owner's rule)
   { const Z=SIZE_Z[sizeLvl]; if(Math.abs(Z-1)>.01){ S=Math.max(.3,Math.min(3,S*Z)); apply(S); } }      // 18 Nov: ZOOM (- / +) scales the one-row layout too (it used to change only the label here); above 100% the rows wrap and the page scrolls
-  const cssW=wFor(S); de.classList.add('sf1'); if(cssW>=2000)de.classList.add('fx5'); apply(S);
+  const cssW=wFor(S); de.classList.add('sf1'); if(cssW>=1800)de.classList.add('fx5'); apply(S);      // 9 Dec: fx5 from 1800 (was 2000); the laptop layout is ~1950 px now (middle way)
   let kh=150; const kbOn=sfKeysOpen();
   if(kbOn)for(let i=0;i<5;i++){ kh=Math.min(Math.max(150,3.5*(cssW-120)/29),kh+(H-bottom())/S); de.style.setProperty('--kbH',Math.max(150,kh)+'px'); apply(S); }
   else de.style.removeProperty('--kbH');
@@ -1928,7 +2201,7 @@ function mainFit(){
   let natural=0; shown.forEach(r=>{ r.style.width='max-content'; natural=Math.max(natural,r.scrollWidth); r.style.width=''; });
   const set=z=>{ rows.forEach(r=>{ r.style.zoom=Math.abs(z-1)>.001?z.toFixed(3):''; r.style.width=((gw-2)/z)+'px'; }); rowB.style.justifyContent='space-between'; fit(); };
   const fits=z=>{ set(z); return de.scrollHeight<=innerHeight+1; };
-  let hi=Math.max(.5,Math.min(2,(gw-2)/Math.max(1,natural))), lo=.5;
+  let hi=Math.max(.5,Math.min(2,(gw-2)/Math.max(1,natural))), lo=Math.min(hi,.85);      // 9 Dec (owner + jury): shrink at most to 0.85 for height, then scroll (0.5 made the text tiny in small windows / DAW plugin)
   if(fits(hi))return; for(let i=0;i<7;i++){ const m=(lo+hi)/2; if(fits(m))lo=m; else hi=m; } set(lo);
 }
 addEventListener('resize',()=>mainFit());
@@ -2180,8 +2453,12 @@ function auditionChord(len){      // the keyboard's root note (as a chord when C
 function curTab(){ const t=TABS(); return Object.keys(t).find(k=>t[k].classList.contains('on')); }
 const SELS=()=>({pre:presetSel,juno:junoSel,user:userSel,dub:dubSel,pad:padSel,bass:bassSel,keys:keysSel,mot:motSel,drum:drumSel});
 function patchCountUpd(){
-  const sel=SELS()[curTab()], real=[...sel.options].filter(o=>o.value!==''||sel!==userSel);
-  document.getElementById('patchCount').textContent=real.length?(sel.selectedIndex+1)+' / '+real.length:'';
+  const sel=SELS()[curTab()], real=[...sel.options].filter(o=>o.value!==''||sel!==userSel), none=sel.selectedIndex<0;
+  document.getElementById('patchCount').textContent=real.length?(none?'\u2013':sel.selectedIndex+1)+' / '+real.length:'';
+  // overall jury: a blank box with "0 / 23" read as broken - when the sound is not one of this tab's presets, say what is playing (label over the menu; the list itself is untouched)
+  Object.values(SELS()).forEach(x=>{ const h=x&&x.previousElementSibling; if(h&&h.classList&&h.classList.contains('selHint'))h.style.display='none'; });
+  if(none&&sel.parentNode){ let h=sel.previousElementSibling; if(!h||!h.classList.contains('selHint')){ h=document.createElement('span'); h.className='selHint'; sel.parentNode.insertBefore(h,sel); sel.parentNode.style.position='relative'; }
+    const d=document.getElementById('demoSel'), dn=d&&d.selectedIndex>=0?d.options[d.selectedIndex].text:''; h.textContent='Current sound: '+(dn||'your edited sound'); h.style.display=''; }
 }
 function patchStep(dir){
   const w=curTab(), sel=SELS()[w], n=sel.options.length; if(!n||sel.options[0].value===''&&w==='user')return;
@@ -2466,7 +2743,84 @@ const DUB_MOTION={
 // Dub Stabs list, newest first: the reggae / dub keyboard stabs, then the pluck-family additions (Moss Pluck...), then the rest in their old order (DUB_STABS itself keeps its order: its first entry is the start-up stab)
 // Hand-added stab (not in tools/dub_patches.py, so it sits outside the generated block): reggae skank through the Tape delay. First in the Dub Stabs list.
 DUB_STABS['Tape Skank']={o1w:'square',o2w:'triangle',o3w:'sawtooth',o1o:0,o2o:1,o3o:0,o1d:-6,o2d:5,o3d:0,o1l:0.6,o2l:0.4,o3l:0.14,pw:0.5,pwMod:0.15,lfoW:'triangle',lfoR:0.35,lfoD:0,vib:0,lfoDel:0,subW:'square',subL:0.0,nzL:0.03,hpf:120,fc:1300,fq:1.2,fkey:0.5,famt:0.9,fA:0.003,fD:0.16,fS:0.1,fR:0.12,aA:0.003,aD:1.5,aS:0.35,aR:0.09,vcaMode:'Env',chMode:'I',chMix:0.4,chDepth:1,chRate:1,dMode:'Tape',div:'Dotted 1/8',divR:'= L',dFb:0.7,dHp:220,dTone:3400,dMix:0.4,dWidth:0.8,rSize:1.6,rDamp:3500,rMix:0.12,strum:0};
-const stabOrder=(()=>{ const k=Object.keys(DUB_STABS), r=k.indexOf('Skank Organ'), m=k.indexOf('Moss Pluck'), h=k.indexOf('Haze Pluck'), o=r<0||m<0||h<m?k:[...k.slice(r),...k.slice(m,h+1),...k.slice(0,m),...k.slice(h+1,r)]; const l=[...o.filter(n=>/ Pluck$/.test(n)),...o.filter(n=>!/ Pluck$/.test(n))]; return ['Tape Skank',...l.filter(n=>n!=='Tape Skank')]; })();
+// COLD DUB TECHNO STABS (10 Dec 2026, owner: "mystical, cold, calm; the filter changes inside one note and across the phrase"). Two kinds of movement:
+// (1) inside a note: the filter envelope blooms open (fA 40-150 ms, no click) then sinks back over 1-2 s (fS 0); (2) across the phrase: a very slow LFO on the cutoff (lfoR 0.04-0.09 Hz = 11-25 s per sweep, `lfoD` cents),
+// so every stab opens a little more or less than the last. Cold = two slightly detuned saws (no sub, no noise), HPF 240 Hz (no low-mid warmth), resonance 3-5 for the icy ring.
+// Echo = the "Dub techno" style (Stereo, L dotted 1/8, R 1/4, dTone 2.4 kHz so each repeat is colder), full width for headphones; reverb dark and long. Tuned by measurement; the owner listens.
+const COLD_BASE={o1w:'sawtooth',o1o:0,o1d:-4,o1l:.8,o2w:'sawtooth',o2o:0,o2d:4,o2l:.8,o3w:'triangle',o3o:1,o3d:0,o3l:0,subW:'square',subL:0,nzL:0,pw:.5,pwMod:0,vib:0,lfoW:'sine',lfoR:.3,lfoD:0,lfoDel:0,hpf:240,hpfM:'240 Hz',fkey:.3,vcaMode:'Env',aA:.01,aS:0,chMode:'II',chMix:.6,chDepth:1,chRate:.6,dMode:'Stereo',div:'Dotted 1/8',divR:'1/4',dFb:.68,dHp:300,dTone:2400,dMix:.42,dWidth:1,rSize:4.5,rDamp:2200,rPre:.03,rMix:.28,strum:0};
+DUB_PADS['Glacier Skank Pad']=Object.assign({},COLD_BASE,{o2w:'square',pw:.42,o2l:.45,fc:520,fq:5,famt:3,fA:.004,fD:.5,fS:0,fR:.3,aD:1.1,aR:.3,lfoW:'triangle',lfoR:.08,lfoD:900,rSize:3.2,rMix:.2});
+// the long versions above are PADS (owner, 10 Dec: "I love all, but these are pads"); the STABS keep the same filter movement but a short amp (decay .3-.5 s, release .1-.25 s), short reverb: the echoes carry the tail
+const COLD_STAB={aA:.004,aD:.4,aR:.15,rSize:1.8,rMix:.16,dMix:.46};
+DUB_STABS['Cold Breath']=Object.assign({},COLD_BASE,COLD_STAB,{fc:380,fq:4,famt:2.8,fA:.025,fD:.45,fS:0,fR:.15});
+DUB_STABS['Glacier Skank']=Object.assign({},COLD_BASE,COLD_STAB,{o2w:'square',pw:.42,o2l:.45,fc:520,fq:5,famt:3.2,fA:.003,fD:.3,fS:0,fR:.12,aD:.3,aR:.1,lfoW:'triangle',lfoR:.08,lfoD:900});
+DUB_STABS['Frozen Tide']=Object.assign({},COLD_BASE,COLD_STAB,{fc:600,fq:4,famt:2.2,fA:.03,fD:.5,fS:0,fR:.2,aD:.5,aR:.2,lfoW:'triangle',lfoR:.05,lfoD:1800});
+const COLD_NAMES=['Cold Breath','Glacier Skank','Frozen Tide'];      // only the 3 stabs the owner approved (10 Dec); Glacier Skank Pad is the one approved pad
+// (10 Dec the short stabs were also copied into Dub Pads as '<name> Stab'; 11 Dec owner: duplicates are a mistake, removed. Old share links still find them: shBase.)
+// ENVELOPE STUBS (10 Dec, owner: "the envelopes should be on the synth side, not auto filter yet: use the amp and filter envelope"). Same cold voice, no echo movement; all the motion comes from
+// how the FILTER envelope (fA/fD/fS/fR, famt) and the AMP envelope (aA/aD/aS/aR) differ from each other inside one note. Test phrase notes are short (gate .55 of a 1/16), so the release stages matter.
+const ENV_BASE=Object.assign({},COLD_BASE,{aA:.005,rSize:2.2,rMix:.18,dMix:.46,lfoD:0});
+const ENV_STABS={
+ 'Env Close':    {fc:420,fq:4.5,famt:3.6,fA:.003,fD:.28,fS:0,fR:.3,aA:.004,aD:.8,aS:.6,aR:.4},      // bright bite that closes fast onto a dark body that rings on
+ 'Env Breath':   {fc:360,fq:4,famt:3,fA:.06,fD:.55,fS:.1,fR:.9,aA:.01,aD:.7,aS:.4,aR:.7},      // opens, sinks, and the filter keeps sliding shut after the key is up (long fR)
+ 'Env Reverse':  {fc:1500,fq:3,famt:-2.4,fA:.003,fD:.7,fS:0,fR:.4,aA:.01,aD:.9,aS:.7,aR:.45},      // negative amount: each chord starts muffled and opens up to the base cutoff
+ 'Env Tide':     {fc:380,fq:4,famt:2.6,fA:.35,fD:1.2,fS:.2,fR:1,aA:.06,aD:1.3,aS:.35,aR:.9,lfoW:'triangle',lfoR:.05,lfoD:900}      // slowest bloom, filter still opening as the amp fades, + the approved slow LFO
+};
+Object.keys(ENV_STABS).forEach(n=>{ DUB_STABS[n]=Object.assign({},ENV_BASE,ENV_STABS[n]); });
+// PHRASE ARC stabs (10 Dec, owner: "start dark, bright in the middle of the four bars, then back"): the approved envelope stabs + LFO Sync 4 bars to the cutoff.
+// Cutoff = fc at the middle of the arc's range: lfoD 1800 c = 1.5 octaves either side, so bar 1 is about 3 octaves darker than the middle (bar 3).
+const ARC={lfoSync:'4 bars',lfoW:'sine',lfoD:1800};
+DUB_STABS['Arc Close']=Object.assign({},DUB_STABS['Env Close'],ARC,{fc:700});
+DUB_STABS['Arc Breath']=Object.assign({},DUB_STABS['Env Breath'],ARC,{fc:650});
+DUB_STABS['Arc Reverse']=Object.assign({},DUB_STABS['Env Reverse'],ARC,{fc:1500,lfoD:1500});
+DUB_STABS['Arc Close KB0']=Object.assign({},DUB_STABS['Arc Close'],{fkey:0});      // keyboard tracking test: 0 = every chord equally bright, only envelope + arc move it
+DUB_STABS['Arc Close KB60']=Object.assign({},DUB_STABS['Arc Close'],{fkey:.6});      // 60% = low chords much darker, high chords open up (Arc Close itself is 30%)
+const ARC_NAMES=['Arc Close','Arc Close KB0','Arc Close KB60','Arc Breath','Arc Reverse'];
+// ROUND 4 (10 Dec, approved + shipped with round 5, owner picked "A": more movement with what the synth already has), built around Arc Reverse ("Love it"):
+// arc length 2 / 8 bars; HOLLOW = DCO 2 becomes a pulse and the same synced LFO also sweeps its width (pwMod), so the tone goes hollow -> full -> hollow with the brightness;
+// DEEP = the sub oscillator (an octave under the chord) at .3. Test page only until the owner approves.
+const R4={
+ 'Arc Reverse 2 Bar':{lfoSync:'2 bars'},
+ 'Arc Reverse 8 Bar':{lfoSync:'8 bars'},
+ 'Arc Reverse Hollow':{o2w:'square',pw:.5,o2l:.7,pwMod:.75},
+ 'Arc Reverse Deep':{subW:'square',subL:.3},
+ 'Arc Breath Hollow':null
+};
+Object.keys(R4).forEach(n=>{ DUB_STABS[n]=n==='Arc Breath Hollow'?Object.assign({},DUB_STABS['Arc Breath'],{o2w:'square',pw:.5,o2l:.7,pwMod:.75}):Object.assign({},DUB_STABS['Arc Reverse'],R4[n]); });
+ARC_NAMES.push(...Object.keys(R4));
+// PLUCK twins (10 Dec, owner: "I love everything, just make it more plucky"): instant attack on amp + filter, the filter snaps shut ~2x faster (positive envelopes get +0.6 oct of snap;
+// the reverse ones keep their muffled-then-open shape but open in half the time), short amp decay + release so the note is a pluck and the stereo echoes carry the tail.
+const pluckOf=p=>Object.assign({},p,{fA:.002,aA:.002,fD:Math.max(.08,p.fD*.45),fR:Math.min(p.fR,.12),aD:Math.min(p.aD,.22),aS:0,aR:Math.min(p.aR,.1),famt:p.famt>0?p.famt+.6:p.famt});
+const PLUCK_NAMES=['Arc Reverse','Arc Reverse 2 Bar','Arc Reverse 8 Bar','Arc Reverse Hollow','Arc Reverse Deep','Arc Breath Hollow','Arc Close','Arc Breath'].map(n=>{ const m=n+' Pluck'; DUB_STABS[m]=pluckOf(DUB_STABS[n]); return m; });
+ARC_NAMES.push(...PLUCK_NAMES);
+// KEYBOARD-TRACKING CLIMB (10-11 Dec, owner: movement without sync, the way a real 106 can; shipped 11 Dec before the owner listened, "add them, I'll tell you later"):
+// Arc Breath Hollow Pluck with the filter LFO off (Sync Free, To VCF 0), so only the notes move the filter: KB0 / KB60 / KB100 = filter follows the keys 0 / 60 / 100 %.
+const KBC={lfoSync:'Free',lfoD:0,lfoR:.1,lfoW:'triangle'};
+const KBC_NAMES=[['Breath Climb KB0',0],['Breath Climb KB60',.6],['Breath Climb KB100',1]].map(([n,k])=>{ DUB_STABS[n]=Object.assign({},DUB_STABS['Arc Breath Hollow Pluck'],KBC,{fkey:k}); return n; });
+ARC_NAMES.push(...KBC_NAMES);
+// ECHO variants (11 Dec, TEST ONLY, owner: "build on the existing engine, don't invent things"): Arc Breath Hollow Pluck with only the existing delay / reverb knobs changed,
+// so the echoes carry more of the movement (the arc already makes each echo darker / brighter, because the echoes copy the stab).
+const ECHO_V={
+ 'Breath Echo Tape':     {dMode:'Tape',dFb:.72,dTone:2000},                                  // Tape mode: echoes wobble and wear out as they repeat
+  'Breath Echo Long':     {div:'1/4',divR:'Dotted 1/4',dFb:.74,rSize:3.5,rMix:.26}           // slower echo rhythm, wider gap between L and R, more room
+ };
+const ECHO_NAMES=Object.keys(ECHO_V).map(n=>{ DUB_STABS[n]=Object.assign({},DUB_STABS['Arc Breath Hollow Pluck'],ECHO_V[n]); return n; });
+ARC_NAMES.push(...ECHO_NAMES);      // approved 11 Dec (Echo Deep / Tape Deep still on test branch claude/echo-variants)
+// JUNO DRIFT stabs (11 Dec, TEST ONLY, owner: "the trick you used for Sasha Xpander chords, but stabs like the Arc ones, with Juno controls"):
+// Xpander trick = cutoff parked low (~500 Hz), small envelope, and a VERY slow FREE triangle LFO (0.07 Hz, 1800 c) that opens / closes the filter over ~8 bars. No LFO Sync.
+// Juno-only voice: one DCO (saw + pulse at the same pitch, pulse width moved by the same LFO), sub, Chorus II, HPF; ONE envelope (filter ADSR = amp ADSR), or the amp on GATE.
+const JD_BASE=Object.assign({},COLD_BASE,{o1w:'sawtooth',o1d:0,o1l:.55,o2w:'square',o2d:0,o2l:.42,pw:.5,pwMod:.35,o3l:0,subW:'square',subL:.18,      // 11 Dec owner 'a little distorted': saw + pulse + sub at one pitch line up and overdrive the VCF input; -3 dB into the filter
+ 
+  lfoSync:'Free',lfoW:'triangle',lfoR:.07,lfoD:1800,lfoDel:0,vib:0,fc:500,fq:4,fkey:.3,chMode:'II',chMix:.7});
+const JD_ENV=(a,d,s,r)=>({fA:a,fD:d,fS:s,fR:r,aA:a,aD:d,aS:s,aR:r});      // the 106's single envelope: same ADSR on filter and amp
+const JUNO_DRIFT={
+ 'Juno Drift Pluck':  Object.assign({famt:1.2,vcaMode:'Env'},JD_ENV(.002,.3,0,.15)),            // one envelope: short pluck, the slow LFO does the opening and closing
+ 'Juno Drift Gate':   Object.assign({famt:2.2,vcaMode:'Gate',fA:.002,fD:.32,fS:0,fR:.15}),       // amp on GATE, the envelope only snaps the filter (the classic 106 stab)
+ 'Juno Drift Reverse':Object.assign({famt:-1.2,fc:900,vcaMode:'Env'},JD_ENV(.002,.35,0,.18)),   // ENV polarity inverted: each stab starts muffled and opens; LFO drifts under it
+ 'Juno Drift Slow':   Object.assign({famt:1,lfoR:.05,lfoD:2000,vcaMode:'Env'},JD_ENV(.002,.4,0,.2))   // slower and wider drift (~10 bars at 124 BPM)
+};
+const JD_NAMES=Object.keys(JUNO_DRIFT).map(n=>{ DUB_STABS[n]=Object.assign({},JD_BASE,JUNO_DRIFT[n]); return n; });
+ARC_NAMES.push(...JD_NAMES);      // approved 11 Dec
+const stabOrder=(()=>{ const k=Object.keys(DUB_STABS), r=k.indexOf('Skank Organ'), m=k.indexOf('Moss Pluck'), h=k.indexOf('Haze Pluck'), o=r<0||m<0||h<m?k:[...k.slice(r),...k.slice(m,h+1),...k.slice(0,m),...k.slice(h+1,r)]; const l=[...o.filter(n=>/ Pluck$/.test(n)),...o.filter(n=>!/ Pluck$/.test(n))]; return [...new Set(['Tape Skank','Arc Breath Hollow Pluck',...COLD_NAMES,...ARC_NAMES.filter(n=>n!=='Arc Breath Hollow Pluck'),...Object.keys(ENV_STABS),...l.filter(n=>n!=='Tape Skank'&&!COLD_NAMES.includes(n))])]; })();      // Set: names listed up front (cold / arc / env) are not listed again further down
 [[DUB_STABS,dubSel],[DUB_PADS,padSel],[DUB_BASSES,bassSel],[DUB_KEYS,keysSel],[DUB_MOTION,motSel]].forEach(([bank,sel])=>(bank===DUB_STABS?stabOrder:Object.keys(bank)).forEach(n=>{ const o=document.createElement('option'); o.textContent=n; sel.appendChild(o); }));
 dubSel.onchange=()=>{ fxFlush(); applyParams(Object.assign({},JUNO_BASE,DUB_STABS[dubSel.value])); dubSel.blur(); };
 padSel.onchange=()=>{ fxFlush(); applyParams(Object.assign({},JUNO_BASE,DUB_PADS[padSel.value])); padSel.blur(); };
@@ -3288,9 +3642,11 @@ function ensureAudio(){
   loadShine();
   makeIR();
 
-  n.lfo=ctx.createOscillator(); n.lfoG=ctx.createGain(); n.lfo.connect(n.lfoG); n.lfo.start();
-  n.pwG=ctx.createGain(); n.lfo.connect(n.pwG);   // same LFO drives pulse-width modulation
-  n.vibG=ctx.createGain(); n.lfo.connect(n.vibG); // ...and vibrato (oscillator pitch)
+  n.lfo=ctx.createOscillator(); n.lfoG=ctx.createGain(); n.lfoOn=ctx.createGain(); n.lfo.connect(n.lfoOn); n.lfoOn.connect(n.lfoG); n.lfo.start();
+  n.pwG=ctx.createGain(); n.lfoOn.connect(n.pwG);   // same LFO drives pulse-width modulation
+  n.vibG=ctx.createGain(); n.lfoOn.connect(n.vibG); // ...and vibrato (oscillator pitch)
+  // LFO SYNC arc (11 Dec, Safari fix): a constant source whose level is drawn with plain linear ramps; lfoOn mutes the free LFO while the arc runs.
+  n.arc=ctx.createConstantSource(); n.arc.offset.value=0; n.arc.connect(n.lfoG); n.arc.connect(n.pwG); n.arc.connect(n.vibG); n.arc.start();
   // shared pitch bus: master tune + pitch bend, summed into every oscillator's detune
   n.pitchBus=ctx.createGain();
   n.one=ctx.createConstantSource(); n.one.offset.value=1; n.tuneG=ctx.createGain();
@@ -3337,9 +3693,33 @@ function updChorus(instant){
     e.gr.gain.setTargetAtTime(-e.c.depth*P.chDepth,now,.05);
   });
 }
+// LFO SYNC (10 Dec, owner: "start dark, bright in the middle of the 4 bars, dark again"). Sync = Free (Rate in Hz, as always) or 1 / 2 / 4 / 8 bars per cycle at the tempo.
+// Synced, the LFO starts at its LOWEST point (sine / triangle become an upside-down cosine shape), and the sequencer restarts it on every phrase line (step 1, then every N bars),
+// so with To VCF the cutoff is darkest on bar 1, brightest half-way through, dark again at the end. Free = untouched (same oscillator, same wave types).
+const lfoBars=()=>({'1 bar':1,'2 bars':2,'4 bars':4,'8 bars':8})[P.lfoSync]||0;
+const lfoHz=()=>{ const b=lfoBars(); return b?P.bpm/60/(4*b):P.lfoR; };
+// 11 Dec (owner: Mac + iPad Safari went silent after switching a few Dub Stabs): no custom PeriodicWave and no oscillator swapping any more.
+// Synced sine / triangle = the arc on nodes.arc (constant source, linear ramps, 16 segments a cycle, scheduled 16 cycles ahead and redrawn on every restart);
+// the free oscillator keeps running, muted by lfoOn. Synced square / saw = the oscillator at the synced rate (no restart), as before.
+const arcMode=()=>!!lfoBars()&&(P.lfoW==='sine'||P.lfoW==='triangle');
+function arcRun(t){
+  if(!ctx||!nodes.arc)return;
+  const o=nodes.arc.offset; t=Math.max(t,ctx.currentTime);
+  o.cancelScheduledValues(0);
+  if(!arcMode()){ o.setValueAtTime(0,t); return; }
+  const T=1/lfoHz(), SEG=16, tri=P.lfoW==='triangle';
+  const shape=x=>tri?(x<.5?-1+4*x:3-4*x):-Math.cos(2*Math.PI*x);      // -1 (closed) at the start, +1 (open) half-way
+  o.setValueAtTime(-1,t);
+  for(let c=0;c<16;c++)for(let k=1;k<=SEG;k++)o.linearRampToValueAtTime(shape(k/SEG),t+(c+k/SEG)*T);
+}
+let lfoKeyT=-1e9, arcKey='';
+function lfoRestart(t){ if(ctx&&arcMode())arcRun(t); }      // back to the dark end of the cycle at time t
 function updLFO(){
   if(!ctx)return;
-  nodes.lfo.type=P.lfoW; nodes.lfo.frequency.value=P.lfoR;
+  const arc=arcMode();
+  nodes.lfo.type=P.lfoW; nodes.lfo.frequency.value=arc?P.lfoR:lfoHz();
+  nodes.lfoOn.gain.value=arc?0:1;
+  const key=arc+'|'+P.lfoW+'|'+lfoHz(); if(key!==arcKey){ arcKey=key; arcRun(ctx.currentTime); }      // mod wheel / depth changes don't redraw (no phase jump)
   nodes.lfoG.gain.value=P.lfoD+modVal*P.modVcf*1200;   // LFO -> VCF (cents); mod wheel adds more
   nodes.vibG.gain.value=P.vib+modVal*(P.modVib||P.modVcf?P.modVib:.3)*100;     // LFO -> DCO pitch (cents); mod wheel adds more
   nodes.pwG.gain.value=P.pwMod*0.9;
@@ -3451,6 +3831,7 @@ var irStamp=0;
 // the tail after every note. Delay: every echo as a bar (level in dB at its time; left up, right down; Mono and Tape both ways), the lo-cut / tone curve as an inset, and a cursor that
 // sweeps across after every note and lights the echoes as it passes. They draw what the engine really does (same times, feedback and impulse), nothing is faked.
 const FXV=[], FXC={bg:'#0a1216',grid:'rgba(150,200,210,.09)',txt:'rgba(150,190,200,.75)',cy:'#4fe3d6',bl:'#5b8cff',vi:'#a56bff',mg:'#ff6fae',am:'#f2b632'};
+if(!PHONE)FXC.txt='rgba(205,228,235,.95)';      // loop r3: screen text brighter on computers
 function fxvAdd(title,kind,tip){
   const sec=[...document.querySelectorAll('#grid .sec')].find(x=>x.dataset.t===title); if(!sec)return;
   const cv=document.createElement('canvas'); cv.className='fxview'; cv.title=tip; sec.appendChild(cv);
@@ -3466,13 +3847,19 @@ function fxvRR(g,x,y,w,h,r){ r=Math.min(r,w/2,h/2); g.beginPath(); g.moveTo(x+r,
 function fxvFrame(g,w,h,title,right){
   const bg=g.createLinearGradient(0,0,0,h); bg.addColorStop(0,'#0f1b20'); bg.addColorStop(1,'#070d10'); g.fillStyle=bg; g.fillRect(0,0,w,h);
   const gl=g.createRadialGradient(w*.5,h*1.1,10,w*.5,h*1.1,w*.7); gl.addColorStop(0,'rgba(79,227,214,.10)'); gl.addColorStop(1,'rgba(79,227,214,0)'); g.fillStyle=gl; g.fillRect(0,0,w,h);
-  g.font='700 8.5px "Helvetica Neue",Arial,sans-serif'; g.textBaseline='alphabetic'; g.fillStyle=FXC.txt; g.textAlign='left';
+  g.font='700 '+fxvF(8.5)+'"Helvetica Neue",Arial,sans-serif'; g.textBaseline='alphabetic'; g.fillStyle=FXC.txt; g.textAlign='left';
   g.fillText(title.split('').join(String.fromCharCode(8202)).toUpperCase(),10,13);
   if(right){ g.textAlign='right'; g.fillText(right,w-10,13); g.textAlign='left'; }
 }
 function fxvGloss(g,w,h){      // the glass: a faint highlight along the top and a dark rim
   const gl=g.createLinearGradient(0,0,0,h*.45); gl.addColorStop(0,'rgba(255,255,255,.07)'); gl.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gl; g.fillRect(0,0,w,h*.45);
   g.strokeStyle='rgba(0,0,0,.55)'; g.lineWidth=2; g.strokeRect(1,1,w-2,h-2);
+}
+const fxvF=n=>(PHONE?n:Math.round(n*16)/10)+'px ';      // 9 Dec juries: screen text was ~4-5 px on laptops; computers draw it 1.6x (loop r4; 1.7x made '1 bar' touch LO CUT)
+function fxvTxt(g,txt,x,y){      // r16 (cold jury): small screen readouts get a dark backing so they never sit on a graph (computers)
+  if(!PHONE){ const tw=g.measureText(txt).width, a=g.textAlign, x0=a==='center'?x-tw/2:a==='right'?x-tw:x, fs=parseFloat(g.font.match(/([\d.]+)px/)[1]), keep=g.fillStyle;
+    g.fillStyle='rgba(4,10,13,.82)'; fxvRR(g,x0-3,y-fs+1,tw+6,fs+3,3); g.fill(); g.fillStyle=keep; }
+  g.fillText(txt,x,y);
 }
 function fxvFilterInset(g,x,y,w,h,hp,lp,label,col){      // a small frequency-response curve (low cut and tone / damp), 40 Hz - 16 kHz on a log axis
   g.save(); fxvRR(g,x,y,w,h,3); g.fillStyle='rgba(0,0,0,.35)'; g.fill(); g.strokeStyle='rgba(150,200,210,.18)'; g.lineWidth=1; g.stroke(); g.clip();
@@ -3481,7 +3868,7 @@ function fxvFilterInset(g,x,y,w,h,hp,lp,label,col){      // a small frequency-re
   g.lineTo(x+w,y+h); g.lineTo(x,y+h); g.closePath(); g.fillStyle=col.replace('1)','.22)'); g.fill();
   g.beginPath(); for(let i=0;i<=w;i+=1.5){ const f=Math.exp(f0+(f1-f0)*i/w); let a=1/Math.sqrt(1+Math.pow(f/lp,4)); if(hp)a*=1/Math.sqrt(1+Math.pow(hp/f,4)); const yy=y+h-3-a*(h-8); i?g.lineTo(x+i,yy):g.moveTo(x+i,yy); }
   g.strokeStyle=col; g.lineWidth=1.3; g.stroke(); g.restore();
-  g.font='600 7px "Helvetica Neue",Arial,sans-serif'; g.fillStyle=FXC.txt; g.textAlign='center'; g.fillText(label,x+w/2,y+h+9); g.textAlign='left';
+  g.font=(PHONE?'600 ':'700 ')+fxvF(7)+'"Helvetica Neue",Arial,sans-serif'; g.fillStyle=FXC.txt; g.textAlign='center'; { const tw=g.measureText(label).width, cw=g.canvas.width/(g.getTransform().a||1); fxvTxt(g,label,Math.min(x+w/2,cw-tw/2-4),y+h+9); } g.textAlign='left';      // bigger text must not run off the right edge
 }
 let fxLevel=0;
 function fxvTick(){
@@ -3501,8 +3888,8 @@ function irEnvelope(n){      // dB (0 .. -72) of the impulse response in n slice
 function fxvReverb(v,now){
   const g=v.g, w=v.w, h=v.h; fxvFrame(g,w,h,'Reverb',P.rSize.toFixed(1)+' s   ·   send '+Math.round(P.rMix*100)+'%');
   const x0=30,x1=w-100,y0=26,y1=h-16, pre=P.rPre, tail=P.rSize+.1, tmax=tail+pre, X=t=>x0+t/tmax*(x1-x0), Y=db=>y1-(db+72)/72*(y1-y0);
-  g.font='600 7px "Helvetica Neue",Arial,sans-serif'; g.textAlign='right'; g.lineWidth=1;
-  [0,-20,-40,-60].forEach(db=>{ g.strokeStyle=FXC.grid; g.beginPath(); g.moveTo(x0,Math.round(Y(db))+.5); g.lineTo(x1,Math.round(Y(db))+.5); g.stroke(); g.fillStyle=FXC.txt; g.fillText(db+'',x0-4,Y(db)+2.5); });
+  g.font=(PHONE?'600 ':'700 ')+fxvF(7)+'"Helvetica Neue",Arial,sans-serif'; g.textAlign='right'; g.lineWidth=1;
+  [0,-20,-40,-60].forEach(db=>{ g.strokeStyle=FXC.grid; g.beginPath(); g.moveTo(x0,Math.round(Y(db))+.5); g.lineTo(x1,Math.round(Y(db))+.5); g.stroke(); g.fillStyle=FXC.txt; if(PHONE||db===0||db===-60)g.fillText(db+'',x0-4,Y(db)+2.5); });      // computers: bigger text, so only 0 and -60 (the 4 labels overlapped)
   g.textAlign='center'; const stepS=tmax>6?2:tmax>2.5?1:.5; for(let t=stepS;t<tmax-.05;t+=stepS){ g.strokeStyle=FXC.grid; g.beginPath(); g.moveTo(Math.round(X(t))+.5,y0); g.lineTo(Math.round(X(t))+.5,y1); g.stroke(); g.fillStyle=FXC.txt; g.fillText(t+' s',X(t),y1+10); }
   g.textAlign='left';
   const n=Math.max(60,Math.floor(x1-x0)); if(!v.cache||v.cache.stamp!==irStamp||v.cache.n!==n||!nodes.conv||!nodes.conv.buffer&&v.cache.real){ v.cache={stamp:irStamp,n,env:irEnvelope(n),real:!!(nodes&&nodes.conv&&nodes.conv.buffer)}; }
@@ -3513,13 +3900,75 @@ function fxvReverb(v,now){
   g.lineTo(X(pre+tail),y1); g.closePath(); g.save(); g.globalAlpha=.34*lit; g.fillStyle=grd; g.fill(); g.restore();
   g.beginPath(); for(let c=0;c<n;c++){ const xx=X(pre+c/n*tail), yy=Y(env[c]); c?g.lineTo(xx,yy):g.moveTo(xx,yy); }
   g.save(); g.shadowColor=FXC.cy; g.shadowBlur=9*lit; g.strokeStyle=grd; g.lineWidth=1.8; g.stroke(); g.restore();
-  if(pre>.002){ g.setLineDash([2,3]); g.strokeStyle='rgba(242,182,50,.7)'; g.beginPath(); g.moveTo(Math.round(X(pre))+.5,y0); g.lineTo(Math.round(X(pre))+.5,y1); g.stroke(); g.setLineDash([]); g.fillStyle=FXC.am; g.fillText('PRE '+Math.round(pre*1000)+' ms',X(pre)+4,y1-3); }
+  if(pre>.002){ g.setLineDash([2,3]); g.strokeStyle='rgba(242,182,50,.7)'; g.beginPath(); g.moveTo(Math.round(X(pre))+.5,y0); g.lineTo(Math.round(X(pre))+.5,y1); g.stroke(); g.setLineDash([]); g.fillStyle=FXC.am; fxvTxt(g,'PRE '+Math.round(pre*1000)+' ms',X(pre)+4,y1-3); }
   const tp=now-lastNoteStart-pre;      // where the tail is, counted from the newest note
   if(lastNoteStart>0&&tp>=0&&tp<tail){ const c=Math.min(n-1,Math.floor(tp/tail*n)), xx=X(pre+tp), yy=Y(env[c]), fade=1-tp/tail*.6;
     g.save(); g.strokeStyle='rgba(255,255,255,'+(.22*fade)+')'; g.beginPath(); g.moveTo(xx+.5,y0); g.lineTo(xx+.5,y1); g.stroke();
     g.shadowColor='#fff'; g.shadowBlur=12; g.fillStyle='#fff'; g.beginPath(); g.arc(xx,yy,2.6,0,7); g.fill(); g.restore(); }
   fxvFilterInset(g,w-86,y0-1,72,24,0,P.rDamp,'DAMP '+(P.rDamp>=1000?(P.rDamp/1000).toFixed(1)+' kHz':Math.round(P.rDamp)+' Hz'),'rgba(79,227,214,1)');
   fxvGloss(g,w,h);
+}
+// Chorus (owner 9 Dec, senior designer): the real chorus LFO(s) as moving waves: I and II use the Juno rates from CHENG (x the Rate knob), height = the Depth knob.
+// The modes that are off are drawn faint; OFF = flat faint lines. Nothing is faked: same numbers as updChorus().
+function fxvOffLine(g,w,h){      // r19: an effect that is OFF draws a flat line and a clear OFF (no faint wave that looks alive)
+  const mid=(22+h-8)/2; g.strokeStyle='rgba(150,190,200,.25)'; g.lineWidth=1.5; g.beginPath(); g.moveTo(10,mid); g.lineTo(w-10,mid); g.stroke();
+  g.font='800 '+fxvF(13)+'"Helvetica Neue",Arial,sans-serif'; g.textAlign='center'; g.fillStyle='rgba(200,230,236,.85)'; g.fillText('OFF',w/2,mid-7); g.textAlign='left'; fxvGloss(g,w,h);
+}
+// r22 jury of 6: an OFF effect on computers shows a faded preview of what it would do + "OFF · tap ON" (phones keep the flat line).
+// The state is flipped only while drawing, synchronously; no setter runs, so the sound is untouched.
+function fxvFaded(v,fn,on,off){ on(); try{ fn(v) }finally{ off() }
+  const g=v.g; g.fillStyle='rgba(6,12,15,.62)'; g.fillRect(0,0,v.w,v.h);
+  g.font='800 '+fxvF(12)+'"Helvetica Neue",Arial,sans-serif'; g.textAlign='center'; g.fillStyle='rgba(210,235,240,.92)'; g.fillText('OFF  ·  tap ON',v.w/2,v.h/2+5); g.textAlign='left'; }
+function fxvChorus(v){
+  const g=v.g, w=v.w, h=v.h, m=P.chMode||'Off', t=performance.now()/1000;
+  const on=[m==='I',m==='II',m==='I+II'], names=['I','II','I+II'], cols=['#f08a7a','#4fe3d6','#f2b632'];
+  if(m==='Off'){ if(!PHONE)return fxvFaded(v,fxvChorus,()=>{P.chMode='I'},()=>{P.chMode='Off'}); fxvFrame(g,w,h,'Chorus',''); fxvOffLine(g,w,h); return; }
+  fxvFrame(g,w,h,'Chorus',m==='Off'?'OFF':(m==='I+II'?'I + II':m)+'   ·   '+(CHENG[on.indexOf(true)].rate*P.chRate).toFixed(2)+' Hz');
+  const x0=10,x1=w-10,y0=22,y1=h-8,mid=(y0+y1)/2,amp=(y1-y0)/2*Math.min(1,.35+.65*P.chDepth), span=2.4;      // 2.4 s across the screen
+  g.strokeStyle=FXC.grid; g.lineWidth=1; g.beginPath(); g.moveTo(x0,Math.round(mid)+.5); g.lineTo(x1,Math.round(mid)+.5); g.stroke();
+  [0,1,2].forEach(i=>{ if(!on[i]&&i===2)return; const r=CHENG[i].rate*P.chRate, a=on[i]?amp:amp*.45;
+    g.strokeStyle=on[i]?cols[i]:'rgba(150,190,200,.18)'; g.lineWidth=on[i]?2:1; g.beginPath();
+    for(let x=x0;x<=x1;x+=2){ const tt=t-(x1-x)/(x1-x0)*span, y=mid-Math.sin(2*Math.PI*r*tt+i)*a*(i===2?.5:1); x===x0?g.moveTo(x,y):g.lineTo(x,y); } g.stroke(); });
+  fxvGloss(g,w,h);
+}
+// Flanger / Phaser (senior designer, 9 Dec): the sweep LFO as a moving wave (real rate from flRateHz(), height = Depth); faint when the effect is OFF (Mix 0).
+function fxvFlanger(v){
+  const g=v.g, w=v.w, h=v.h, t=performance.now()/1000, on=P.flMix>0, r=flRateHz();
+  if(!on){ if(!PHONE){ const m0=P.flMix; return fxvFaded(v,fxvFlanger,()=>{P.flMix=.5},()=>{P.flMix=m0}); } fxvFrame(g,w,h,P.flMode||'Phaser',''); fxvOffLine(g,w,h); return; }
+  fxvFrame(g,w,h,P.flMode||'Phaser',on?(P.flSync==='Free'?'':P.flSync+'   ·   ')+r.toFixed(2)+' Hz':'OFF');
+  const x0=10,x1=w-10,y0=22,y1=h-8,mid=(y0+y1)/2,amp=(y1-y0)/2*Math.max(.12,P.flDepth), span=Math.max(2/r,1.5);      // two sweeps across the screen
+  g.strokeStyle=FXC.grid; g.lineWidth=1; g.beginPath(); g.moveTo(x0,Math.round(mid)+.5); g.lineTo(x1,Math.round(mid)+.5); g.stroke();
+  g.strokeStyle=on?FXC.am:'rgba(150,190,200,.22)'; g.lineWidth=on?2:1; g.beginPath();
+  for(let x=x0;x<=x1;x+=2){ const tt=t-(x1-x)/(x1-x0)*span, y=mid-Math.sin(2*Math.PI*r*tt)*amp; x===x0?g.moveTo(x,y):g.lineTo(x,y); } g.stroke();
+  fxvGloss(g,w,h);
+}
+// Sidechain (r12): one bar of the invisible kick's ducking, the same curve as scTick() (pattern, Depth floor, Attack, Release); faint when Kick duck is off.
+function fxvSidechain(v){
+  const g=v.g, w=v.w, h=v.h, on=P.scOn==='On', hits=SC_PATS[P.scPat]||SC_PATS['Four on floor'], step=60/P.bpm/4, bar=step*16;
+  const floor=Math.min(1,Math.max(0,1-P.scDepth)), tau=Math.max(.02,P.scRel)/3, a=Math.min(.12,Math.max(.001,P.scAtk));
+  if(!on){ if(!PHONE){ const o0=P.scOn; return fxvFaded(v,fxvSidechain,()=>{P.scOn='On'},()=>{P.scOn=o0}); } fxvFrame(g,w,h,'Duck',''); fxvOffLine(g,w,h); return; }
+  fxvFrame(g,w,h,'Duck',on?P.scPat:'OFF');
+  const x0=10,x1=w-10,y0=22,y1=h-8, X=t=>x0+t/bar*(x1-x0), Y=v=>y1-v*(y1-y0);
+  g.strokeStyle=FXC.grid; g.lineWidth=1; for(let i=0;i<=4;i++){ const x=Math.round(X(i*bar/4))+.5; g.beginPath(); g.moveTo(x,y0); g.lineTo(x,y1); g.stroke(); }
+  g.strokeStyle=on?FXC.bl:'rgba(150,190,200,.22)'; g.lineWidth=on?2:1; g.beginPath();
+  for(let x=x0;x<=x1;x+=1.5){ const t=(x-x0)/(x1-x0)*bar; let last=-1; hits.forEach(n=>{ if(n*step<=t)last=n*step; });
+    let val=1; if(last>=0){ const d=t-last; val=d<a?1-(1-floor)*d/a:1-(1-floor)*Math.exp(-(d-a)/tau); }
+    x===x0?g.moveTo(x,Y(val)):g.lineTo(x,Y(val)); } g.stroke();
+  fxvGloss(g,w,h);
+}
+// Synth mini screens (owner 9 Dec: "I like the envelopes, bag that"): computers only, in the empty top slot of PWM / FILTER ENV / VCA ENV. Live from P.
+function fxvEnv(v){
+  const g=v.g, w=v.w, h=v.h, f=v.kind==='envF', A=f?P.fA:P.aA, Dd=f?P.fD:P.aD, Su=f?P.fS:P.aS, R=f?P.fR:P.aR, lg=x=>Math.log10(1+Math.max(0,x)*40)/Math.log10(41);
+  const bg=g.createLinearGradient(0,0,0,h); bg.addColorStop(0,'#0f1b20'); bg.addColorStop(1,'#070d10'); g.fillStyle=bg; g.fillRect(0,0,w,h);
+  const a=lg(A),d=lg(Dd),r=lg(R), tot=a+d+r+.25*(a+d+r+.2), k=(w-12)/tot, y0=h-4, y1=5, x=[6,6+a*k,6+(a+d)*k,w-6-r*k,w-6], ys=y0-(y0-y1)*Su;
+  g.beginPath(); g.moveTo(x[0],y0); g.lineTo(x[1],y1); g.lineTo(x[2],ys); g.lineTo(x[3],ys); g.lineTo(x[4],y0); g.strokeStyle='#f2b632'; g.lineWidth=3; g.lineJoin='round'; g.stroke();
+  g.lineTo(x[0],y0); g.fillStyle='rgba(242,182,50,.28)'; g.fill(); fxvGloss(g,w,h);
+}
+function fxvPwm(v){
+  const g=v.g, w=v.w, h=v.h, pw=Math.min(.95,Math.max(.05,P.pw>1?P.pw/100:P.pw)), per=(w-12)/2.5, y0=h-5, y1=5;
+  const bg=g.createLinearGradient(0,0,0,h); bg.addColorStop(0,'#0f1b20'); bg.addColorStop(1,'#070d10'); g.fillStyle=bg; g.fillRect(0,0,w,h);
+  g.strokeStyle='#e6e6e0'; g.lineWidth=3; g.beginPath(); let xx=6; g.moveTo(xx,y0);
+  while(xx<w-6){ g.lineTo(xx,y1); xx=Math.min(w-6,xx+per*pw); g.lineTo(xx,y1); g.lineTo(xx,y0); xx=Math.min(w-6,xx+per*(1-pw)); g.lineTo(xx,y0); } g.stroke(); fxvGloss(g,w,h);
 }
 function fxvDelay(v,now){
   const g=v.g, w=v.w, h=v.h, mode=P.dMode, tl=clamp(60/P.bpm*DIVS[P.div],.01,4.9), tr=clamp(60/P.bpm*DIVS[P.divR==='= L'?P.div:P.divR],.01,4.9)+(mode==='Stereo'?(P.dSpread||0)/1000:0), fb=P.dFb;
@@ -3534,7 +3983,7 @@ function fxvDelay(v,now){
   }
   const last=echoes.reduce((m,e)=>Math.max(m,e.t),0); tEnd=clamp(last*1.06+.05,1.5,8);
   const X=t=>x0+t/tEnd*(x1-x0), beat=60/P.bpm;
-  g.font='600 7px "Helvetica Neue",Arial,sans-serif'; g.textAlign='center';
+  g.font=(PHONE?'600 ':'700 ')+fxvF(7)+'"Helvetica Neue",Arial,sans-serif'; g.textAlign='center';
   for(let b=1;b*beat<tEnd;b++){ const bar=b%4===0; g.strokeStyle=bar?'rgba(150,200,210,.18)':FXC.grid; g.lineWidth=1; g.beginPath(); g.moveTo(Math.round(X(b*beat))+.5,y0); g.lineTo(Math.round(X(b*beat))+.5,y1); g.stroke(); if(bar){ g.fillStyle=FXC.txt; g.fillText(b/4+' bar',X(b*beat),y1+10); } }
   g.textAlign='left'; g.strokeStyle='rgba(150,200,210,.25)'; g.beginPath(); g.moveTo(x0,Math.round(ym)+.5); g.lineTo(x1,Math.round(ym)+.5); g.stroke();
   g.fillStyle=FXC.txt; g.fillText('L',3,y0+8); g.fillText('R',3,y1-2);
@@ -3556,7 +4005,7 @@ function fxvDelay(v,now){
   const t=performance.now(); if(t-(fxvLoop.t||0)<33)return; fxvLoop.t=t;
   if(document.hidden||!FXV.length)return; fxvTick();
   const now=ctx?ctx.currentTime:0;
-  FXV.forEach(v=>{ if(!v.cv.offsetParent||!fxvSize(v))return; v.kind==='rev'?fxvReverb(v,now):fxvDelay(v,now); });
+  FXV.forEach(v=>{ if(!v.cv.offsetParent||!fxvSize(v))return; v.kind==='rev'?fxvReverb(v,now):v.kind==='cho'?fxvChorus(v):v.kind==='fl'?fxvFlanger(v):v.kind==='sc'?fxvSidechain(v):v.kind==='envF'||v.kind==='envA'?fxvEnv(v):v.kind==='pwm'?fxvPwm(v):fxvDelay(v,now); });
 })();
 ['Chorus','Dub delay','Reverb','Flanger / Phaser','Sidechain'].forEach(t=>{ const e=[...document.querySelectorAll('#grid .sec')].find(x=>x.dataset.t===t); if(e)e.classList.add('rack'); });
 // Ring knobs for the rack sections: each one drives the real (hidden) slider of its control, so values, presets, MIDI and saving work as before.
@@ -3587,6 +4036,21 @@ setInterval(()=>{ if(!document.hidden)RKS.forEach(f=>f()); },120);      // slide
   if(ms){ const sel=ms.querySelector('select'), seg=document.createElement('div'); seg.className='seg'; const bs=[...sel.options].map(o=>{ const b=document.createElement('button'); b.type='button'; b.textContent=o.value; b.onclick=()=>{ sel.value=o.value; sel.dispatchEvent(new Event('change')); }; seg.appendChild(b); return b; });
     const sync=()=>bs.forEach(b=>b.classList.toggle('on',b.textContent===sel.value)); sync(); setInterval(sync,200); ms.parentNode.insertBefore(seg,ms); }
 }
+fxvAdd('Chorus','cho','Chorus: the chorus LFO as a moving wave - I and II at their own rates, height = Depth; the modes that are off are faint.');
+fxvAdd('Flanger / Phaser','fl','Flanger / Phaser: the sweep as a moving wave at its real rate, height = Depth; faint when OFF.');
+{ const sec=[...document.querySelectorAll('#grid .sec')].find(x=>x.dataset.t==='Sidechain');      // r12: one ON/OFF style - Kick duck gets the same header pill as delay / reverb / flanger
+  if(sec&&setters.scOn){ const w=document.createElement('div'); w.className='btns fxon scpill'; const b=document.createElement('button'); b.title='Kick duck on / off'; w.appendChild(b); sec.appendChild(w);
+    const show=()=>b.classList.toggle('on',P.scOn==='On'), prev=setters.scOn; setters.scOn=v=>{prev(v);show()}; show();
+    b.onclick=()=>{ setters.scOn(P.scOn==='On'?'Off':'On'); updSC(); b.blur(); }; } }
+{ const sec=[...document.querySelectorAll('#grid .sec')].find(x=>x.dataset.t==='Chorus');      // r13: chorus header ends like the other four: a state pill (I / II / I+II / OFF)
+  if(sec&&setters.chMode){ const w=document.createElement('div'); w.className='btns fxon chpill'; const b=document.createElement('button'); b.title='Chorus on / off (remembers I / II)'; w.appendChild(b); sec.appendChild(w);
+    let last=P.chMode!=='Off'?P.chMode:'I';
+    const show=()=>{ const on=P.chMode!=='Off'; if(on)last=P.chMode; b.classList.toggle('on',on); b.dataset.s=on?'ON':'OFF'; /* r19: ON/OFF only - the I/II keys show the mode */ }, prev=setters.chMode; setters.chMode=v=>{prev(v);show()}; show();
+    b.onclick=()=>{ setters.chMode(P.chMode==='Off'?last:'Off'); updChorus(); b.blur(); }; } }
+if(!PHONE)[['PWM','pwm','Pulse width: the shape of the pulse wave'],['Filter env','envF','Filter envelope: Attack, Decay, Sustain, Release as a shape'],['VCA env','envA','Volume envelope: Attack, Decay, Sustain, Release as a shape']].forEach(([t,kind,tip])=>{
+  const sec=[...document.querySelectorAll('#rowA>.sec')].find(x=>x.dataset.t===t), st=sec&&sec.querySelector(':scope>.stop'); if(!st||st.children.length)return;
+  const cv=document.createElement('canvas'); cv.className='mini'; cv.title=tip; st.appendChild(cv); FXV.push({cv,g:cv.getContext('2d'),kind,w:0,h:0,k:1,cache:null}); });
+fxvAdd('Sidechain','sc','Sidechain: one bar of ducking from the invisible kick - pattern, Depth, Attack and Release; faint when Kick duck is off.');
 fxvAdd('Dub delay','del','Delay: every echo as a bar at its time (left up, right down), the Lo cut and Tone curve, and a cursor that sweeps after each note.');
 fxvAdd('Reverb','rev','Reverb: the decay of the reverb tail in dB, tinted by Damp, with the pre-delay gap and a light that follows each note.');
 
@@ -3611,11 +4075,12 @@ class JunoVCF extends AudioWorkletProcessor{
     let s1=this.s1,s2=this.s2,s3=this.s3,s4=this.s4,r=this.rnd,G=0,B=0,G2=0,G3=0,G4=0;
     for(let i=0;i<out.length;i++){
       if(i===0||((nf||nd)&&(i&3)===0)){                       // coefficients every 4 samples when modulated
-        let fc=fr[nf?i:0]*Math.pow(2,dt[nd?i:0]/1200); fc=fc<8?8:fc>fmax?fmax:fc;
+        let fc=fr[nf?i:0]*Math.pow(2,dt[nd?i:0]/1200); fc=!(fc>=8)?8:fc>fmax?fmax:fc;      // !(fc>=8) also catches NaN (Safari passes NaN params through)
         const g=Math.tan(piT*fc); G=g/(1+g); B=1/(1+g); G2=G*G; G3=G2*G; G4=G3*G;
       }
       r=(r*1103515245+12345)&0x7fffffff;                       // tiny noise floor: lets resonance self-start
-      const x=(inp?inp[i]:0)+(r/0x7fffffff-.5)*2e-5;
+      let xi=inp?inp[i]:0; if(!(xi>-64&&xi<64))xi=0;      // NaN / Infinity in = silence, never poison the state
+      const x=xi+(r/0x7fffffff-.5)*2e-5;
       const S=B*(G3*s1+G2*s2+G*s3+s4);
       const y4lin=(G4*x+S)/(1+k*G4);
       const u=Math.tanh(x-k*y4lin);
@@ -3623,6 +4088,7 @@ class JunoVCF extends AudioWorkletProcessor{
       v=(y1-s2)*G; const y2=v+s2; s2=y2+v;
       v=(y2-s3)*G; const y3=v+s3; s3=y3+v;
       v=(y3-s4)*G; const y4=v+s4; s4=y4+v;
+      if(!(y4>-64&&y4<64)){ s1=s2=s3=s4=0; out[i]=0; continue; }      // 11 Dec Safari fix: a bad value resets the filter instead of reaching the echo / reverb (where it stayed forever)
       out[i]=y4*comp;                                          // partial make-up for the bass the resonance takes
     }
     this.s1=s1;this.s2=s2;this.s3=s3;this.s4=s4;this.rnd=r;
@@ -4069,6 +4535,7 @@ function trigger(id,midi,el){
 function press(id,midi,el){
   if(active[id])return;
   ensureAudio();
+  if(ctx&&lfoBars()&&!seq.on&&id!=='demo'){ const now=ctx.currentTime; if(!Object.keys(active).length&&now-lfoKeyT>60/P.bpm*4)lfoRestart(now); lfoKeyT=now; }      // LFO Sync, playing the keys: the first chord after a bar of silence starts the arc from its dark end
   if(seq.rec&&!arp.on)seqRecNote(midi);      // REC: also write it into the sequencer (with the arp on, arpFire writes what is heard)
   if(arp.on){ arpPress(id,midi,el); return; }
   if(P.vmode==='Unison'){            // mono, last note wins
@@ -4750,7 +5217,7 @@ clickBtn.onclick=()=>{ clickOn=!clickOn; clickBtn.classList.toggle('on',clickOn)
 const recBox=document.getElementById('recBarBox'), rmRec=document.getElementById('rmRec'), rmLoop=document.getElementById('rmLoop');
 function recModeSet(m,save){ recBox.dataset.mode=m; setTimeout(()=>{ try{ mixFocusUpd(!!save); }catch(e){} },0); rmRec.classList.toggle('on',m==='rec'); rmLoop.classList.toggle('on',m==='loop'); if(save){ try{ localStorage.setItem('dubChords106.recMode',m); }catch(e){} } }
 rmRec.onclick=()=>{ recModeSet('rec',1); rmRec.blur(); }; rmLoop.onclick=()=>{ recModeSet('loop',1); rmLoop.blur(); };
-try{ if(localStorage.getItem('dubChords106.recMode')==='loop')recModeSet('loop'); }catch(e){}
+{ let m='loop'; try{ if(localStorage.getItem('dubChords106.recMode')==='rec')m='rec'; }catch(e){} recModeSet(m); }      // LOOP first and by default (owner 11 Dec); REC if this browser picked it
 function recClick(t,f,lv){
   const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=f;
   g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(lv||.22,t+.002); g.gain.exponentialRampToValueAtTime(.0001,t+.07);
@@ -4877,6 +5344,9 @@ function encodeMidi(){
     const t1=Math.min(end-1,tk(a)); let t2=Math.min(end,tk(z)); if(t2<=t1)t2=t1+1;
     ev.push({t:t1,o:2,b:[0x90,nr.midi&127,Math.max(1,Math.min(127,nr.vel))]}); ev.push({t:t2,o:1,b:[0x80,nr.midi&127,0]});
   });
+  return midiBlob(ev,end);
+}
+function midiBlob(ev,end){      // a one-track MIDI file from note / tempo events (REC and LOOP)
   ev.sort((a,b)=>a.t-b.t||a.o-b.o);
   const vlq=n=>{ const o=[n&127]; while((n>>=7))o.unshift((n&127)|128); return o; };
   const trk=[0,0xFF,0x03,15,...'Dub Chords 106'.split('').concat([' ']).map(c=>c.charCodeAt(0)), 0,0xFF,0x58,4,4,2,24,8];
@@ -4932,7 +5402,7 @@ function lpUI(){
   loopLen.disabled=busy||has;
   loopPlay.disabled=busy||!has; loopPlay.innerHTML=lp.playing?'&#9632; STOP':'&#9654; PLAY';
   if(lp.busy&&!busy)loopAdd.disabled=true;      // being stretched to a new tempo
-  loopUndo.disabled=loopClear.disabled=loopWav.disabled=loopStems.disabled=busy||!has;
+  loopUndo.disabled=loopClear.disabled=loopWav.disabled=loopStems.disabled=busy||!has; { const lm=document.getElementById('loopMid'); if(lm)lm.disabled=busy||!lp.layers.some(l=>l.notes&&l.notes.length); }
   lpMixUI();
 }
 // A layer is heard if it is not muted, and when any layer is soloed only the soloed layers are heard.
@@ -5111,19 +5581,19 @@ async function lpStart(kind){
 }
 function lpCancel(msg){
   cdCancel();
-  clearInterval(lp.timer); lp.timer=null; lp.collect=false; lp.chunks=[]; if(rec.tap)rec.tap.port.postMessage(false);
+  clearInterval(lp.timer); lp.timer=null; lp.collect=false; lp.chunks=[]; recHook.onNote=null; if(rec.tap)rec.tap.port.postMessage(false);
   lp.state='idle'; loopProg.style.width='0'; lpUI(); lpSay(msg||'Cancelled.');
 }
 function lpTick(){
   if(!ctx)return; const now=ctx.currentTime, n=lp.layers.length+1, what=lp.kind==='first'?'loop':'layer '+n;
   if(lp.state==='armed'){
-    if(lp.start-now<.2){ lpHear={}; lp.collect=true; rec.tap.port.postMessage(true); lp.state='recording'; lpUI(); }
+    if(lp.start-now<.2){ lpHear={}; lp.collect=true; rec.tap.port.postMessage(true); lp.state='recording'; lp.pre=[...liveNotes]; lp.notes=[]; recHook.onNote=nr=>lp.notes.push(nr); lpUI(); }      // notes for the loop MIDI
     else lpSay(lp.kind==='first'?'Count-in…  recording starts on the next bar line. Play now.':'Layer '+n+' starts when the loop comes round. Play now.');
   } else if(lp.state==='recording'){
     const el=now-lp.start, bar=Math.min(lp.bars,Math.max(0,Math.floor(el/(lp.period/lp.bars)))+1);
     loopProg.style.width=Math.max(0,Math.min(100,el/lp.period*100))+'%';
     lpSay(now<lp.start?'Get ready…':'Recording '+what+'  ·  bar '+bar+' of '+lp.bars);
-    if(el>=lp.period){ lp.state='tail'; lpUI(); lpSay('Catching the delay and reverb tail…'); }
+    if(el>=lp.period){ lp.state='tail'; recHook.onNote=null; lpUI(); lpSay('Catching the delay and reverb tail…'); }
   } else if(lp.state==='tail'){
     loopProg.style.width='100%';
     if(now>=lp.start+lp.period+LOOP_TAIL+.1)lpFinish();
@@ -5143,7 +5613,7 @@ function lpFinish(){
   if(pk<1e-3){ lpUI(); loopProg.style.width='0'; lpSay('Nothing was recorded. Play something while it records, and make sure the sound is on.'); return; }
   const buf=ctx.createBuffer(2,N,sr); buf.copyToChannel(L.subarray(0,N),0); buf.copyToChannel(R.subarray(0,N),1);
   let dobuf=null; if(hasDry){ dobuf=ctx.createBuffer(2,N,sr); dobuf.copyToChannel(dL.subarray(0,N),0); dobuf.copyToChannel(dR.subarray(0,N),1); }      // never played: only for the DRY export
-  const layer={buf,obuf:buf,obpm:lp.bpm0,pbpm:lp.bpm0,src:null,gain:null,vol:1,mute:false,eq:[0,0,0],dobuf,tag:lpGuessTag()}; lp.layers.push(layer); lp.playing=true; lpPlayLayer(layer); if(lp.layers.length===1)setTimeout(()=>{ try{ mixFocusUpd(true); }catch(e){} },0);      // obuf / obpm: the recording and its tempo; buf / pbpm: what plays now and the tempo it was made for
+  const layer={buf,obuf:buf,obpm:lp.bpm0,pbpm:lp.bpm0,src:null,gain:null,vol:1,mute:false,eq:[0,0,0],dobuf,tag:lpGuessTag(),notes:lpNotes()}; lp.layers.push(layer); lp.playing=true; lpPlayLayer(layer); if(lp.layers.length===1)setTimeout(()=>{ try{ mixFocusUpd(true); }catch(e){} },0);      // obuf / obpm: the recording and its tempo; buf / pbpm: what plays now and the tempo it was made for
   lpPersist(); lpUI(); loopProg.style.width='0';
   lpSay('Layer '+lp.layers.length+' is looping  ·  '+lp.bars+' bar'+(lp.bars>1?'s':'')+' at '+bpmFmt(lp.bpm0)+' BPM. Press + LAYER to add another.');
 }
@@ -5295,7 +5765,7 @@ function lpPersist(){ clearTimeout(lpSaveT); lpSaveT=setTimeout(async()=>{
   try{
     const db=await lpDb(), tx=db.transaction('kv','readwrite'), st=tx.objectStore('kv');
     if(!lp.layers.length)st.delete('loop');
-    else st.put({v:2,bars:lp.bars,bpm0:lp.bpm0,period:lp.period,layers:lp.layers.map(l=>Object.assign({L:l.obuf.getChannelData(0).slice(),R:l.obuf.getChannelData(1).slice(),sr:l.obuf.sampleRate,bpm:l.obpm,vol:l.vol,mute:!!l.mute,solo:!!l.solo,eq:(l.eq||[0,0,0]).slice(),fx:(l.fx||[0,0]).slice(),tag:l.tag||'',flt:l.flt||0},l.dobuf?{DL:l.dobuf.getChannelData(0).slice(),DR:l.dobuf.getChannelData(1).slice()}:{}))},'loop');      // the original recordings and their tempos; stretched copies are remade
+    else st.put({v:2,bars:lp.bars,bpm0:lp.bpm0,period:lp.period,layers:lp.layers.map(l=>Object.assign({L:l.obuf.getChannelData(0).slice(),R:l.obuf.getChannelData(1).slice(),sr:l.obuf.sampleRate,bpm:l.obpm,vol:l.vol,mute:!!l.mute,solo:!!l.solo,eq:(l.eq||[0,0,0]).slice(),fx:(l.fx||[0,0]).slice(),tag:l.tag||'',flt:l.flt||0,notes:l.notes||[]},l.dobuf?{DL:l.dobuf.getChannelData(0).slice(),DR:l.dobuf.getChannelData(1).slice()}:{}))},'loop');      // the original recordings and their tempos; stretched copies are remade
     tx.oncomplete=()=>db.close();
   }catch(e){}
 },400); }
@@ -5312,7 +5782,7 @@ async function lpRestore(){
     if(!o||!o.layers||!o.layers.length||lp.layers.length||lp.state!=='idle')return;
     const oc=new OfflineAudioContext(2,1,o.layers[0].sr);      // only used to make AudioBuffers; they play in any context, so no audio has to start at page load
     o.layers.forEach(d=>{ const buf=oc.createBuffer(2,d.L.length,d.sr), b=d.bpm||o.bpm0; buf.copyToChannel(d.L,0); buf.copyToChannel(d.R,1); let dobuf=null; if(d.DL&&d.DR&&d.DL.length===d.L.length){ dobuf=oc.createBuffer(2,d.DL.length,d.sr); dobuf.copyToChannel(d.DL,0); dobuf.copyToChannel(d.DR,1); }      // DL / DR: the dry copy, only in layers recorded since 16 Nov
-      lp.layers.push({buf,obuf:buf,obpm:b,pbpm:b,src:null,gain:null,vol:d.vol,mute:d.mute,solo:d.solo,eq:Array.isArray(d.eq)&&d.eq.length===3?d.eq.slice():[0,0,0],fx:Array.isArray(d.fx)&&d.fx.length===2?d.fx.slice():[0,0],flt:+d.flt||0,tag:LP_TAGS.includes(d.tag)?d.tag:'',dobuf}); });
+      lp.layers.push({notes:Array.isArray(d.notes)?d.notes:[],buf,obuf:buf,obpm:b,pbpm:b,src:null,gain:null,vol:d.vol,mute:d.mute,solo:d.solo,eq:Array.isArray(d.eq)&&d.eq.length===3?d.eq.slice():[0,0,0],fx:Array.isArray(d.fx)&&d.fx.length===2?d.fx.slice():[0,0],flt:+d.flt||0,tag:LP_TAGS.includes(d.tag)?d.tag:'',dobuf}); });
     Object.assign(lp,{bars:o.bars,bpm0:o.bpm0,period:o.bars*4*60/o.bpm0,want:o.bars,playing:false,restored:true}); loopLen.value=lp.want;
     lpUI(); lpSay('Your loop is back  ·  '+lp.layers.length+' layer'+(lp.layers.length>1?'s':'')+', '+lp.bars+' bar'+(lp.bars>1?'s':'')+' at '+bpmFmt(lp.bpm0)+' BPM. Press PLAY.');
     lpFollow(true); lpWantPlay();
@@ -5356,6 +5826,18 @@ loopPlay.onclick=()=>{
 loopUndo.onclick=()=>{ const l=lp.layers.pop(); if(l)lpDropLayer(l); lpPersist(); if(!lp.layers.length)lpClear('Removed the last layer. Press LOOP to start again.'); else{ lpUI(); lpSay('Removed the last layer  ·  '+lp.layers.length+' left.'); } loopUndo.blur(); };
 loopClear.onclick=()=>{ lpClear(); loopClear.blur(); };
 const lpDryTag=()=>fxDry&&lp.layers.some(l=>l.dobuf)?'-dry':'';
+// LOOP MIDI (owner 11 Dec "yes to midi"): each layer keeps the notes played while it recorded, as fractions of the loop; this writes them all as one MIDI loop
+function lpNotes(){ const S=lp.start, E=lp.start+lp.period, out=[];
+  [...(lp.pre||[]),...(lp.notes||[])].forEach(nr=>{ const a=Math.max(nr.t0,S), z=nr.off==null?E:Math.min(nr.off,E); if(z<=S||a>=E-.002)return;
+    out.push({m:nr.midi&127,v:Math.max(1,Math.min(127,nr.vel)),b0:(a-S)/lp.period,b1:(z-S)/lp.period}); });
+  lp.pre=lp.notes=null; recHook.onNote=null; return out; }
+if(window.__PLUGIN)document.getElementById('loopMid').style.display='none';      // the app's looper runs in the engine: no notes here for a loop MIDI (yet)
+document.getElementById('loopMid').onclick=function(){ this.blur(); if(!lp.layers.length)return;
+  const end=lp.bars*4*REC_PPQ, us=Math.round(60e6/lp.bpm0), ev=[{t:0,o:0,b:[0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255]}], solo=lp.layers.some(l=>l.solo);
+  lp.layers.forEach(l=>{ if(l.mute||(solo&&!l.solo))return; (l.notes||[]).forEach(n=>{ const t1=Math.min(end-1,Math.round(n.b0*end)); let t2=Math.min(end,Math.round(n.b1*end)); if(t2<=t1)t2=t1+1;
+    ev.push({t:t1,o:2,b:[0x90,n.m,n.v]}); ev.push({t:t2,o:1,b:[0x80,n.m,0]}); }); });
+  const a=document.createElement('a'); a.href=URL.createObjectURL(midiBlob(ev,end)); a.download='dub-chords-loop-'+Math.round(lp.bpm0)+'bpm-'+lp.bars+'bars.mid'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); };
 loopWav.onclick=async()=>{
   loopWav.blur();
   if(lp.layers.length){ if(!lp.layers.some(lpAudible))lpSay('Every layer is muted, so the mix would be silent.'); else{ const tag=lpDryTag(); lpSave(await lpMix(!!tag),lpName(tag+'.wav')); } }
@@ -5947,8 +6429,14 @@ function seqPop(i){
   seqPopClose(); genClose(); seqPopStep=i; seqCell(i).el.classList.add('pop'); seqPopRender();
   seqPopEl.style.display='block';
   const box=document.getElementById('seq').getBoundingClientRect(), g=seqEl.grid.getBoundingClientRect(), c=seqCell(i).el.getBoundingClientRect();
+  if(PHONE){      // phones: fixed on screen under the steps, scrolling inside (see the CSS note)
+    const vh=(window.visualViewport&&visualViewport.height)||innerHeight;      // it may cover the keyboard (you edit a step, you don't play keys), never the steps
+    const top=Math.max(8,Math.min(g.bottom+6,vh*.55));
+    seqPopEl.style.top=top+'px'; seqPopEl.style.left='8px'; seqPopEl.style.maxHeight=Math.max(200,vh-top-8)+'px'; seqPopEl.scrollTop=0;
+  } else {
   seqPopEl.style.top=(g.bottom-box.top+6)+'px';
   seqPopEl.style.left=Math.max(8,Math.min(box.width-seqPopEl.offsetWidth-8,c.left-box.left-20))+'px';
+  }
 }
 document.addEventListener('pointerdown',e=>{ if(seqPopStep>=0&&!seqPopEl.contains(e.target)&&!e.target.closest('.spitch'))seqPopClose(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape')seqPopClose(); });
@@ -6101,6 +6589,7 @@ function seqTick(){
     }
     const i=((n-seq.startN)%seq.len+seq.len)%seq.len, sw=straight&&n%2!==0?(seq.swing/100-.5)*2*stepDur:0, t=Math.max(t0+sw,now+.002);
     if(i===0&&seq.recArm&&n>seq.startN-1&&t0>=(seq.recAt||0)-.02){ seq.recArm=false; seq.rec=true; seq.recPass.clear(); seq.recSkip.clear(); seqRecBtn.classList.remove('arm'); seqRecBtn.classList.add('on'); }   // armed REC begins on the pattern's step 1
+    { const lb=lfoBars(); if(lb&&((n-seq.startN)%(barSteps*lb)+barSteps*lb)%(barSteps*lb)===0)lfoRestart(t0); }      // LFO Sync: back to the dark end of the cycle on every phrase line
     if(seq.recSkip.delete(n)){}else seqFire(t,i,stepDur); seq.marks.push({t:t0,i}); if(seq.marks.length>4000)seq.marks.splice(0,seq.marks.length-2000); seq.lastT=t0; seq.lastN=n;      // (the screen trims the list as it plays; with the page hidden nothing does)
   }
 }
@@ -6445,7 +6934,7 @@ const bigK=VW=>VW>=2400?(bigSOver||Math.min(2,VW/1920)):0;
 // the person's choice is remembered (dubChords106.wide = 1 / 0). Synth + Effects side by side; scale from the window height (the whole page ~1650 css px tall), panel up to WIDE_MAX wide, centred.
 let WIDE_PREF='auto'; try{ const v=localStorage.getItem('dubChords106.wide'); if(v==='1'||v==='0')WIDE_PREF=v; }catch(e){}
 /* 17 Nov: WIDE is no longer switched on by itself on ultrawide screens (synth-first single column fills them); the WIDE button still turns it on */
-const wideOn=()=>!PHONE&&viewW()>=2400&&WIDE_PREF==='1';
+const wideOn=()=>false;      // 9 Dec owner: no side-by-side layout (it splits the synth into 2 rows); WIDE button hidden everywhere, old saved setting ignored
 let bigFoldS=0;      // 17 Nov: the scale foldView picked on big screens (0 = none yet)
 const WIDE_MAX=3700, wideScale=()=>bigFoldS||Math.max(1,Math.min(2,innerHeight/1650,(viewW()-16)/3300)); let wideApplied=false;
 function wideSet(on){ WIDE_PREF=on?'1':'0'; try{ localStorage.setItem('dubChords106.wide',WIDE_PREF); }catch(e){} bigSOver=0; wideApplied=false; lockWidth(); foldView(); }   // scale of the big-screen layout (0 = not a big screen)
@@ -6456,7 +6945,7 @@ function lockWidth(){ if(PHONE)return; synthEl.style.width=''; synthEl.style.min
   let w0=0; [[0,0],[1,0],[1,1]].forEach(([j,d])=>{ cl.toggle('juno',!!j); cl.toggle('dm',!!d); w=Math.max(w,synthEl.offsetWidth); if(!j&&!d)w0=synthEl.offsetWidth; }); cl.toggle('juno',wasJ); cl.toggle('dm',wasD);
   if(wasL)de.classList.add('jline'); if(wasF)de.classList.add('jfold');
   const W=wideOn(); if(W)bigSOver=wideScale(); else if(wideApplied)bigSOver=0; wideApplied=W;
-  BIG=BIG_PREF==='1'||(BIG_PREF==='auto'&&((viewW()-16)/(w0+80)<BIG_AUTO_BELOW||bigK(viewW())>0)); de.classList.toggle('big',BIG); de.classList.toggle('wide',W&&BIG); { const wb=document.getElementById('wideBtn'); if(wb)wb.style.display=(!PHONE&&viewW()>=2400)?'':'none'; }
+  BIG=BIG_PREF==='1'||(BIG_PREF==='auto'&&((viewW()-16)/(w0+80)<BIG_AUTO_BELOW||bigK(viewW())>0)); de.classList.toggle('big',BIG); de.classList.toggle('wide',W&&BIG); { const wb=document.getElementById('wideBtn'); if(wb)wb.style.display='none'; }      // owner 9 Dec: WIDE hidden at every size
   const mp=midPlan(); synthEl.style.width=(BIG?(bigK(viewW())?Math.min(W?WIDE_MAX:BIG_PANEL_MAX,Math.round((viewW()-16)/bigK(viewW()))):mp?mp.w:Math.min(w+80,Math.round(PANEL_W/SIZE_Z[sizeLvl]))):w+80)+'px'; document.body.dataset.locked='1'; fit(); if(!wasL)mainFit(); }   // +80: headroom for text that grows later (chord name, status lines)
    // a fixed width: later text changes can't move the scale
 // Leaving Juno / DeepMind view puts the patch back: every control the view changed returns to the patch's own value, but a control you moved
@@ -7035,6 +7524,13 @@ const DEMOS={
     seq:()=>{ const steps=Array.from({length:64},()=>({s:0,d:0})), CH=[[57,60,64],[57,62,65],[57,60,64],[55,59,64]];
       CH.forEach((n,bar)=>[5,13].forEach(k=>{ steps[bar*16+k-1]=Object.assign({s:k===5&&bar===0?2:1,d:0,n:n.slice()},bar===3&&k===13?{r:2}:{}); }));
       return {steps,len:64,rate:'1/16',gate:.35,swing:54,oct:0}; }},
+  // Cold Arc Dub 16 (11 Dec 2026, owner: "add this phrase as a demo"): the stab test-page phrase. Dm7 / Dm7 / Cmaj7 / Bbmaj7 twice over 8 bars, sparse so the
+  // stereo echoes are heard: odd bars one stab on beat 1, even bars beat 1 + the "and" of beat 3 (step 11), gate 55%. Sound: Arc Breath Hollow Pluck (owner's
+  // best; LFO Sync 4 bars = dark -> bright -> dark per phrase). ownTempo: brings its own 118 BPM (the tempo the owner approved the stabs at).
+  'Cold Arc Dub 16':{preset:null,chords:false,ownTempo:true,params:()=>Object.assign({},DUB_STABS['Arc Breath Hollow Pluck'],{bpm:118,vmode:'Poly 1',porta:0,strum:0}),
+    seq:()=>{ const steps=Array.from({length:128},()=>({s:0,d:0})), CH=[[50,53,57,60],[50,53,57,60],[48,52,55,59],[46,50,53,57]];
+      for(let b=0;b<8;b++)(b%2?[1,11]:[1]).forEach(k=>{ steps[b*16+k-1]={s:1,d:0,n:CH[b%4].slice()}; });
+      return {steps,len:128,rate:'1/16',gate:.55,swing:50,oct:0}; }},
   // DRUM demos: one drum sound and its pattern each (Drums tab), 16ths at 124 BPM, so a beat starts in one click. [steps 1-16 that hit, steps that accent, swing, extras]
   // Since 16 Nov 2026 each plays the drum's "(voice)" twin (same name, the editable engine: DRUM VIEW opens on it with its macros and paths); the old fixed
   // drums stay in the Drums tab. extras = {step: {p: chance %, r: ratchet hits}} on a few of them.
@@ -7101,7 +7597,7 @@ function demoLoad(name,keepTempo){      // keepTempo: picking a demo from the me
 function demoInit(){
   const sel=document.getElementById('demoSel'); sel.innerHTML='';
   // shown in the menu; the others are kept in DEMOS (add their names here to bring them back)
-  const SHOWN=['Groove 04','Demo 01','Bass 05','Dark Keys 06','Motion Lead 07','Rolling Lead 08','Xpander Chords 09','Dancefloor 10','Arpeggiato Dreams 11','Skyline 12','Tape Dub 13','Reggae Skank 14','Reggae Scream 15','Bright Chord Stabs','House drums · 16 bars','Bass and chords · Am F C G'];
+  const SHOWN=['Groove 04','Demo 01','Bass 05','Dark Keys 06','Motion Lead 07','Rolling Lead 08','Xpander Chords 09','Dancefloor 10','Arpeggiato Dreams 11','Skyline 12','Tape Dub 13','Reggae Skank 14','Reggae Scream 15','Cold Arc Dub 16','Bright Chord Stabs','House drums · 16 bars','Bass and chords · Am F C G'];
   Object.keys(DEMOS).filter(n=>DEMOS[n].drum).forEach(n=>SHOWN.push(n));
   SHOWN.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; sel.appendChild(o); });
   sel.value='Groove 04';      // opening demo: loads on a first visit (a saved session from a refresh still comes back as it was)
@@ -7188,7 +7684,9 @@ demoInit();
     Object.keys(DEMOS).forEach(n=>out.push(['X:'+n,()=>DEMOS[n].params()])); return out; }
   function shBase(id){ if(!id)return Object.assign({},DEFAULTS); const i=id.indexOf(':'), c=id.slice(0,i), n=id.slice(i+1);
     if(c==='X')return Object.assign({},DEFAULTS,DEMOS[n]?DEMOS[n].params():{});
-    const g=SH_GRP[c], b=g&&xyBank(true).find(x=>x[0]===g); return Object.assign({},DEFAULTS,b&&b[1][n]?b[1][n]():{}); }
+    const g=SH_GRP[c], b=g&&xyBank(true).find(x=>x[0]===g); if(b&&b[1][n])return Object.assign({},DEFAULTS,b[1][n]());
+    const m=/ Stab$/.test(n)&&xyBank(true).find(x=>x[1][n.replace(/ Stab$/,'')]);      // 11 Dec: the Dub Pads '<name> Stab' copies were removed; old links fall back to the stab itself
+    return Object.assign({},DEFAULTS,m?m[1][n.replace(/ Stab$/,'')]():{}); }
   const shCut=q=>Object.assign({},q,{steps:q.steps.slice(0,q.len)});
   function shDemoSeq(q){ if(!q||q.sl)return null; const me=JSON.stringify(seqClean(shCut(q)));
     return Object.keys(DEMOS).find(n=>{ try{ const d=DEMOS[n].seq(); return JSON.stringify(seqClean(shCut(d)))===me; }catch(e){ return false; } })||null; }
@@ -7748,11 +8246,11 @@ function foldSet(d,on){ d.open=on; d.els().forEach(e=>e.classList.toggle('fz',!o
 function foldRefit(){ try{ if(PHONE)fit(); else mainFit(); }catch(e){} try{ simpleFit(); }catch(e){} try{ if(!PHONE&&document.documentElement.classList.contains('jline'))junoFit(); }catch(e){} }      // Juno / DeepMind view: refit the one-row panel after a fold change (EFFECTS open used to leave it wrapped in two rows)
 function foldMake(){
   if(fold.made)return; fold.made=true;
-  const seqtop=document.querySelector('#seq .seqtop'), KEEP_P=['.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#shareBtn','#pasteBtn','.fpat','#seqSnd'], KEEP_C=['.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#seqSlots','#pasteBtn','.fpat','#seqSnd','#stepsBtn'];
+  const seqtop=document.querySelector('#seq .seqtop'), KEEP_P=['.tbT','.tbMore','.tbBr','.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#shareBtn','#pasteBtn','.fpat','#seqSnd'], KEEP_C=['.tbT','.tbMore','.tbBr','.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#seqSlots','#pasteBtn','.fpat','#seqSnd','#stepsBtn'];
   const btn=document.createElement('button'); btn.type='button'; btn.className='fpat'; btn.title='Pattern tools: rate, steps, slots A-D, gate, swing, octave, transpose, shift, random, clear, MIDI in, undo, build, edit, CLIP';
   btn.innerHTML='PATTERN <span class="ftri">▸</span>';
   const share=document.getElementById('shareBtn'), rec=document.getElementById('seqRec'); (share&&share.parentNode===seqtop?share:rec).after(btn);
-  if(PHONE||IPAD){ const xb=document.createElement('button'); xb.type='button'; xb.id='xyHero'; xb.className='xyhero'; xb.textContent='✦ XY PAD'; xb.title='Play the sound with your finger: slide on the pad to open the filter and add echo';
+  if(PHONE){ const xb=document.createElement('button'); xb.type='button'; xb.id='xyHero'; xb.className='xyhero'; xb.textContent='✦ XY PAD'; xb.title='Play the sound with your finger: slide on the pad to open the filter and add echo';
     let seen=false; try{ seen=!!localStorage.getItem('dubChords106.xySeen'); }catch(e){} if(!seen)xb.classList.add('new');
     xb.onclick=()=>{ xyOpen('xy'); xb.blur(); }; btn.after(xb); }
   const pat={id:'pattern',btn,open:true,els:()=>{ const K=PHONE?KEEP_P:KEEP_C; return [...seqtop.children].filter(c=>!K.some(s=>c.matches(s))); }};
@@ -7769,7 +8267,7 @@ function foldMake(){
     sq.after(wrap); const d=bar('scope','Scope','The waveform you hear',()=>[wrap],wrap); d.always=true; d.phoneOnly=true; }
   const tools=document.querySelector('.tools'), rb=document.getElementById('recBarBox');
   bar('sound','Sound','Scale · key · chords · patches · XY · morph',()=>[tools],tools);
-  bar('record','Record','REC · LOOP · WAV · MIDI · PACK',()=>[rb,document.getElementById('lpStack'),document.getElementById('loopMix'),document.getElementById('packRow')].filter(Boolean),rb);
+  bar('record','Record','LOOP · REC · WAV · MIDI · SAMPLE PACK',()=>[rb,document.getElementById('lpStack'),document.getElementById('loopMix'),document.getElementById('packRow')].filter(Boolean),rb);
   // computers only (the phone already shows these as folding cards of its own)
   const jr=document.getElementById('junoRow');
   bar('synth','Synth','LFO · PWM · DCO 1-3 · sub · HPF · VCF · envelopes · poly-mod',()=>PHONE?[]:[rowA,jr].filter(Boolean),jr||rowA).computerOnly=true;
@@ -7871,6 +8369,7 @@ window.foldView=foldView;
     requestAnimationFrame(pscopeLoop);
     const c=cv(); if(!PHONE||!c||!seen||document.hidden||!ctx||(ctx.state!=='running'&&!window.__wave)||!nodes.analyser||!c.offsetParent)return;
     if(t-last<30)return; last=t;      // about 30 frames a second is plenty for a scope, and half the work of 60
+    if(!c.parentElement.classList.contains('live'))c.parentElement.classList.add('live');      // sound is running: drop the idle hint
     const dpr=Math.min(2,window.devicePixelRatio||1), W=Math.round(c.clientWidth*dpr), H=Math.round(c.clientHeight*dpr);
     if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
     const g=c.getContext('2d'), a=nodes.analyser; const len=window.__wave?window.__wave.length:a.fftSize; if(!buf||buf.length!==len)buf=new Uint8Array(len); if(window.__wave)buf.set(window.__wave); else a.getByteTimeDomainData(buf);
@@ -7882,6 +8381,137 @@ window.foldView=foldView;
 }
 { let t=0, w=innerWidth, h=innerHeight; addEventListener('resize',()=>{ if(Math.abs(innerWidth-w)<2&&Math.abs(innerHeight-h)<120)return; w=innerWidth; h=innerHeight; clearTimeout(t); t=setTimeout(foldView,250); }); }      // not on the iPhone toolbar showing / hiding (a height change of ~80 px)
 setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ if(!Object.keys(fold.mem).length)setTimeout(foldView,50); });
+// IPHONE PATTERN (owner 11 Dec): see the CSS note. Moves the real controls; their own handlers keep working. iPhone only.
+if(PHONE&&!IPAD&&DEVICE_PHONE){ const $=id=>document.getElementById(id), row=$('seqPlay')&&$('seqPlay').parentElement, lab=e=>e&&e.closest('label');      // real iPhones only (the Simple view on a computer keeps its pattern bar)
+  if(row&&$('seqSlots')&&$('seqRate')){ document.documentElement.classList.add('ptOn'); ['seqRnd','seqEdit','seqUndo'].forEach(id=>{ const e=$(id); if(e)e.classList.add('ptR'); });
+    const ptm=document.createElement('div'); ptm.className='ptm';
+    const r1=document.createElement('div'); r1.className='r r1'; r1.append($('seqSlots')); const song=lab($('seqSong')); if(song)r1.append(song);
+    const r2=document.createElement('div'); r2.className='r r2'; [lab($('seqRate')),lab($('seqLen')),lab($('seqSwing'))].forEach(x=>x&&r2.appendChild(x));
+    ptm.append(r1,r2); row.appendChild(ptm);
+    const more=document.createElement('button'); more.type='button'; more.className='ptMore'; more.textContent='MORE ▾'; more.setAttribute('aria-haspopup','dialog'); row.appendChild(more);
+    // MORE sheet: pitch / feel / tools
+    const shade=document.createElement('div'); shade.className='ptShade';
+    const sh=document.createElement('div'); sh.className='ptSheet'; sh.setAttribute('role','dialog'); sh.setAttribute('aria-label','Pattern: more');
+    sh.innerHTML='<div class="top"><b>PATTERN · MORE</b><button type="button" class="ptDone" style="width:auto;padding:0 18px">DONE</button></div><h4>PITCH</h4><div class="g gp"></div><h4>FEEL</h4><div class="g gf"></div><h4>TOOLS</h4><div class="g g4 gt"></div>';
+    const oct=[...row.querySelectorAll(':scope>.seqoct')];      // OCT, TRANSPOSE, SHIFT (in that order in the markup)
+    const vo=lab($('seqVo')); if(vo){ [...vo.childNodes].forEach(n=>{ if(n.nodeType===3)n.remove(); }); vo.prepend('Voicing'); }
+    [...$('seqVo').options].forEach(o=>{ o.textContent=o.textContent.replace(/\s*voicing$/i,''); });      // 'Normal' not 'Normal voicing': fits (jury blocker)
+    sh.querySelector('.gp').append(...[oct[0],oct[1],vo].filter(Boolean));
+    sh.querySelector('.gf').append(...[lab($('seqGate')),lab($('seqHum')),oct[2]].filter(Boolean));
+    sh.querySelector('.gt').append(...['seqClr','seqMidiIn','seqGen'].map($).filter(Boolean));
+    if(oct[0]){ const sm=oct[0].querySelector('small'); if(sm)sm.textContent='OCTAVE'; }
+    if(oct[2]&&!oct[2].querySelector('small')){ const sm=document.createElement('small'); sm.textContent='SHIFT'; oct[2].prepend(sm); }
+    document.body.append(shade,sh);
+    const pv=[['seqSwing',v=>v+'%'],['seqGate',v=>v+'%'],['seqHum',v=>v+'']].map(([id,f])=>{ const inp=$(id), l=lab(inp); if(!l)return null; const sp=document.createElement('span'); sp.className='pv'; l.insertBefore(sp,inp); const u=()=>{ sp.textContent=f(inp.value); }; inp.addEventListener('input',u); u(); return u; }).filter(Boolean);
+    const sync0=seqSync; seqSync=function(){ const r=sync0.apply(this,arguments); pv.forEach(u=>u()); return r; };      // patterns / slots set the sliders without an input event
+    const open=on=>{ sh.classList.toggle('open',on); shade.classList.toggle('open',on); more.setAttribute('aria-expanded',on); };
+    more.onclick=()=>{ open(true); more.blur(); }; shade.onclick=()=>open(false); sh.querySelector('.ptDone').onclick=()=>open(false);
+    ['seqClr','seqMidiIn','seqGen'].forEach(id=>{ const b=$(id); if(b)b.addEventListener('click',()=>open(false)); });      // tools act on the page: close the sheet
+  }
+}
+// IPHONE SOUND SECTION (owner 11 Dec): see the CSS note. iPhone and iPad upright (jury 7.7 vs 6.1); the view switch reloads the page, so this runs once.
+if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector('.tools .tabs'), sg=$('scaleGrp');
+  if(tabs&&sg){ const tools=sg.parentElement, box=document.createElement('div'); box.className='sndc';
+    const blk=t=>{ const b=document.createElement('div'); b.className='blk'; if(t){ const h=document.createElement('h3'); h.textContent=t; b.appendChild(h); } box.appendChild(b); return b; };
+    const lbl=(id,txt,sub)=>{ const b=$(id); if(!b)return b; b.textContent=txt; if(sub){ const m=document.createElement('small'); m.textContent=sub; b.appendChild(m); } return b; };
+    // 1 sounds (no title: the section bar already says SOUND)
+    const b1=blk(''); b1.appendChild(tabs.parentElement);
+    const meta=document.createElement('div'); meta.className='meta'; const st=document.createElement('span'); meta.appendChild(st);
+    b1.appendChild(meta);
+    const showPos=()=>{ const pc=$('patchCount'); if(pc&&!pc.classList.contains('sndHide'))pc.classList.add('sndHide');
+      const t=(pc&&pc.textContent||'').trim(), m=t.match(/^(.+?)\s*\/\s*(\d+)$/);
+      const h=!m?'':/[\u2013-]/.test(m[1])?'<b>EDITED</b>'+m[2]+' sounds in this bank':m[1]+' of '+m[2]; if(st.innerHTML!==h)st.innerHTML=h; };      // only when it changes
+    setTimeout(()=>{ const au=$('autoPrev'); if(au&&au.parentElement!==meta){ au.classList.add('led'); meta.appendChild(au); } showPos();      // looked up a moment later: the patch row is filled in after this runs
+      const pc=$('patchCount'); if(pc)new MutationObserver(showPos).observe(pc,{childList:true,characterData:true,subtree:true}); },0);
+    // 2 CHORDS
+    const b2=blk('CHORDS'); b2.appendChild(lbl('chordBtn','CHORDS')); b2.appendChild(sg); const rs=$('rndScaleBtn'); if(rs)sg.appendChild(rs);
+    // 3 PLAY TRICKS: one line each, the small line says what it does
+    const b3=blk('PLAY TRICKS'), g3=document.createElement('div'); g3.className='g3';
+    g3.append(lbl('throwBtn','THROW','hold · delay'),lbl('morphBtn','MORPH','blend 2 sounds'),lbl('rndBtn','RANDOM','new sound')); b3.appendChild(g3);
+    // 4 SYNTH VIEW: one switch; it clicks the real Juno / DeepMind toggles
+    const b4=blk('SYNTH VIEW'), seg=document.createElement('div'); seg.className='seg'; b4.appendChild(seg);
+    const jv=$('junoView'), dv=$('dmView');
+    const opts=[['STANDARD',()=>{ if(jv.classList.contains('on'))jv.click(); if(dv.classList.contains('on'))dv.click(); }],['JUNO',()=>{ if(!jv.classList.contains('on'))jv.click(); }],['DEEPMIND',()=>{ if(!dv.classList.contains('on'))dv.click(); }]];
+    const segB=opts.map(([t,f])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.onclick=()=>{ f(); syncSeg(); b.blur(); }; seg.appendChild(b); return b; });
+    const syncSeg=()=>{ const j=jv.classList.contains('on'), d=dv.classList.contains('on'); segB[0].classList.toggle('on',!j&&!d); segB[1].classList.toggle('on',j); segB[2].classList.toggle('on',d); };
+    [jv,dv].forEach(x=>new MutationObserver(syncSeg).observe(x,{attributes:true,attributeFilter:['class']})); syncSeg();
+    [jv,dv,$('xyBtn')].forEach(x=>x&&x.classList.add('sndHide'));                          // XY PAD stays in the top bar (owner rule)
+    [$('octDn'),$('nowPlaying')].forEach(x=>x&&x.parentElement.classList.add('sndHide'));   // octave: the keyboard has OCT -/+; chord readout: later near the keys
+    tools.prepend(box);
+    // header summary: set after the folds are built
+    setTimeout(()=>{ try{ const d=fold.D.find(x=>x.id==='sound'), bar=d&&(d.bar||d.btn); if(!bar)return; const subs=[...bar.querySelectorAll('*')].filter(e=>/PATCHES/i.test(e.textContent)); const el=subs[subs.length-1]; if(el)el.textContent='SOUNDS · CHORDS · TRICKS · VIEW'; }catch(e){} },0);
+  }
+}
+// IPHONE TOP BAR (owner 11 Dec): see the CSS note. Built for every view; the CSS shows it only on iPhone. The menu clicks the real buttons.
+{ const $=id=>document.getElementById(id), play=$('seqPlay'), row=play&&play.parentElement;
+  if(row){
+    const br=document.createElement('div'); br.className='tbBr'; play.before(br);
+    const t=document.createElement('span'); t.className='tbT'; t.innerHTML='<button type="button" aria-label="Slower">&minus;</button><b aria-live="polite" title="Tempo (BPM)"></b><button type="button" aria-label="Faster">+</button>';
+    play.after(t); const [dn,val,up]=t.children, num=$('bpmNum');
+    [[dn,-1],[up,1]].forEach(([btn,dir])=>{ let t1=0,t2=0; const stop=()=>{ clearTimeout(t1); clearInterval(t2); };   // same as the big -/+: tap = 1, hold = repeat
+      btn.addEventListener('pointerdown',e=>{ e.preventDefault(); stop(); setBpm(Math.round(P.bpm)+dir); sync(); t1=setTimeout(()=>{ t2=setInterval(()=>{ setBpm(Math.round(P.bpm)+dir); sync(); },70); },380); });
+      ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,stop)); });
+    const vt=document.createElement('span'), vl=document.createElement('small'); vl.textContent='BPM'; val.append(vt,vl);
+    const sync=()=>{ if(vt.textContent!==num.value)vt.textContent=num.value; }; sync();
+    requestAnimationFrame(()=>{ const h=play.offsetHeight; if(h)row.style.setProperty('--tbH',h+'px'); });   // same height as PLAY, so the bar is no taller than before
+    val.onclick=()=>{ if(t.querySelector('input'))return; const inp=document.createElement('input'); inp.type='text'; inp.inputMode='decimal'; inp.maxLength=5; inp.value=num.value; inp.setAttribute('aria-label','Tempo in BPM');
+      val.style.display='none'; val.after(inp); inp.focus(); inp.select();
+      let fin=false;      // remove() fires blur: run once
+      const done=ok=>{ if(fin)return; fin=true; const v=parseFloat(inp.value); if(ok&&isFinite(v))setBpm(Math.round(v)); inp.remove(); val.style.display=''; sync(); };
+      inp.onkeydown=e=>{ if(e.key==='Enter')done(true); if(e.key==='Escape')done(false); }; inp.onblur=()=>done(true); };      // tap the number = type a tempo right here
+
+    setInterval(sync,250);   // shortcut: polls the tempo box 4x a second; hook the tempo setter if this ever shows up in a profile
+    const rec=$('seqRec'); if(rec){ const n=document.createElement('span'); n.className='tbN'; n.textContent=' NOTES'; rec.appendChild(n); }
+    const mw=document.createElement('span'); mw.className='tbMore';
+    const mb=document.createElement('button'); mb.type='button';  mb.textContent='•••'; mb.setAttribute('aria-label','More'); mb.setAttribute('aria-expanded','false');
+    const menu=document.createElement('div'); menu.className='tbMenu'; menu.hidden=true; mw.append(mb,menu); row.appendChild(mw);
+    const items=[['tapBtn','Tap tempo',1],['pasteBtn','Paste link'],['clipBtn','Clip'],['fsBtn','Full screen'],['viewBtn','Full view'],['resetBtn','Reset']];      // [id, label, stay open]
+    const close=()=>{ menu.hidden=true; mb.setAttribute('aria-expanded','false'); };
+    mb.onclick=e=>{ e.stopPropagation(); if(!menu.hidden){close();return;}
+      menu.innerHTML=''; items.forEach(([id,txt,stay])=>{ const o=$(id); if(!o||(id==='clipBtn'&&(o.style.display==='none'||o.hidden)))return;
+        if(window.__PLUGIN&&(id==='clipBtn'||id==='fsBtn'||(id==='pasteBtn'&&!document.documentElement.classList.contains('nshare'))))return;      // the app has no CLIP / full screen; PASTE LINK only with its share sheet   // CLIP only when the app has it switched on
+        const b=document.createElement('button'); b.type='button'; b.className=mb.className;
+        b.textContent=(o.textContent.trim()||txt).toUpperCase(); if(stay){ b.textContent='TAP TEMPO'; b.style.touchAction='manipulation'; b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); tapTempo(); sync(); }); b.onclick=e=>e.stopPropagation(); } else b.onclick=()=>{ close(); o.click(); }; menu.appendChild(b); });      // TAP listens on pointerdown like the real one, and the menu stays open
+      menu.hidden=false; mb.setAttribute('aria-expanded','true'); };
+    document.addEventListener('click',e=>{ if(!menu.hidden&&!mw.contains(e.target)&&e.target!==$('tapBtn'))close(); });      // TAP TEMPO clicks the real TAP: keep the menu open
+  }
+}
+// TOUCH FADERS (owner 11 Dec): see the CSS note. One handler for every fader (synth panel + loop mixer), touch and pen only.
+{ const tag=document.createElement('div'); tag.id='tfTag'; tag.innerHTML='<small></small><span></span>'; document.body.appendChild(tag);
+  let cur=null, hideT=0, lastTap={r:null,t:0};
+  const col=t=>t&&t.closest&&t.closest('.sl,.lfad');
+  const show=(e,fine,note)=>{ const {r,w}=cur; const lab=(w.querySelector('.lab')||{}).textContent||(r.title||'').split('(')[0]||'';
+    const v=(w.querySelector('.val,.lval')||w.parentElement.querySelector('.lval')||{}).textContent||r.value;
+    tag.firstChild.textContent=lab.trim()+(note?' · '+note:fine?' · fine':''); tag.lastChild.textContent=v; tag.classList.toggle('fine',!!fine); tag.classList.add('show'); clearTimeout(hideT);
+    const tw=tag.offsetWidth, th=tag.offsetHeight, x=e.clientX>innerWidth/2?e.clientX-tw-44:e.clientX+44;   // beside the thumb, never under it
+    tag.style.left=Math.max(6,Math.min(innerWidth-tw-6,x))+'px'; tag.style.top=Math.max(6,e.clientY-th/2-30)+'px'; };
+  const hide=()=>{ clearTimeout(hideT); hideT=setTimeout(()=>tag.classList.remove('show'),500); };
+  const setX=(r,x)=>{ const mn=+r.min, mx=+r.max; r.value=String(mn+(mx-mn)*Math.min(1,Math.max(0,x))); r.dispatchEvent(new Event('input',{bubbles:true})); };
+  const frac=r=>(r.value-r.min)/((r.max-r.min)||1);
+  addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse')return; const w=col(e.target); if(!w)return; const r=w.querySelector('.vs input[type=range]'); if(!r||r.disabled)return;
+    e.preventDefault();
+    if(cur&&cur.r===r){ cur.n++; cur.y0=cur.y; cur.p0=frac(r); cur.moved=true; return; }   // 2nd finger on the same fader: fine mode from here
+    cur={r,w,id:e.pointerId,y0:e.clientY,y:e.clientY,p0:frac(r),n:1,fine:false,moved:false,span:Math.max(200,r.offsetWidth*1.3)};
+    try{ w.setPointerCapture(e.pointerId); }catch(_){}
+    w.classList.add('tfOn'); show(e,false);
+  },{capture:true,passive:false});
+  addEventListener('pointermove',e=>{
+    if(!cur||e.pointerId!==cur.id)return; e.preventDefault(); const b=cur.w.getBoundingClientRect();
+    const fine=cur.n>1||e.clientX<b.left-30||e.clientX>b.right+30;
+    if(fine!==cur.fine){ cur.fine=fine; cur.y0=e.clientY; cur.p0=frac(cur.r); }        // switching speed never jumps
+    const dy=cur.y0-e.clientY; if(Math.abs(e.clientY-cur.y)>3)cur.moved=true; cur.y=e.clientY;
+    if(cur.moved){ setX(cur.r,cur.p0+dy/cur.span*(fine?.2:1)); show(e,fine); }
+  },{capture:true,passive:false});
+  const end=e=>{ if(!cur)return; if(e.pointerId!==cur.id){ if(cur.n>1){cur.n--; cur.y0=cur.y; cur.p0=frac(cur.r);} return; }
+    const {r,w,moved}=cur; w.classList.remove('tfOn'); r.dispatchEvent(new Event('change',{bubbles:true}));
+    const now=Date.now();
+    if(!moved){ if(lastTap.r===r&&now-lastTap.t<320){                               // double-tap: back to the default
+        if(r.ondblclick)r.ondblclick(); else { const k=w.dataset.k, d=k&&ctl[k]&&ctl[k].d; if(d&&setters[k]){ setters[k](d.v); d.on&&d.on(); } }
+        show(e,false,'reset'); lastTap={r:null,t:0}; } else lastTap={r,t:now}; }
+    cur=null; hide(); };
+  addEventListener('pointerup',end,true); addEventListener('pointercancel',end,true);
+}
 // Phone keyboard vs Safari's own bars (16 Nov fix): when Safari covers the bottom of the page (its bottom bar over the layout viewport), lift the pinned keyboard
 // by the covered part, so the keys end where the visible screen ends. visualViewport = what is visible; 0 everywhere else (home-screen app, computers, Chrome).
 { const vv=window.visualViewport, de=document.documentElement;
@@ -7899,6 +8529,23 @@ setTimeout(foldView,0); if(document.fonts&&document.fonts.ready)document.fonts.r
   function arm(){ if(armed) return; armed=true; setTimeout(function(){
     pop.classList.add('on'); setTimeout(done,15000); },8000); }
   addEventListener('pointerdown',arm,{once:true}); addEventListener('keydown',arm,{once:true});
+})();
+
+</script>
+<script>
+// DIAG (11 Dec, test branch only): ?diag=1 shows the audio engine state + the first stage that goes silent / NaN, for the Safari "sound stops" hunt.
+(function(){ if(!/[?&]diag=1/.test(location.search))return;
+ const box=document.createElement('div'); box.style.cssText='position:fixed;left:4px;top:4px;z-index:99999;background:rgba(0,0,0,.85);color:#7f7;font:11px/1.35 monospace;padding:6px 8px;border-radius:6px;max-width:92vw;pointer-events:none;white-space:pre';
+ document.body.appendChild(box); let taps=null, buf=null, firstBad='', log=[];
+ const STAGES=['hpf','post','dOut','rOut','lim','master'];
+ setInterval(()=>{ try{
+  if(typeof ctx==='undefined'||!ctx){ box.textContent='DIAG: audio not started'; return; }
+  if(!taps){ taps={}; buf=new Float32Array(2048); STAGES.forEach(k=>{ if(nodes[k]){ const a=ctx.createAnalyser(); a.fftSize=2048; nodes[k].connect(a); taps[k]=a; } }); }
+  const row=[]; STAGES.forEach(k=>{ const a=taps[k]; if(!a)return; a.getFloatTimeDomainData(buf); let m=0,nan=0; for(let i=0;i<buf.length;i++){ const x=buf[i]; if(x!==x||x===Infinity||x===-Infinity)nan++; else if(Math.abs(x)>m)m=Math.abs(x); }
+    const v=nan?'NaN':m.toFixed(3); row.push(k+' '+v); if(nan&&!firstBad){ firstBad=k+' NaN at '+ctx.currentTime.toFixed(1)+'s, patch '+(P&&document.getElementById('dubSel')?document.getElementById('dubSel').selectedOptions[0]?.textContent:'?'); } });
+  const voices=typeof active==='object'?Object.keys(active).length:'?';
+  box.textContent='DIAG  state '+ctx.state+'  t '+ctx.currentTime.toFixed(1)+'  sr '+ctx.sampleRate+'  voices '+voices+'\nsync '+(P.lfoSync||'-')+'  lfoD '+P.lfoD+'  fc '+P.fc+'  famt '+P.famt+'\n'+row.join('  ')+(firstBad?'\nFIRST BAD: '+firstBad:'');
+ }catch(e){ box.textContent='DIAG error '+e.message; } },250);
 })();
 
 // ---- plugin bridge hooks (generated) ----
