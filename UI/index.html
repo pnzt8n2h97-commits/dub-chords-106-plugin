@@ -588,6 +588,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .sndc .seg button.on{background:#ff6a1f;color:#1a0d05}
   .sndc .seg button::before{display:none}
   .sndHide{display:none!important}
+  .jbr{display:none}html.ipad.phone #junoRow .jpanel>.jbr{display:block;flex-basis:100%;height:0;margin:0;padding:0;border:0}      /* the iPad 2-row Juno / DeepMind panel break */
   /* RECORD ON PHONES / iPad upright (full jury 11 Dec): 3 tidy rows; CLICK a quiet toggle with a light (it looked as loud as REC); greyed WAV / MIDI say why */
   html.phone #recBarBox{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
   html.phone #recBarBox .rmode{order:1}
@@ -606,8 +607,12 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone #loopWav,html.phone #loopMid,html.phone #loopStems,html.phone #loopFx{order:7!important;flex:1 1 18%!important}
   html.phone #packBtn,html.phone #loopKeep{order:8!important;flex:1 1 40%!important}
   html.phone #recBarBox[data-mode=loop] .recmid{order:9}
-  html.ipad .sndc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px}      /* iPad upright: sounds left, the rest right (jury: use the width) */
-  html.ipad .sndc>.blk:first-child{grid-row:span 3}
+  /* iPad upright (owner 11 Dec photo: empty space under the sounds column): sounds full width on top (9 banks in one row), then CHORDS left | PLAY TRICKS + SYNTH VIEW right */
+  html.ipad .sndc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px}
+  html.ipad .sndc>.blk:first-child{grid-column:1/-1}
+  html.ipad .sndc>.blk:nth-child(2){grid-row:span 2}
+  html.ipad .sndc .tabs{grid-template-columns:repeat(9,minmax(0,1fr))!important}
+  html.ipad .sndc .tabs button{font-size:12px;letter-spacing:.04em;padding:0 2px!important}
   /* ONE TEMPO (owner 11 Dec "we have bpm 2 times"): the header tempo box goes on phones / iPad upright; the top bar has it. TAP and RESET live in the ••• menu */
   html.phone header .bpm,html.phone #resetBtn{display:none!important}
   .tbT input{width:58px;height:100%;border:0;background:#111;color:#ffb347;font:800 21px ui-monospace,Menlo,monospace;text-align:center}
@@ -2136,6 +2141,20 @@ if(PHONE)phoneLayout(true);
   let landTry=0; const landPoll=()=>{ if(landStart()||++landTry>16)return; setTimeout(landPoll,500); };
   addEventListener('resize',()=>{ wasLand=false; landTry=0; setTimeout(landPoll,250); }); addEventListener('orientationchange',()=>{ wasLand=false; landTry=0; setTimeout(landPoll,400); }); setTimeout(landPoll,900);
 }
+// iPAD UPRIGHT (owner 11 Dec photo "Juno view is terrible"; mock-up jury 7.7): the panel in 2 rows instead of one tiny one.
+// Row 1 = the sound sources (Controller, LFO, DCO / OSC 1, OSC 2), row 2 starts at HPF (filter, amp, envelopes); each row stretches to the width.
+function junoTwoRows(p){
+  const secs=[...p.children].filter(c=>c.classList.contains('sec')&&getComputedStyle(c).display!=='none');
+  const hpf=secs.find(c=>/^HPF/i.test(((c.querySelector('h2')||{}).textContent||'').trim())); if(!hpf)return false;
+  let br=p.querySelector(':scope>.jbr'); if(!br){ br=document.createElement('div'); br.className='jbr'; } if(br.nextElementSibling!==hpf)hpf.before(br);
+  p.style.zoom=''; p.style.width='max-content'; p.style.flexWrap='nowrap'; secs.forEach(c=>c.style.flexGrow='');
+  const i=secs.indexOf(hpf), w=c=>c.getBoundingClientRect().width, gap=parseFloat(getComputedStyle(p).columnGap)||0;
+  const row=a=>a.reduce((t,c)=>t+w(c),0)+gap*Math.max(0,a.length-1), widest=Math.max(row(secs.slice(0,i)),row(secs.slice(i)));
+  const m=secs.reduce((t,c)=>t+(parseFloat(getComputedStyle(c).marginLeft)||0)+(parseFloat(getComputedStyle(c).marginRight)||0),0)/Math.max(1,secs.length)*Math.max(i,secs.length-i);
+  const avail=p.parentNode.clientWidth-2, z=Math.min(1.35,.96*avail/Math.max(1,widest+m));      // 4% spare so a row never wraps a section to a third line
+  p.style.flexWrap='wrap'; p.style.rowGap='16px'; p.style.width=(avail/z)+'px'; p.style.zoom=z.toFixed(3); secs.forEach(c=>c.style.flexGrow='1');
+  return true;
+}
 // Simple view on a computer: the one-line Juno panel is zoomed down to the window width when it would not fit (Chrome, Safari and current Firefox support zoom).
 function junoFit(){
   const de=document.documentElement;
@@ -2143,7 +2162,7 @@ function junoFit(){
   const full=!de.classList.contains('simple');
   document.querySelectorAll('#junoRow .jpanel').forEach(p=>{ p.style.zoom=''; p.style.width=full?'max-content':''; if(!p.offsetWidth)return;   // full view: measure the content, not the stretched box
     const zw=(p.parentNode.clientWidth)/Math.max(1,p.scrollWidth);
-    if(!full){ const z=Math.min(1,zw); if(z<.999)p.style.zoom=z.toFixed(3); return; }
+    if(!full){ if(IPAD&&PHONE&&junoTwoRows(p))return; const z=Math.min(1,zw); if(z<.999)p.style.zoom=z.toFixed(3); return; }
     if(document.documentElement.classList.contains('sf1')){ const o=[p.style.getPropertyValue('flex-wrap'),p.style.getPropertyValue('width'),p.style.getPropertyValue('min-width')]; p.style.setProperty('flex-wrap','nowrap','important'); p.style.setProperty('width','max-content','important'); p.style.setProperty('min-width','0','important'); const nat=Math.max(600,p.scrollWidth); ['flex-wrap','width','min-width'].forEach((k,i)=>o[i]?p.style.setProperty(k,o[i]):p.style.removeProperty(k)); p.style.zoom=Math.max(.5,Math.min(1.8,.985*p.parentNode.clientWidth/nat)).toFixed(3); return; }      // MacBook layout (Juno + DeepMind view): the panel's own width (its sections side by side) is stretched to fill the page width; the page and the effects rack stay exactly as in the normal view      // MacBook layout: the panel fills the width whatever the page height
     // Full view: the panel grows (up to 1.8x) to fill the width, as long as the page still fits the screen height
     let lo=Math.min(1,zw), hi=Math.max(lo,Math.min(1.8,zw)); const set=z=>{ p.style.zoom=Math.abs(z-1)>.001?z.toFixed(3):''; fit(); }, fits=z=>{ set(z); return document.documentElement.scrollHeight<=innerHeight+1; };
