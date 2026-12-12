@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(DubChordsPlugin VERSION 0.5.0)
+project(DubChordsPlugin VERSION 0.6.0)
 set(CMAKE_CXX_STANDARD 17)
 # Windows: the C++ runtime is built into the plugin (no "Visual C++ Redistributable" needed on the user's PC)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -11,12 +11,15 @@ endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     # Dub Chords only plays sound: JUCE's start-up check opens iOS audio in play-AND-record mode, which asks for the
     # microphone (and hangs the Simulator). This one-line patch makes that check play-only. Skipped if already applied.
-    execute_process(COMMAND git apply --reverse --check ${CMAKE_CURRENT_SOURCE_DIR}/patches/juce-ios-playback-only.patch
-                    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/JUCE RESULT_VARIABLE DUB_JUCE_PATCHED OUTPUT_QUIET ERROR_QUIET)
-    if(NOT DUB_JUCE_PATCHED EQUAL 0)
-        execute_process(COMMAND git apply ${CMAKE_CURRENT_SOURCE_DIR}/patches/juce-ios-playback-only.patch
-                        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/JUCE COMMAND_ERROR_IS_FATAL ANY)
-    endif()
+    # juce-ios-webupload: choosing a file for the page (Import > CHOOSE FILE) deadlocked inside the Files picker and iOS killed the app (11 Dec).
+    foreach(DUB_PATCH juce-ios-playback-only juce-ios-webupload)
+        execute_process(COMMAND git apply --reverse --check ${CMAKE_CURRENT_SOURCE_DIR}/patches/${DUB_PATCH}.patch
+                        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/JUCE RESULT_VARIABLE DUB_JUCE_PATCHED OUTPUT_QUIET ERROR_QUIET)
+        if(NOT DUB_JUCE_PATCHED EQUAL 0)
+            execute_process(COMMAND git apply ${CMAKE_CURRENT_SOURCE_DIR}/patches/${DUB_PATCH}.patch
+                            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/JUCE COMMAND_ERROR_IS_FATAL ANY)
+        endif()
+    endforeach()
 endif()
 # Shipped builds must not carry this Mac's folder paths (they name the user): map the source folder to "."
 if(NOT MSVC)

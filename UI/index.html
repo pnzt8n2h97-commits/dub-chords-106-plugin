@@ -408,7 +408,6 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   /* 21 Nov: level meter next to each fader (after the fader, like the main meter: green / yellow from -12 dB / red from -3 dB, clip lamp on top stays 1.5 s) */
   .lmix .lfad{display:flex;align-items:flex-start;gap:8px}
   /* 21 Nov (owner): phone, loop mixer on screen = the step pads and the four big knobs fold away too (see mixFocusUpd) */
-  html.focus[data-focus=record] #loopMix>.lmix:first-child{margin-left:auto} html.focus[data-focus=record] #loopMix>.lmix:last-child{margin-right:auto}      /* desktop mixer focus: strips centred */
   /* 21 Nov (owner): phone mixer focus folds the KEYBOARD too; a KEYS bar brings it back (then a KEYS tab above it folds it again) */
   #mixKeys{display:none}
   html.phone.mixfocus #mixKeys{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;letter-spacing:.14em}
@@ -1069,7 +1068,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .midi{display:flex;flex-direction:column;gap:6px;min-width:130px}
   .selHint{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-weight:700;font-size:13px;color:#d3d7dd;white-space:nowrap;overflow:hidden;max-width:calc(100% - 40px);z-index:1}
   /* overall jury (MIDI panel 4.5/10: tall narrow column, half the line empty): computers lay MIDI out in 3 columns - connect | routing | controllers - and stretch it across the free space */
-  html:not(.phone) #rowC>.sec.open:has(#midiBtn){flex:1 1 auto;margin-top:14px} html:not(.phone) #rowC>.sec.open:has(#outSel){margin-top:14px;flex:0 0 230px;align-self:flex-start;padding:10px 14px 12px;background:#00000030;border:1px solid #00000060;border-radius:5px}      /* r24 director: a fixed card right after the MIDI Learn column, no 700 px gap */
+  html:not(.phone) #rowC>.sec.open:has(#midiBtn){flex:1 1 100%;margin-top:14px}      /* own full row: in Safari / the Mac app 'auto' let it sit beside the folded titles, leaving an empty block on the left (11 Dec) */ html:not(.phone) #rowC>.sec.open:has(#outSel){margin-top:14px;flex:0 0 230px;align-self:flex-start;padding:10px 14px 12px;background:#00000030;border:1px solid #00000060;border-radius:5px}      /* r24 director: a fixed card right after the MIDI Learn column, no 700 px gap */
   html:not(.phone) #outNote.ok{font-size:0!important} html:not(.phone) #outNote.ok::before{content:"\25CF  Connected";font:700 12px "Helvetica Neue",Helvetica,Arial,sans-serif;color:#7fd98f;white-space:pre}      /* r23: status dot, the menu already names the device */      /* only when open: a shut MIDI bar must not wrap the section-bar row (it folded the keyboard at 1728) */
   html:not(.phone) #rowC>.sec.open>.midi:has(#midiBtn){display:grid;grid-template-columns:minmax(170px,240px) minmax(320px,560px) minmax(264px,364px);gap:8px 22px;align-items:start;justify-content:space-between}      /* r25: columns spread over the row, no dead right third */      /* r22: fixed widths, no stretched form */
   html:not(.phone) #rowC .midi>.midipick{flex-wrap:wrap;row-gap:6px}  html:not(.phone) #rowC .midi>.midipick>select{min-width:118px;flex:1 1 auto}      /* routing menus never cut off ("MID" at 2560) */
@@ -1087,6 +1086,10 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html:not(.phone) #rowC .midi>.midipick:is(:nth-child(3),:nth-child(4))::before,html:not(.phone) #rowC .midi:has(#midiBtn)::after{font:800 11px "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.14em;color:#eef0f3;align-self:center}
   html:not(.phone) #rowC .midi>.midipick:nth-child(3)::before{content:"IN";flex:0 0 34px} html:not(.phone) #rowC .midi>.midipick:nth-child(4)::before{content:"OUT";flex:0 0 34px}
   html:not(.phone) #rowC .midi:has(#midiBtn)::after{content:"CC";grid-area:1/3;justify-self:start;align-self:center}      /* r24: column labels IN / OUT / CC */
+  html:not(.phone) #rowC>.sec.open>.midi:has(#midiBtn){justify-content:start;column-gap:48px}      /* jury 11 Dec: no empty band between the three columns */
+  html:not(.phone) .midi>#midiBtn{width:100%} html:not(.phone) .midi>.midipick:nth-child(5){flex-direction:column;align-items:stretch;margin:0} html:not(.phone) .midi>.midipick:nth-child(5)>button{width:100%;margin:0}      /* left buttons one width */
+  html:not(.phone) .midi>#learnBtn{justify-self:start;width:calc(58% - 48px)} html:not(.phone) .midi>#mapReset{grid-area:2/3;justify-self:end;width:calc(42% - 6px);margin-left:0}      /* Reset CC map next to MIDI Learn, no lone row */
+  html:not(.phone) .midi>:is(#midiStatus,#learnNote,#clockNote){font-size:13.5px!important;color:#e4e7ec!important}  html:not(.phone) #loopStatus,html:not(.phone) #recStatus{font-size:13px;color:#e4e7ec}  html:not(.phone) #junoNote{font-size:13px;color:#d9dce1}      /* jury 11 Dec: hint text was the smallest on the page */
   body.learn .sl{position:relative}
   body.learn .sl::after{content:"";position:absolute;inset:-3px;border-radius:4px;cursor:crosshair;background:#e8672a1a;outline:1px dashed #e8672a99}
   body.learn .sl[data-cc]::after{background:#3fa96a26;outline-color:#3fa96aaa}
@@ -1148,6 +1151,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.jfold:not(.jline) #rowA .sec h2,html.jfold #rowB .sec h2{letter-spacing:.24em;color:#f4f4ef;white-space:nowrap}
   html.jfold:not(.jline) #rowC{background:linear-gradient(#37393d,#2a2c2f);border:1px solid #000;border-radius:5px;padding:6px 10px;justify-content:flex-start;gap:0;flex-wrap:wrap}      /* 9 Dec: was 12px, left an empty band under VOICE…AUDIO OUT */
   html.jfold:not(.jline) #rowC .sec{border-left:1px solid #55585d;padding:0 12px}
+  html.jfold.jline:not(.phone) #rowC{flex-wrap:wrap}      /* Juno view: open parts go below the title row (MIDI sat on the right half, OUT wrapped) */
   html.jfold:not(.jline) #rowC .sec:first-child{border-left:0}
   html.jline body.dm #junoRow .jpanel.jdm{flex-wrap:nowrap;width:auto;min-width:0;row-gap:0}   /* DeepMind on one line too */
   /* Full view with Juno / DeepMind on: everything below the panel folds to its title; click a title to open or close it. REC / PACK and the keyboard stay. */
@@ -1155,6 +1159,13 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.jfold #rowC .sec>h2::before,html.jfold #junoRow .jsend>h3::before{content:'\25B8\00a0';color:var(--orange)}
   html.jfold #rowC .sec.open>h2::before,html.jfold #junoRow .jsend.open>h3::before{content:'\25BE\00a0'}
   html.jfold #rowC .sec:not(.open)>:not(h2){display:none}
+  #rowCtabs{display:none}      /* jury 11 Dec: the small titles stay in one still row, open parts show below it (they used to jump when one opened) */
+  html.jfold:not(.phone):not(.focus) #rowCtabs{display:flex;flex:1 1 100%;flex-wrap:wrap;align-items:center}
+  html.jfold:not(.phone):not(.focus) #rowC>.sec>h2,html.jfold:not(.phone):not(.focus) #rowC>.sec:not(.open){display:none}
+  #rowCtabs>h2{margin:0;padding:2px 12px;border-left:1px solid #55585d;font-size:11.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;white-space:nowrap;color:#f4f4ef;cursor:pointer;user-select:none;-webkit-user-select:none;text-shadow:0 1px 0 #000b}
+  #rowCtabs>h2:first-child{border-left:0;padding-left:0}  #rowCtabs>h2::before{content:'\25B8\00a0';color:var(--orange)}  #rowCtabs>h2.on::before{content:'\25BE\00a0'}  #rowCtabs>h2.on{color:var(--orange)}
+  body.juno #rowCtabs>:is([data-t="Voice"],[data-t="Tune"],[data-t="Bender"],[data-t="Mod wheel"],[data-t="Out"]){display:none}
+  html.jfold:not(.phone):not(.focus) #rowC>.sec.open{margin-top:12px}
   html.jfold #junoRow .jsend:not(.open)>:not(h3){display:none}
   html.jline #junoRow .jpanel{flex-wrap:nowrap;width:auto;min-width:0;row-gap:0;align-items:flex-start;padding:14px 8px 12px;background:linear-gradient(#37393d,#2a2c2f);box-shadow:inset 0 1px 0 #ffffff22,inset 0 0 0 1px #0006,0 2px 8px #0008}
   html.jline #junoRow .jpanel .sec{padding:0 7px;flex:0 0 auto;max-width:none;border-left:1px solid #55585d}
@@ -1193,13 +1204,13 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .phone body.dv .keys,.phone body.kv .keys{height:clamp(84px,15vh,110px);height:clamp(84px,15svh,110px)}
   .phone body.dv .phoneOct,.phone body.kv .phoneOct{display:none}
   html:not(.phone) header>:is(#junoTop,#bigBtn){margin-left:22px;position:relative}      /* r22: header buttons in 3 groups (share/clip | engine | view) */
-  html:not(.phone) header>:is(#junoTop,#bigBtn)::before{content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:1px;background:#5a606a}
+  html:not(.phone) header>:is(#junoTop,#bigBtn)::after{content:"";position:absolute;left:-12px;top:4px;bottom:4px;width:1px;background:#5a606a}
   #sizeCtl .zmLbl{font:800 11px Helvetica,Arial,sans-serif;letter-spacing:.12em;color:#9aa3a8;margin-right:5px;align-self:center}
   html.focus #seq{display:none!important}
   html.focus[data-focus=effects]:not(.fx5):not(.phone) #rowB{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:14px!important}
   html.focus[data-focus=effects]:not(.fx5):not(.phone) #rowB>.sec{grid-column:span 2!important;order:0!important;margin:0!important;min-width:0}
   html.focus[data-focus=effects]:not(.fx5):not(.phone) #rowB>.sec[data-t="Dub delay"],html.focus[data-focus=effects]:not(.fx5):not(.phone) #rowB>.sec[data-t="Reverb"]{grid-column:span 3!important;order:-1!important}
-  html.focus #synth header,html.focus #rowC,html.focus .fbar:not(.fkeep){display:none!important}      /* focus: only the chosen section (+ its bar) and the keyboard */
+  html.focus #synth header,html.focus .fbar:not(.fkeep),html.focus #rowC>.sec:not(:has(#midiBtn)),html.focus .kbrow.fz~#rowC{display:none!important}      /* focus: the MIDI settings sit under the keyboard and open / fold with KEYS (owner 11 Dec: MIDI out was unreachable after recording a loop) */      /* focus: only the chosen section (+ its bar) and the keyboard */
   html.focus.fx5[data-focus=effects]:not(.phone) #rowB{grid-template-columns:.95fr 2.05fr 2.05fr 1.1fr 1.1fr!important}
   #focusBar{position:fixed;top:10px;right:14px;z-index:400;display:flex;align-items:center;gap:12px;background:#17181bf0;border:1px solid #e8692b;border-radius:8px;padding:7px 8px 7px 14px;box-shadow:0 8px 24px #000a;font:800 12px Helvetica,Arial,sans-serif;letter-spacing:.12em;color:#fff}
   #focusBar b{color:#e8692b} #focusBar span{text-transform:uppercase} #focusBar #focusZ{font-style:normal;color:#9aa3a8} #focusBar button{font:800 11px Helvetica,Arial,sans-serif;letter-spacing:.08em;background:#e8692b;color:#fff;border:0;border-radius:5px;padding:8px 11px;cursor:pointer} #focusBar button i{font-style:normal;opacity:.75;margin-left:6px}
@@ -2040,6 +2051,11 @@ if(outCan){
   m.innerHTML='<h2>Audio out</h2><div class="midi"><select id="outSel" title="Where the sound goes. For Logic: pick BlackHole here, then set a Logic audio track&rsquo;s input to BlackHole."></select><div id="outNote">System default</div></div>';
   rowC.appendChild(m); outSel=m.querySelector('#outSel'); outNote=m.querySelector('#outNote');
 }
+{ const tabs=document.createElement('div'); tabs.id='rowCtabs';      // the still title row (see #rowCtabs CSS): each title clicks its section's own h2
+  rowC.querySelectorAll(':scope>.sec:not([data-t="Sidechain"])').forEach(sc=>{ const h=sc.querySelector(':scope>h2'), b=document.createElement('h2'); sc.dataset.t=sc.dataset.t||h.textContent.trim();
+    b.textContent=h.textContent; b.dataset.t=sc.dataset.t; b.onclick=()=>h.click(); tabs.appendChild(b);
+    const sync=()=>b.classList.toggle('on',sc.classList.contains('open')); sync(); new MutationObserver(sync).observe(sc,{attributes:true,attributeFilter:['class']}); });
+  rowC.prepend(tabs); }
 const outLoad=()=>{ try{ const o=JSON.parse(localStorage.getItem(OUT_KEY)); return o&&typeof o.id==='string'?o:null; }catch(e){ return null; } };
 const outSave=o=>{ try{ o?localStorage.setItem(OUT_KEY,JSON.stringify(o)):localStorage.removeItem(OUT_KEY); }catch(e){} };
 async function outFill(){
@@ -2247,7 +2263,7 @@ function mainFit(){
   if(fits(hi))return; for(let i=0;i<7;i++){ const m=(lo+hi)/2; if(fits(m))lo=m; else hi=m; } set(lo);
 }
 addEventListener('resize',()=>mainFit());
-document.addEventListener('click',e=>{ if(!document.documentElement.classList.contains('jfold'))return; const h=e.target.closest&&e.target.closest('#rowC .sec>h2, #junoRow .jsend>h3'); if(!h)return; h.parentElement.classList.toggle('open'); if(document.documentElement.classList.contains('jline'))fit(); else mainFit(); });
+document.addEventListener('click',e=>{ if(!document.documentElement.classList.contains('jfold'))return; const h=e.target.closest&&e.target.closest('#rowC .sec>h2, #junoRow .jsend>h3'); if(!h)return; const at=document.getElementById('rowCtabs'); keepPlace(at&&at.offsetParent?at:h,()=>{ h.parentElement.classList.toggle('open'); if(document.documentElement.classList.contains('jline'))fit(); else mainFit(); }); });
 addEventListener('resize',()=>junoFit());
 // Semitone offset per oscillator (o1s/o2s/o3s, -24..24): no knob, set by patches (e.g. the house organ's +19 = octave + fifth). A patch that sets an oscillator but not its offset puts it back to 0.
 [1,2,3].forEach(i=>{ const k='o'+i+'s'; P[k]=0; setters[k]=v=>{ P[k]=clamp(Math.round(+v)||0,-24,24); }; });
@@ -5140,7 +5156,8 @@ document.getElementById('userImp').onclick=function(){ this.blur(); importBox();
 function impPick(){
   try{ if(typeof ctx!=='undefined'&&ctx&&ctx.state==='running'){ if(typeof seq!=='undefined'&&seq.on&&typeof seqStop==='function')seqStop(); releaseAll(); ctx.suspend(); impPaused=true; } }catch(e){}
   try{ localStorage.setItem(IMP_PENDING,String(Date.now())); }catch(e){}
-  document.getElementById('userFile').click(); }
+  if(window.__JUCE__){ window.__JUCE__.backend.emitEvent('pickText',{}); return; }  document.getElementById('userFile').click(); }
+if(window.__JUCE__)window.__JUCE__.backend.addEventListener('pickedText',e=>{ impDone(); impResume(); const t=e&&e.text; if(!t)return; try{ importText(t); }catch(x){ updNote('Could not read that file.'); } });
 document.getElementById('userFile').addEventListener('cancel',()=>{ impDone(); impResume(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)setTimeout(impResume,300); });
 // Import from text (a backup file's contents). Used by the file picker and by the paste box.
@@ -6933,6 +6950,7 @@ function focusOn(id,opt){
   focusSt=focusPre&&Date.now()-focusPre.t<1500?{open:focusPre.open,y:focusPre.y}:{open:fold.D.map(d=>[d,d.open]),y:scrollY}; focusPre=null; focusSt.t0=Date.now();
   fold.D.forEach(d=>{ if(d.phoneOnly)return; foldSet(d,d.id===id||(d.id==='keys'&&(opt&&opt.keys===false?false:window.__PLUGIN?!!(focusSt.open.find(([x])=>x===d)||[0,d.open])[1]:true))); });      // plugin (owner 18 Nov): the keyboard stays as it was (folded = you see more of your DAW); the web page opens it
   fold.D.forEach(d=>{ const b=d.bar||d.btn; if(b)b.classList.toggle('fkeep',d.id===id||d.id==='keys'); });
+  { const rc=document.getElementById('rowC'), kb=document.querySelector('.kbrow'), mb=document.getElementById('midiBtn'); if(rc&&kb&&mb){ const s=mb.closest('.sec'); focusSt.rc=[rc.parentNode,rc.nextSibling,s.classList.contains('open')]; kb.after(rc); s.classList.add('open'); } }      // MIDI in / out stays reachable in focus
   document.documentElement.classList.add('focus'); document.documentElement.dataset.focus=id; scrollTo(0,0); focusFit();
   const t=(fold.D.find(d=>d.id===id)||{}).bar; let fb=document.getElementById('focusBar');
   if(!fb){ fb=document.createElement('div'); fb.id='focusBar'; document.body.appendChild(fb); }
@@ -6953,6 +6971,7 @@ function focusFit(){
 }
 function focusOff(){
   if(!focusSt)return; const st=focusSt; focusSt=null;
+  if(st.rc){ const rc=document.getElementById('rowC'); st.rc[0].insertBefore(rc,st.rc[1]); document.getElementById('midiBtn').closest('.sec').classList.toggle('open',st.rc[2]); }
   st.open.forEach(([d,o])=>foldSet(d,o)); synthEl.style.minWidth='';
   document.documentElement.classList.remove('focus'); delete document.documentElement.dataset.focus; document.querySelectorAll('.fkeep').forEach(b=>b.classList.remove('fkeep')); const fb=document.getElementById('focusBar'); if(fb)fb.remove();
   document.getElementById('szLbl').textContent=Math.round(SIZE_Z[sizeLvl]*100)+'%'; lockWidth(); foldRefit(); scrollTo(0,st.y);
@@ -8327,7 +8346,7 @@ function mixFocusUpd(user){ const st=mixFocusUpd.st||(mixFocusUpd.st={on:false,p
   if(!fold.made){ if(st.on)mixFocusEnd(false); return; }
   const r=fold.D.find(d=>d.id==='record'), want=!!r&&(r.open||(!PHONE&&focusSt&&document.documentElement.dataset.focus==='record'))&&recBox.dataset.mode==='loop'&&lp.layers.length>0;
   if(!PHONE){ const inF=!!focusSt&&document.documentElement.dataset.focus==='record';
-    if(want&&user&&!focusSt){ focusOn('record',{keys:false}); st.auto=true; }
+    if(false){ }
     else if(!want&&inF&&st.auto){ st.auto=false; focusOff(); }
     return; }
   if(!want)st.dismissed=false;      // the mixer went away: next time it shows, it folds again
@@ -8343,7 +8362,9 @@ function mixKeysBtn(){ let b=document.getElementById('mixKeys'); const kb=docume
   b.onclick=()=>{ document.documentElement.classList.toggle('mixkeys'); lab(); b.blur(); }; new MutationObserver(lab).observe(document.documentElement,{attributes:true,attributeFilter:['class']}); }
 function mixFocusEnd(restore){ const st=mixFocusUpd.st; if(!st)return; st.on=false; document.documentElement.classList.remove('mixfocus','mixkeys');
   if(restore&&st.prev)fold.D.forEach(d=>{ if(d.id in st.prev)foldSet(d,st.prev[d.id]); }); st.prev=null; foldRefit(); }
-function foldTap(d){ { const st=mixFocusUpd.st; if(st&&st.on&&d.id!=='record'&&!d.open){ mixFocusEnd(false); st.dismissed=true; } }
+function foldTap(d){ const fb=d.bar||d.btn; keepPlace(fb,()=>foldTap0(d)); }      // owner 11 Dec: the clicked bar stays under the mouse (opening EFFECTS folds KEYS, the page got shorter and jumped)
+function keepPlace(el,fn){ const y0=!PHONE&&el&&el.offsetParent?el.getBoundingClientRect().top:null; fn(); if(y0==null||!el.offsetParent)return; const dy=el.getBoundingClientRect().top-y0; if(Math.abs(dy)>1)scrollBy(0,dy); }
+function foldTap0(d){ { const st=mixFocusUpd.st; if(st&&st.on&&d.id!=='record'&&!d.open){ mixFocusEnd(false); st.dismissed=true; } }
   foldSet(d,!d.open);      // 18 Nov: tablets have no KEYS bar (the keyboard is always open), so opening / closing EFFECTS must never fold it: it could not be brought back
   fold.mem[d.id]=d.open;
   if(!PHONE&&!tabFold()&&d.id==='effects'&&d.open){ const k=fold.D.find(x=>x.id==='keys'); if(k&&k.open&&fold.mem.keys!==true)foldSet(k,false); }
@@ -8608,13 +8629,13 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
       if((cmd===0x90||cmd===0x80)&&data.length>2&&!vciRe.test(a[0])){ if(!midiPass({currentTarget:inp},data))return;      // the engine already played it: light the key, or write the step in keyboard step edit
         const n=data[1], on=cmd===0x90&&data[2]>0; if(on&&seq.edit&&seqEditNote(n,data[2]))return; const i=n-startMidi(), el=i>=0&&i<NKEYS?keyEls[i]:null; if(el)el.classList.toggle('act',on); return; }
       if(typeof inp.onmidimessage==='function')inp.onmidimessage({data,currentTarget:inp,target:inp,timeStamp:performance.now()}); }); });
-    J.addEventListener('initDone',e=>{ if(!e||!e.app||A.on)return; A.on=true; navigator.requestMIDIAccess=()=>Promise.resolve(access);
+    J.addEventListener('initDone',e=>{ if(!e||!e.app||A.on)return; A.on=true; navigator.requestMIDIAccess=()=>{ J.emitEvent('midiOpen',{}); return Promise.resolve(access); };
       const sel=()=>J.emitEvent('midiSel',{name:midiInName,ch:midiCh}); midiInSel.addEventListener('change',sel); midiChSel.addEventListener('change',sel); sel();
       const sc=midiBtn.closest('.sec'); if(sc)sc.style.display='';
       { const x=document.getElementById('clockNote'); if(x)x.style.display='none'; }
       const moCfg=()=>J.emitEvent('moCfg',{name:mo.name,ch:mo.ch,clock:mo.clock,one:mo.one}); [midiOutSel,midiOutCh,midiOutVo].forEach(x=>x.addEventListener('change',moCfg)); midiClkOut.addEventListener('click',moCfg); moCfg();      // MIDI note + clock out: the engine sends them, stamped on its own clock (Source/AppMidi.h)
-      if(!document.getElementById('midiBt')){ const bt=document.createElement('button'); bt.id='midiBt'; bt.type='button'; bt.textContent='Connect Bluetooth'; bt.title='Pair a Bluetooth MIDI keyboard (on iPhone / iPad the app does the pairing)'; bt.onclick=()=>{ J.emitEvent('btMidi',{}); bt.blur(); }; midiBtn.after(bt); }
-      enableMidi(); }); }
+      if(!document.getElementById('midiBt')){ const bt=document.createElement('button'); bt.id='midiBt'; bt.type='button'; bt.textContent='Connect Bluetooth'; bt.title='Pair a Bluetooth MIDI keyboard (on iPhone / iPad the app does the pairing)'; bt.onclick=()=>{ J.emitEvent('btMidi',{}); bt.blur(); }; midiClkOut.after(bt); }      // beside Send clock: the MIDI grid places its boxes by position (nth-child), a box after midiBtn shifted IN / OUT
+      if(!e.midiWait)enableMidi(); }); }      // Windows plugin: wait for ENABLE MIDI (it opens the devices)
   const known=window.__KNOWN; let seqOnNow=false, lastG='', lastS='', gotPat=false;
   const inbound=fn=>{ window.__INBOUND=true; try{ fn(); }finally{ window.__INBOUND=false; } };
   function applyIn(id,v){ if(id==='chordOn'||id==='seqOn') v=(v===true||v==='On'||v===1); inbound(()=>{
@@ -8622,7 +8643,8 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
     else if(id==='seqOn'){ seqOnNow=!!v; seqEl.play.classList.toggle('on',seqOnNow); if(!seqOnNow&&seq.rec){ seq.rec=false; document.getElementById('seqRec').classList.remove('on'); } }
     else if(setters[id]) setters[id](v);
     if(id==='scale'||id==='rootKey'){ try{ refreshKeys(); seqDraw(); }catch(e){} }
-  }); }
+  }); if(!jsyncT) jsyncT=setTimeout(()=>{ jsyncT=0; try{ junoSync(); queueIR(); }catch(e){} },30); }      // Juno / DeepMind view menus are copies of P: refresh them after a value from the plugin (Import patch left LFO "triangle" while the engine had "sine", 11 Dec)
+  let jsyncT=0;
   J.addEventListener('param',e=>{ known[e.id]=true; applyIn(e.id,e.value); });
   J.addEventListener('initDone',()=>{ window.__LIVE=true; lastDM=JSON.stringify(drumMacro); lastG=gotPat?JSON.stringify(arp.pat):''; lastS=gotPat?JSON.stringify(seqState()):'';      // no saved pattern in the plugin (a fresh app): it gets the page's (the opening demo), else it played its built-in default under Groove 04
   try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
@@ -8646,8 +8668,14 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
   };
   // keys: the plugin makes the sound (its chord engine, arp and sequencer take it from here)
   const down={};
-  press=function(id,midi,el){ if(down[id])return; recNote(midi); lpHearNote(drumPatch?'DRUMS':null,midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); };
+  press=function(id,midi,el){ if(down[id])return; recNote(midi); lpHearNote(drumPatch?'DRUMS':null,midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); try{ np.textContent=chordName(getNotes(midi)); }catch(x){} };      // the CHORD box, like the website (owner 11 Dec)
   release=function(id){ const d=down[id]; if(!d)return; delete down[id]; J.emitEvent('note',{on:false,note:d.m}); d.el&&d.el.classList.remove('act'); };
+  // notes from the DAW / MIDI keyboards (the engine plays them): light the keys and name the chord. CHORDS on = the newest key's chord, off = the held notes together
+  { let held=[]; J.addEventListener('played',d=>{ try{ const ns=(d&&d.notes)||[], st=startMidi(), fresh=ns.filter(n=>!held.includes(n));
+      held.forEach(n=>{ if(!ns.includes(n)){ const el=keyEls[n-st]; if(el&&!Object.values(down).some(x=>x.el===el))el.classList.remove('act'); } });
+      ns.forEach(n=>{ const el=keyEls[n-st]; if(el)el.classList.add('act'); });
+      if(ns.length)np.textContent=P.chordOn?chordName(getNotes(fresh.length?fresh[fresh.length-1]:ns[ns.length-1])):chordName(ns);
+      held=ns; }catch(x){} }); }
   { const hl={}; setInterval(()=>{ if(ccTpl!=='vci400'||!midiAccessMain)return; const want={};      // app / plugin: the engine plays the notes, so the VCI-400 pads light from the held notes here
       Object.values(down).forEach(d=>{ let ns; try{ ns=getNotes(d.m); }catch(e){ ns=[d.m]; } ns.forEach(m=>vciPadsFor(m).forEach(k=>want[k]=1)); });
       (seqLitNotes||[]).forEach(m=>vciPadsFor(m).forEach(k=>want[k]=1));      // the pattern / arp notes the engine is playing (owner 5 Dec: the sequence lights the pads too)
@@ -8673,6 +8701,13 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
   window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r];
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }
     if(hostLocked&&e.bpm>0&&Math.abs(e.bpm-P.bpm)>=.05) inbound(()=>setters.bpm(Math.round(e.bpm*10)/10)); });
+  // DELAY / REVERB pictures (owner 11 Dec: no animation in the plugin): the page's own audio is a silent stand-in, so its level and note times stayed 0.
+  // The engine's output level (30 / s) stands in: a jump in level is a new note (GarageBand keys, pattern, on-screen keys alike).
+  { let pk=0; J.addEventListener('level',e=>{ const p=Math.max(+e.l||0,+e.r||0); if(p>.02&&p>pk*1.6+.01)lastNoteStart=performance.now()/1000; pk=pk*.85+p*.15; });
+    // REVERB curve: the engine uses the page's own impulse response (Source/IrReverb.h copies makeIR), so build it here too and the picture is the measured one, as on the website.
+    // The stand-in audio context had no real buffers; this one has (makeIR only writes into them, nothing is played).
+    try{ ctx.createBuffer=(ch,len,sr)=>{ const d=[...Array(ch)].map(()=>new Float32Array(len)); return {length:len,sampleRate:sr,numberOfChannels:ch,getChannelData:c=>d[c],copyToChannel:(a,c)=>d[c].set(a)}; }; irKey=''; makeIR(); }catch(e){}
+    fxvTick=function(){ const l=window.__lvl||[0,0]; fxLevel=fxLevel*.8+Math.min(1,Math.max(+l[0]||0,+l[1]||0)*2.5)*.2; }; }
   J.addEventListener('seqpos',e=>{ hostPos=e.pos; hostAbs=e.abs; const i=e.pos<0?-1:Math.floor(e.pos+1e-6)%Math.max(1,seq.len);
     if(i!==ledI){ ledI=i; try{ const pg=i<0?-1:Math.floor(i/16);      // the pads show one bar of 16: follow the playhead onto its bar, light the step on that page
       if(i>=0&&pg!==seq.page&&seq.follow!==false&&!seq.edit&&seqPopStep<0){ seq.page=pg; seqDraw(); }
@@ -8764,14 +8799,17 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
   // 2 Dec 2026 (an Ableton user never found the presets: SOUND started folded): SOUND (scale, chords, PATCHES) opens when the plugin opens, unless the person folded it before
   { const soundOpen=()=>{ try{ const d=fold.D.find(x=>x.id==='sound'); if(fold.made&&!PHONE&&d&&!d.open&&!('sound' in fold.mem)){ foldSet(d,true); foldRefit(); } }catch(e){} };
     const ofv=foldView; foldView=function(){ ofv(); soundOpen(); }; soundOpen(); }      // foldView folds SOUND on computers (synth first); the plugin opens it again after every fold pass
+  J.addEventListener('patchImported',()=>{ try{ Object.values(SELS()).forEach(x=>{ if(x)x.selectedIndex=-1; }); patchCountUpd(); }catch(x){} });      // Import patch: no preset is selected any more
   J.addEventListener('presetName',e=>{ try{ const S=SELS(), w=[curTab(),'pre',...Object.keys(S)].find(k=>k!=='user'&&[...S[k].options].some(o=>o.value===e.name)); if(w){ showTab(w); S[w].value=e.name; patchCountUpd(); } }catch(x){} });      // the plugin says which patch is playing (new instance, reopened window, reopened song)
   Object.entries(SELS()).forEach(([w,s])=>{ const o=s.onchange; if(!o||w==='user'||w==='drum')return; s.onchange=function(){ const r=o.apply(this,arguments); try{ if(window.__LIVE&&s.value)J.emitEvent('presetPicked',{name:s.value}); }catch(x){} return r; }; });      // 2 Dec 2026: tell the plugin the patch you picked, so a reopened window shows it (it showed blank and [ ] restarted at Basic stab)
   // 2 Dec 2026: scroll over a knob or fader to turn it (up / right = more; Shift = fine). One mouse-wheel click (40 px in WebKit) = 4%.
-  // A wheel that starts while the page is still scrolling keeps scrolling the page, so scrolling past a knob never changes the sound.
-  { let scrolled=0; addEventListener('scroll',()=>{ scrolled=Date.now(); },true);
+  // 11 Dec 2026 (owner): the wheel scrolls the page; a knob/fader turns with the wheel only after you click it, until the mouse leaves it.
+  { const ctl=t=>{ let el=t; while(el&&el.nodeType===1&&!el._wheel&&!(el.tagName==='INPUT'&&el.type==='range'))el=el.parentElement; return el&&el.nodeType===1?el:null; };
+    let armed=null; addEventListener('pointerdown',e=>{ armed=ctl(e.target); },true);
+    addEventListener('pointerover',e=>{ if(armed&&!armed.contains(e.target))armed=null; },true);
     document.addEventListener('wheel',e=>{ try{
-      let el=e.target; while(el&&el.nodeType===1&&!el._wheel&&!(el.tagName==='INPUT'&&el.type==='range'))el=el.parentElement;
-      if(!el||el.nodeType!==1||el.disabled||Date.now()-scrolled<300)return;
+      const el=ctl(e.target);
+      if(!el||el!==armed||el.disabled)return;
       e.preventDefault();
       const dy=e.deltaY||(e.shiftKey?e.deltaX:0), dx=e.deltaY?e.deltaX:(e.shiftKey?0:e.deltaX);      // macOS turns Shift+wheel into a sideways scroll
       let px=(Math.abs(dy)>=Math.abs(dx)?-dy:dx)*(e.deltaMode===1?40:1); const wd=e.wheelDeltaY||e.wheelDeltaX||0;

@@ -57,6 +57,8 @@ public:
     int takeSongSlot() { return synth.slotOut.exchange (-1); }
     double seqPosition() const { return synth.seqPosOut.load(); }
     uint64_t seqLit (int hi) const { return hi ? synth.seqLitHi.load() : synth.seqLitLo.load(); }
+    uint64_t played (int hi) const { return (hi ? playedHi : playedLo).load (std::memory_order_relaxed); }      // keys held from the DAW / MIDI keyboards (not the page's own keys): the page names the chord + lights them
+    std::atomic<uint64_t> playedLo { 0 }, playedHi { 0 };
     long long seqAbsolute() const { return synth.seqAbsOut.load(); }
     // output peaks since the last read (audio thread writes, editor timer reads) for the page's LED meter
     float takePeak (int ch) { return peak[ch].exchange (0.0f, std::memory_order_relaxed); }
@@ -72,7 +74,7 @@ public:
     std::vector<juce::MidiMessage> uiEcho;        // audio thread only: this block's on-screen-key events, sent back out as MIDI
     juce::SpinLock uiLock; std::vector<juce::MidiMessage> uiQ;
     juce::MidiBuffer outMidi; bool clkRunning = false;      // the app's MIDI out, built each block
-    std::unique_ptr<AppMidi> appMidi;             // iPhone / iPad app only: MIDI keyboards (null in a DAW, where the host sends the MIDI)
+    std::unique_ptr<AppMidi> appMidi;             // standalone apps only: MIDI keyboards (null in a DAW, where the host sends the MIDI)
     std::atomic<bool> seqRecArm { false };        // page: sequencer REC pressed, waiting for a full count-in
     std::atomic<int> seqRecOut { -1 };           // 1 = recording starts now, 0 = cancelled (the UI thread tells the page, then -1)
     int takeSeqRec() { return seqRecOut.exchange (-1); }

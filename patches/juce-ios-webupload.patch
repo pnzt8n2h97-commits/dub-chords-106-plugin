@@ -1,0 +1,32 @@
+--- a/modules/juce_gui_extra/native/juce_WebBrowserComponent_mac.mm
++++ b/modules/juce_gui_extra/native/juce_WebBrowserComponent_mac.mm
+@@ -628,12 +628,29 @@
+                            {
+                                auto results = wrapper->chooser->getResults();
+                                auto urls = [NSMutableArray arrayWithCapacity: (NSUInteger) results.size()];
++
++                              #if JUCE_IOS
++                               // iOS: this runs inside the picker's file-coordinated read; WebKit's own coordinated write on the same
++                               // file then waits for it forever and iOS kills the app. Copy the files now, answer WebKit afterwards.
++                               auto dir = File::getSpecialLocation (File::tempDirectory).getChildFile ("webupload-" + Uuid().toString());
++                               dir.createDirectory();
+ 
+                                for (auto& f : results)
++                               {
++                                   auto copy = dir.getChildFile (f.getFileName());
++                                   if (f.copyFileTo (copy))
++                                       [urls addObject: [NSURL fileURLWithPath: juceStringToNS (copy.getFullPathName())]];
++                               }
++
++                               [urls retain];
++                               dispatch_async (dispatch_get_main_queue(), ^{ wrapper->callHandler (urls); [urls release]; delete wrapper; });
++                              #else
++                               for (auto& f : results)
+                                    [urls addObject: [NSURL fileURLWithPath: juceStringToNS (f.getFullPathName())]];
+ 
+                                wrapper->callHandler (urls);
+                                delete wrapper;
++                              #endif
+                            });
+                        });
+         }

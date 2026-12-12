@@ -33,7 +33,7 @@ public:
                 seenVer = proc.patternVersion();
                 if (proc.presetName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.presetName); web->emitEventIfBrowserIsVisible ("presetName", juce::var (o)); }
                 if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
-                { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); o->setProperty ("app", proc.appMidi != nullptr); midiVer = -1; web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
+                { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); o->setProperty ("app", proc.appMidi != nullptr); o->setProperty ("midiWait", proc.appMidi != nullptr && ! proc.appMidi->isOpen()); midiVer = -1; web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE + PASTE LINK
                 pushLoop (true); pushWaves (true);
             })
@@ -71,6 +71,8 @@ public:
                 juce::MemoryBlock d; for (auto& x : *b) { const auto c = (juce::uint8) (int) x; d.append (&c, 1); }
                 proc.appMidi->send (v.getProperty ("name", {}).toString(), juce::MidiMessage (d.getData(), (int) d.getSize())); })
             .withEventListener ("moCfg", [this] (juce::var v) { if (proc.appMidi) proc.appMidi->outCfg (v.getProperty ("name", {}).toString(), (int) v.getProperty ("ch", 0), (bool) v.getProperty ("clock", false), (bool) v.getProperty ("one", false)); })
+            .withEventListener ("pickText", [this] (juce::var) { pickText(); })      // the page's CHOOSE FILE (patch backup): opened and read here; iOS WebKit's own file input deadlocked / lost the file (11 Dec)
+            .withEventListener ("midiOpen", [this] (juce::var) { if (proc.appMidi) proc.appMidi->open(); })      // Windows plugin: ENABLE MIDI opens the devices
             .withEventListener ("btMidi",  [] (juce::var) { juce::BluetoothMidiDevicePairingDialogue::open(); })      // iOS: Bluetooth MIDI is paired from inside the app
             .withEventListener ("presetPicked", [this] (juce::var v) { proc.presetName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })
@@ -149,6 +151,7 @@ public:
                 if (! fc.getResult().existsAsFile()) return;
                 const auto name = proc.importPatchJson (fc.getResult().loadFileAsString());
                 status.setText (name.isEmpty() ? "Could not read that file" : "Loaded: " + name, juce::dontSendNotification);
+                if (name.isNotEmpty() && web) { proc.presetName.clear(); web->emitEventIfBrowserIsVisible ("patchImported", juce::var (new juce::DynamicObject())); }      // the preset menu no longer names the sound
             });
         };
         exp.onClick = [this]
@@ -183,8 +186,11 @@ public:
         setResizeLimits (960, 300, 3200, 2200);      // min height 300 (18 Nov): with the keyboard folded the window shrinks to the synth
         {   // default window 1600x900 (16:9); shrunk only if the screen is smaller (resizable, 960x620 .. 3200x2200)
             auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
-            setSize (juce::jmax (960, juce::jmin (1600, area.getWidth() - 40)), juce::jmax (620, juce::jmin (900, area.getHeight() - 90)));
+            const int sw = proc.apvts.state.getProperty ("edW", 0), sh = proc.apvts.state.getProperty ("edH", 0);      // the size this song's window had (owner 11 Dec: a reopened song came back at 1600x900, "upscaled")
+            if (sw >= 960 && sh >= 300) setSize (juce::jmin (sw, area.getWidth()), juce::jmin (sh, area.getHeight()));
+            else setSize (juce::jmax (960, juce::jmin (1600, area.getWidth() - 40)), juce::jmax (620, juce::jmin (900, area.getHeight() - 90)));
         }
+        keepSize = true;
         }
         startTimerHz (30);
         addChildComponent (update);
@@ -289,6 +295,7 @@ public:
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff1b1c20)); }      // behind the bottom strip
     void resized() override
     {
+        if (keepSize && ! onMobile) { proc.apvts.state.setProperty ("edW", getWidth(), nullptr); proc.apvts.state.setProperty ("edH", getHeight(), nullptr); }      // saved with the song
         auto r = getLocalBounds(); const bool hidden = barHidden(); auto top = r.removeFromTop (barH());
         if (! onMobile) r.removeFromBottom (gripH);      // the web view is a native view drawn over everything: keep a strip free so the resize corner can be grabbed (owner 11 Dec, GarageBand)
         for (juce::Component* c : { (juce::Component*) &imp, (juce::Component*) &exp, (juce::Component*) &mode, (juce::Component*) &status, (juce::Component*) &check, (juce::Component*) &autoChk })
@@ -302,6 +309,7 @@ public:
         web->setBounds (r); generic.setBounds (r);
     }
 
+    bool keepSize = false;      // set once the constructor has chosen the size, so the default is never saved over the song's
     bool macApp = false, manualCheck = false;      // macApp: the Mac app (owner 11 Dec), whose top bar lives in the Mac menu bar instead
     bool isMacApp() const { return macApp; }
     bool barHidden() const { return ! onMobile && (bool) proc.apvts.state.getProperty ("barHidden", false); }
@@ -463,6 +471,12 @@ private:
               lastLitLo = lo; lastLitHi = hi;
               juce::Array<juce::var> ns; for (int k = 0; k < 128; ++k) if ((k < 64 ? lo : hi) >> (k & 63) & 1) ns.add (k);
               auto* o = new juce::DynamicObject(); o->setProperty ("notes", ns); web->emitEventIfBrowserIsVisible ("seqnotes", juce::var (o)); } }
+        { const uint64_t lo = proc.played (0), hi = proc.played (1);      // DAW / keyboard notes: the page lights the keys and names the chord (owner 11 Dec: CHORD showed nothing)
+          if (lo != lastPlLo || hi != lastPlHi)
+          {
+              lastPlLo = lo; lastPlHi = hi;
+              juce::Array<juce::var> ns; for (int k = 0; k < 128; ++k) if ((k < 64 ? lo : hi) >> (k & 63) & 1) ns.add (k);
+              auto* o = new juce::DynamicObject(); o->setProperty ("notes", ns); web->emitEventIfBrowserIsVisible ("played", juce::var (o)); } }
         { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); o->setProperty ("bpm", proc.manualBpm.load()); o->setProperty ("host", proc.hostLock.load()); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
         { juce::Array<juce::var> wv; const int w = proc.scopePos.load();      // SCOPE: the newest samples as bytes (128 = silence), the form the page's scope draws
           for (int k = 0; k < proc.scopeLen; ++k) wv.add (juce::jlimit (0, 255, juce::roundToInt (128.0f + 128.0f * proc.scope[(w + k) % proc.scopeLen].load())));
@@ -490,10 +504,23 @@ private:
     static bool autoCheckOn() { auto* f = settingsFile(); return f == nullptr || f->getBoolValue ("autoUpdateCheck", true); }
     juce::HyperlinkButton update;      // hidden until the site says a newer version exists
     std::unique_ptr<juce::FileChooser> chooser;
+    void pickText()
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Import patches", juce::File(), "*.json");
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
+        {
+            juce::String text;      // empty = cancelled or unreadable: the page still resumes its sound
+            const auto u = fc.getURLResult();
+            if (! u.isEmpty())
+                if (auto in = u.createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)))
+                    text = in->readEntireStreamAsString();
+            if (web) { auto* o = new juce::DynamicObject(); o->setProperty ("text", text); web->emitEventIfBrowserIsVisible ("pickedText", juce::var (o)); }
+        });
+    }
     juce::ScopedMessageBox shareBox;      // the open share sheet (iOS)
     std::map<juce::String, float> sent;
     bool showGeneric = false;
     int midiVer = -1;
-    int seenVer = 0; double lastPos = -2.0; uint64_t lastLitLo = 0, lastLitHi = 0;
+    int seenVer = 0; double lastPos = -2.0; uint64_t lastLitLo = 0, lastLitHi = 0, lastPlLo = 0, lastPlHi = 0;
     int lastLoop[5] = { -1, -1, -1, -1, -1 }; float lastLoopPos = -1.0f, lastPh = -2.0f; std::vector<const void*> waveKey;
 };

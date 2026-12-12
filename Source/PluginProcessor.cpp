@@ -8,9 +8,13 @@ DubChordsProcessor::DubChordsProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "DubChords", DubParams::createLayout())
 {
-   #if JUCE_IOS
-    if (wrapperType == wrapperType_Standalone) appMidi = std::make_unique<AppMidi>();
+   #if JUCE_WINDOWS
+    constexpr bool shared = false;      // Windows: one program per MIDI device; the plugin must not take the keyboard from the DAW
+   #else
+    constexpr bool shared = true;
    #endif
+    {   const bool app = wrapperType == wrapperType_Standalone;      // every app and plugin gets the page's MIDI section (owner 11 Dec: the Mac app had none; the plugin needs devices + the real Juno-106)
+        appMidi = std::make_unique<AppMidi> (app, app || shared); }
     refs.bind (apvts);
     rebuildPatterns();
     setCurrentProgram (0);      // 2 Dec 2026: a new instance starts on the first preset (Basic stab); a saved project's state replaces it
@@ -299,7 +303,15 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     auto* l = buf.getWritePointer (0);
     auto* r = buf.getWritePointer (1);
     const int n = buf.getNumSamples();
-    if (appMidi) { midi.clear(); appMidi->collector.removeNextBlockOfMessages (midi, n); }      // the app: our own keyboard inputs (input + channel the page picked) replace the standalone wrapper's
+    if (appMidi && app) { midi.clear(); appMidi->collector.removeNextBlockOfMessages (midi, n); }      // the app: our own keyboard inputs (input + channel the page picked) replace the standalone wrapper's
+    for (const auto ev : midi)      // before the page's own keys join: those the page already shows
+    {
+        const auto m = ev.getMessage();
+        if (m.isAllNotesOff() || m.isAllSoundOff()) { playedLo.store (0, std::memory_order_relaxed); playedHi.store (0, std::memory_order_relaxed); continue; }
+        if (! m.isNoteOnOrOff()) continue;
+        const int k = m.getNoteNumber(); auto& w = k < 64 ? playedLo : playedHi; const uint64_t bit = uint64_t (1) << (k & 63);
+        if (m.isNoteOn()) w.fetch_or (bit, std::memory_order_relaxed); else w.fetch_and (~bit, std::memory_order_relaxed);
+    }
     uiEcho.clear();
     { const juce::SpinLock::ScopedTryLockType l (uiLock); if (l.isLocked()) { for (auto& m : uiQ) { midi.addEvent (m, 0); uiEcho.push_back (m); } uiQ.clear(); } }
     int moCh = 0; bool moClk = false, moOne = false; const bool moOn = appMidi && appMidi->outWanted (moCh, moClk, moOne);      // the app's MIDI out (page: MIDI out device, channel, clock)
@@ -418,7 +430,9 @@ void DubChordsProcessor::setCurrentProgram (int i)
 // A song a DAW restored always keeps its own sound; the standalone app saves its state on every quit, so there only the values count.
 bool DubChordsProcessor::isOpeningSound() const
 {
-    if (everRestored && wrapperType != wrapperType_Standalone) return false;
+    // A song we saved always has a pattern (the page sends one as soon as it is up). GarageBand also "restores" a brand-new instance
+    // (no pattern): that one still gets the opening demo, or Groove 04's pattern played on the plain start sound (owner 11 Dec).
+    if (everRestored && wrapperType != wrapperType_Standalone && (patchGroove.isNotEmpty() || patchSeq.isNotEmpty())) return false;
     const auto& p = DubPresets::kPatches[0];
     for (int k = 0; k < DubPresets::kNumKeys; ++k)
         if (auto* prm = apvts.getParameter (DubPresets::kKeys[k]))

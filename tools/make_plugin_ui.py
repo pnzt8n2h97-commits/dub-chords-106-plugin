@@ -48,13 +48,13 @@ HOOKS = r'''
       if((cmd===0x90||cmd===0x80)&&data.length>2&&!vciRe.test(a[0])){ if(!midiPass({currentTarget:inp},data))return;      // the engine already played it: light the key, or write the step in keyboard step edit
         const n=data[1], on=cmd===0x90&&data[2]>0; if(on&&seq.edit&&seqEditNote(n,data[2]))return; const i=n-startMidi(), el=i>=0&&i<NKEYS?keyEls[i]:null; if(el)el.classList.toggle('act',on); return; }
       if(typeof inp.onmidimessage==='function')inp.onmidimessage({data,currentTarget:inp,target:inp,timeStamp:performance.now()}); }); });
-    J.addEventListener('initDone',e=>{ if(!e||!e.app||A.on)return; A.on=true; navigator.requestMIDIAccess=()=>Promise.resolve(access);
+    J.addEventListener('initDone',e=>{ if(!e||!e.app||A.on)return; A.on=true; navigator.requestMIDIAccess=()=>{ J.emitEvent('midiOpen',{}); return Promise.resolve(access); };
       const sel=()=>J.emitEvent('midiSel',{name:midiInName,ch:midiCh}); midiInSel.addEventListener('change',sel); midiChSel.addEventListener('change',sel); sel();
       const sc=midiBtn.closest('.sec'); if(sc)sc.style.display='';
       { const x=document.getElementById('clockNote'); if(x)x.style.display='none'; }
       const moCfg=()=>J.emitEvent('moCfg',{name:mo.name,ch:mo.ch,clock:mo.clock,one:mo.one}); [midiOutSel,midiOutCh,midiOutVo].forEach(x=>x.addEventListener('change',moCfg)); midiClkOut.addEventListener('click',moCfg); moCfg();      // MIDI note + clock out: the engine sends them, stamped on its own clock (Source/AppMidi.h)
-      if(!document.getElementById('midiBt')){ const bt=document.createElement('button'); bt.id='midiBt'; bt.type='button'; bt.textContent='Connect Bluetooth'; bt.title='Pair a Bluetooth MIDI keyboard (on iPhone / iPad the app does the pairing)'; bt.onclick=()=>{ J.emitEvent('btMidi',{}); bt.blur(); }; midiBtn.after(bt); }
-      enableMidi(); }); }
+      if(!document.getElementById('midiBt')){ const bt=document.createElement('button'); bt.id='midiBt'; bt.type='button'; bt.textContent='Connect Bluetooth'; bt.title='Pair a Bluetooth MIDI keyboard (on iPhone / iPad the app does the pairing)'; bt.onclick=()=>{ J.emitEvent('btMidi',{}); bt.blur(); }; midiClkOut.after(bt); }      // beside Send clock: the MIDI grid places its boxes by position (nth-child), a box after midiBtn shifted IN / OUT
+      if(!e.midiWait)enableMidi(); }); }      // Windows plugin: wait for ENABLE MIDI (it opens the devices)
   const known=window.__KNOWN; let seqOnNow=false, lastG='', lastS='', gotPat=false;
   const inbound=fn=>{ window.__INBOUND=true; try{ fn(); }finally{ window.__INBOUND=false; } };
   function applyIn(id,v){ if(id==='chordOn'||id==='seqOn') v=(v===true||v==='On'||v===1); inbound(()=>{
@@ -62,7 +62,8 @@ HOOKS = r'''
     else if(id==='seqOn'){ seqOnNow=!!v; seqEl.play.classList.toggle('on',seqOnNow); if(!seqOnNow&&seq.rec){ seq.rec=false; document.getElementById('seqRec').classList.remove('on'); } }
     else if(setters[id]) setters[id](v);
     if(id==='scale'||id==='rootKey'){ try{ refreshKeys(); seqDraw(); }catch(e){} }
-  }); }
+  }); if(!jsyncT) jsyncT=setTimeout(()=>{ jsyncT=0; try{ junoSync(); queueIR(); }catch(e){} },30); }      // Juno / DeepMind view menus are copies of P: refresh them after a value from the plugin (Import patch left LFO "triangle" while the engine had "sine", 11 Dec)
+  let jsyncT=0;
   J.addEventListener('param',e=>{ known[e.id]=true; applyIn(e.id,e.value); });
   J.addEventListener('initDone',()=>{ window.__LIVE=true; lastDM=JSON.stringify(drumMacro); lastG=gotPat?JSON.stringify(arp.pat):''; lastS=gotPat?JSON.stringify(seqState()):'';      // no saved pattern in the plugin (a fresh app): it gets the page's (the opening demo), else it played its built-in default under Groove 04
   try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
@@ -86,8 +87,14 @@ HOOKS = r'''
   };
   // keys: the plugin makes the sound (its chord engine, arp and sequencer take it from here)
   const down={};
-  press=function(id,midi,el){ if(down[id])return; recNote(midi); lpHearNote(drumPatch?'DRUMS':null,midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); };
+  press=function(id,midi,el){ if(down[id])return; recNote(midi); lpHearNote(drumPatch?'DRUMS':null,midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); try{ np.textContent=chordName(getNotes(midi)); }catch(x){} };      // the CHORD box, like the website (owner 11 Dec)
   release=function(id){ const d=down[id]; if(!d)return; delete down[id]; J.emitEvent('note',{on:false,note:d.m}); d.el&&d.el.classList.remove('act'); };
+  // notes from the DAW / MIDI keyboards (the engine plays them): light the keys and name the chord. CHORDS on = the newest key's chord, off = the held notes together
+  { let held=[]; J.addEventListener('played',d=>{ try{ const ns=(d&&d.notes)||[], st=startMidi(), fresh=ns.filter(n=>!held.includes(n));
+      held.forEach(n=>{ if(!ns.includes(n)){ const el=keyEls[n-st]; if(el&&!Object.values(down).some(x=>x.el===el))el.classList.remove('act'); } });
+      ns.forEach(n=>{ const el=keyEls[n-st]; if(el)el.classList.add('act'); });
+      if(ns.length)np.textContent=P.chordOn?chordName(getNotes(fresh.length?fresh[fresh.length-1]:ns[ns.length-1])):chordName(ns);
+      held=ns; }catch(x){} }); }
   { const hl={}; setInterval(()=>{ if(ccTpl!=='vci400'||!midiAccessMain)return; const want={};      // app / plugin: the engine plays the notes, so the VCI-400 pads light from the held notes here
       Object.values(down).forEach(d=>{ let ns; try{ ns=getNotes(d.m); }catch(e){ ns=[d.m]; } ns.forEach(m=>vciPadsFor(m).forEach(k=>want[k]=1)); });
       (seqLitNotes||[]).forEach(m=>vciPadsFor(m).forEach(k=>want[k]=1));      // the pattern / arp notes the engine is playing (owner 5 Dec: the sequence lights the pads too)
@@ -113,6 +120,13 @@ HOOKS = r'''
   window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r];
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }
     if(hostLocked&&e.bpm>0&&Math.abs(e.bpm-P.bpm)>=.05) inbound(()=>setters.bpm(Math.round(e.bpm*10)/10)); });
+  // DELAY / REVERB pictures (owner 11 Dec: no animation in the plugin): the page's own audio is a silent stand-in, so its level and note times stayed 0.
+  // The engine's output level (30 / s) stands in: a jump in level is a new note (GarageBand keys, pattern, on-screen keys alike).
+  { let pk=0; J.addEventListener('level',e=>{ const p=Math.max(+e.l||0,+e.r||0); if(p>.02&&p>pk*1.6+.01)lastNoteStart=performance.now()/1000; pk=pk*.85+p*.15; });
+    // REVERB curve: the engine uses the page's own impulse response (Source/IrReverb.h copies makeIR), so build it here too and the picture is the measured one, as on the website.
+    // The stand-in audio context had no real buffers; this one has (makeIR only writes into them, nothing is played).
+    try{ ctx.createBuffer=(ch,len,sr)=>{ const d=[...Array(ch)].map(()=>new Float32Array(len)); return {length:len,sampleRate:sr,numberOfChannels:ch,getChannelData:c=>d[c],copyToChannel:(a,c)=>d[c].set(a)}; }; irKey=''; makeIR(); }catch(e){}
+    fxvTick=function(){ const l=window.__lvl||[0,0]; fxLevel=fxLevel*.8+Math.min(1,Math.max(+l[0]||0,+l[1]||0)*2.5)*.2; }; }
   J.addEventListener('seqpos',e=>{ hostPos=e.pos; hostAbs=e.abs; const i=e.pos<0?-1:Math.floor(e.pos+1e-6)%Math.max(1,seq.len);
     if(i!==ledI){ ledI=i; try{ const pg=i<0?-1:Math.floor(i/16);      // the pads show one bar of 16: follow the playhead onto its bar, light the step on that page
       if(i>=0&&pg!==seq.page&&seq.follow!==false&&!seq.edit&&seqPopStep<0){ seq.page=pg; seqDraw(); }
@@ -204,14 +218,17 @@ HOOKS = r'''
   // 2 Dec 2026 (an Ableton user never found the presets: SOUND started folded): SOUND (scale, chords, PATCHES) opens when the plugin opens, unless the person folded it before
   { const soundOpen=()=>{ try{ const d=fold.D.find(x=>x.id==='sound'); if(fold.made&&!PHONE&&d&&!d.open&&!('sound' in fold.mem)){ foldSet(d,true); foldRefit(); } }catch(e){} };
     const ofv=foldView; foldView=function(){ ofv(); soundOpen(); }; soundOpen(); }      // foldView folds SOUND on computers (synth first); the plugin opens it again after every fold pass
+  J.addEventListener('patchImported',()=>{ try{ Object.values(SELS()).forEach(x=>{ if(x)x.selectedIndex=-1; }); patchCountUpd(); }catch(x){} });      // Import patch: no preset is selected any more
   J.addEventListener('presetName',e=>{ try{ const S=SELS(), w=[curTab(),'pre',...Object.keys(S)].find(k=>k!=='user'&&[...S[k].options].some(o=>o.value===e.name)); if(w){ showTab(w); S[w].value=e.name; patchCountUpd(); } }catch(x){} });      // the plugin says which patch is playing (new instance, reopened window, reopened song)
   Object.entries(SELS()).forEach(([w,s])=>{ const o=s.onchange; if(!o||w==='user'||w==='drum')return; s.onchange=function(){ const r=o.apply(this,arguments); try{ if(window.__LIVE&&s.value)J.emitEvent('presetPicked',{name:s.value}); }catch(x){} return r; }; });      // 2 Dec 2026: tell the plugin the patch you picked, so a reopened window shows it (it showed blank and [ ] restarted at Basic stab)
   // 2 Dec 2026: scroll over a knob or fader to turn it (up / right = more; Shift = fine). One mouse-wheel click (40 px in WebKit) = 4%.
-  // A wheel that starts while the page is still scrolling keeps scrolling the page, so scrolling past a knob never changes the sound.
-  { let scrolled=0; addEventListener('scroll',()=>{ scrolled=Date.now(); },true);
+  // 11 Dec 2026 (owner): the wheel scrolls the page; a knob/fader turns with the wheel only after you click it, until the mouse leaves it.
+  { const ctl=t=>{ let el=t; while(el&&el.nodeType===1&&!el._wheel&&!(el.tagName==='INPUT'&&el.type==='range'))el=el.parentElement; return el&&el.nodeType===1?el:null; };
+    let armed=null; addEventListener('pointerdown',e=>{ armed=ctl(e.target); },true);
+    addEventListener('pointerover',e=>{ if(armed&&!armed.contains(e.target))armed=null; },true);
     document.addEventListener('wheel',e=>{ try{
-      let el=e.target; while(el&&el.nodeType===1&&!el._wheel&&!(el.tagName==='INPUT'&&el.type==='range'))el=el.parentElement;
-      if(!el||el.nodeType!==1||el.disabled||Date.now()-scrolled<300)return;
+      const el=ctl(e.target);
+      if(!el||el!==armed||el.disabled)return;
       e.preventDefault();
       const dy=e.deltaY||(e.shiftKey?e.deltaX:0), dx=e.deltaY?e.deltaX:(e.shiftKey?0:e.deltaX);      // macOS turns Shift+wheel into a sideways scroll
       let px=(Math.abs(dy)>=Math.abs(dx)?-dy:dx)*(e.deltaMode===1?40:1); const wd=e.wheelDeltaY||e.wheelDeltaX||0;
@@ -297,6 +314,12 @@ rep("function xpLeave(){ xpUp(); if(!xp.saved)return; const o=xp.saved; xp.saved
 # Juno view: the engine puts the sub under every chord note (subAll), like the 106
 rep("juno.on=true; juno.lift", "juno.on=true; P.subAll='On'; juno.lift")
 rep("else{ juno.on=false; viewRestore(juno);", "else{ juno.on=false; P.subAll='Off'; viewRestore(juno);")
+# owner 11 Dec: in the app / plugin a recorded loop no longer switches the page to focus mode (double-click on a bar still does)
+rep("if(want&&user&&!focusSt){ focusOn('record',{keys:false}); st.auto=true; }", "if(false){ }")
+# 11 Dec: CHOOSE FILE (Import box) asks the app to open and read the file; the iPhone app's web file input crashed, then delivered nothing
+rep("  document.getElementById('userFile').click(); }",
+    "  if(window.__JUCE__){ window.__JUCE__.backend.emitEvent('pickText',{}); return; }  document.getElementById('userFile').click(); }\n"
+    "if(window.__JUCE__)window.__JUCE__.backend.addEventListener('pickedText',e=>{ impDone(); impResume(); const t=e&&e.text; if(!t)return; try{ importText(t); }catch(x){ updNote('Could not read that file.'); } });")
 # (17 Nov night) BIG_PREF stays 'auto' like the web: the synth-first fit (sfFit: one-row synth, compact effects row, keyboard folds) only runs in Big view. Was forced '0' since 11 Nov.
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]

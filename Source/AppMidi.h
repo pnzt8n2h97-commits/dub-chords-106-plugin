@@ -10,7 +10,12 @@ struct AppMidi : private juce::Timer, private juce::MidiInputCallback
 {
     juce::MidiMessageCollector collector;      // audio thread reads it each block
 
-    AppMidi() { collector.reset (44100.0); startTimer (1000); timerCallback(); }
+    // engineNotes: the app plays the keyboards itself; in a DAW the host already sends them (playing them too = every note twice), so the plugin
+    // keeps the devices only for the page: Juno-106 / DeepMind SysEx, MIDI Learn, lit keys, MIDI out + clock (owner 11 Dec).
+    // openNow false = wait for open() (Windows plugin: Windows lets one program hold a MIDI device, so we open only after ENABLE MIDI).
+    AppMidi (bool engineNotes_ = true, bool openNow = true) : engineNotes (engineNotes_) { collector.reset (44100.0); if (openNow) open(); }
+    void open() { if (isTimerRunning()) return; startTimer (1000); timerCallback(); }
+    bool isOpen() const { return isTimerRunning(); }
     ~AppMidi() override
     {
         stopTimer();
@@ -73,7 +78,7 @@ private:
         bool play;
         {
             const juce::ScopedLock l (lock);
-            play = forEngine (m, name, want, chan);
+            play = engineNotes && forEngine (m, name, want, chan);
             if (copy.size() < 4000) copy.emplace_back (name, m);      // the page reads it 30 times a second
         }
         if (play) collector.addMessageToQueue (m);
@@ -87,4 +92,5 @@ private:
     juce::String want; int chan = 0;
     juce::String outName; int outChan = 0; bool clock = false, rootOnly = false;
     std::atomic<int> ver { 0 };
+    const bool engineNotes;
 };
