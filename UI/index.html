@@ -3231,6 +3231,20 @@ const DRUM_RIDE_PRESETS={
   'Ride Ping Stick (voice)':dvRide({ping:[5000, 12000, 0.55, 0.03],hi:[6500, 11000, 0.05, 0.2],wash:[5000, 9000, 0.008, 0.3, 0.005],met:[2, 6000, 4000, 0.04, 0.05, 0.5],parts:[[431,0.034,1.29],[573,0.120,0.57],[724,0.060,0.68],[3696,0.038,0.42],[5106,0.038,0.3],[6180,0.034,0.28],[7076,0.030,0.28],[7865,0.076,0.23],[8635,0.067,0.23],[10244,0.095,0.17],[10764,0.048,0.21],[12769,0.034,0.17]]})
 };
 Object.assign(DRUM_VOICE,DRUM_RIDE_PRESETS);
+// "(106 copy)": each "(106 engine)" synth drum copied as a Voice drum, so a kit row / pad can use it (owner 12 Dec). Built from the same numbers as the synth patch;
+// the factors were matched by recording both (level within ~1 dB, same decay): Mockups/drum-copies/measure.js. The synth drums themselves stay as they are.
+const DRUM_COPY={};
+{ const K={t:.36,n:.18,td:.78,nd:.9,snd:1.1,hf:.5,lf:.75,cl:1.35,shf:.6};
+  Object.keys(DRUM_PATCH).forEach(name=>{ const dp=DRUM_PATCH[name], P=Object.assign({},DRUM_BASE,dp.p);
+    const hz=m=>440*Math.pow(2,(m-69)/12), fEnd=hz(dp.base+(P.o1d||0)/100), fStart=fEnd*Math.pow(2,(dp.sweep||0)/12);
+    const glide=Math.max(P.porta||0,.001), tau=Math.max(P.aD,.01)/3, hp=P.hpf>20?P.hpf*K.hf:0, atk=Math.max(P.aA,.001), tone=[], noise=[];
+    const osc=(w,l,oct,det)=>{ if(!(l>0))return; const q=Math.pow(2,(oct||0)+((det||0)-(P.o1d||0))/1200); tone.push({w,p:[fStart*q,fEnd*q,glide,0,0],lvl:l*K.t,atk,tau:tau*K.td,hpf:hp}); };
+    osc(P.o1w,P.o1l,P.o1o,P.o1d); osc(P.o2w,P.o2l,P.o2o,P.o2d);
+    if(P.nzL>0){ const n={hpf:P.o1l>0&&hp?hp*K.shf:hp,f2:'lowpass',f2hz:P.fc<15000?P.fc*K.lf:P.fc,f2q:P.fc<15000?P.fq:.7,lvl:P.nzL*K.n,atk,tau:tau*(dp.bursts?K.nd:P.o1l>0?K.snd:1)};
+      if(dp.bursts){ const b=dp.bursts; n.lvl*=b[0].lvl*K.cl; n.burst={n:b.length-1,sp:b[1].at-b[0].at,tau:.004,floor:0,tail:b[b.length-1].lvl/b[0].lvl}; }
+      noise.push(n); }
+    DRUM_COPY[name.replace(/\(synth\)$/,'(106 copy)')]={level:dp.lvl,key:!!dp.key,drive:0,tone,noise,metal:null,click:null}; }); }
+Object.assign(DRUM_VOICE,DRUM_COPY);
 const dvBufs={}, dvChoke={}; let dvDecoding=null;
 // the sample file is fetched once (a <script> tag, so it also works from file:// in the Mac app); a page that already carries window.DRUM_SAMPLES (the plugin) skips the fetch
 function dvFetchSamples(){ if(window.DRUM_SAMPLES)return Promise.resolve(window.DRUM_SAMPLES);
@@ -3294,7 +3308,7 @@ function kitHit(kit,midi,t,vel){
   if(typeof kvFlash==='function')kvFlash(kit,i,t);
 }
 // the Voice drums, the cymbal samples and the kits: their own groups at the END of the drum list (old drums and "(synth)" drums untouched)
-[['Voice',Object.keys(DRUM_VOICE).filter(n=>!DRUM_SAMPLE_PRESETS[n]&&!DRUM_RIDE_PRESETS[n])],['Rides (voice)',Object.keys(DRUM_RIDE_PRESETS)],['Cymbal & hat samples',Object.keys(DRUM_SAMPLE_PRESETS)],['Kits (each key a drum)',Object.keys(DRUM_KITS).filter(n=>!userKits[n])],['My kits',Object.keys(userKits)]].forEach(([lb,names])=>{
+[['Voice',Object.keys(DRUM_VOICE).filter(n=>!DRUM_SAMPLE_PRESETS[n]&&!DRUM_RIDE_PRESETS[n]&&!DRUM_COPY[n])],['Rides (voice)',Object.keys(DRUM_RIDE_PRESETS)],['Cymbal & hat samples',Object.keys(DRUM_SAMPLE_PRESETS)],['Kits (each key a drum)',Object.keys(DRUM_KITS).filter(n=>!userKits[n])],['My kits',Object.keys(userKits)]].forEach(([lb,names])=>{
   const g=document.createElement('optgroup'); g.label=lb; if(lb==='My kits')g.id='myKitsGrp'; names.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; g.appendChild(o); }); drumSel.appendChild(g); });
 { const g=document.createElement('optgroup'); g.label='Old fixed drums (no Drum view, not editable)'; DRUMS.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; g.appendChild(o); }); drumSel.appendChild(g); }      // the bottom of the list
 
@@ -3389,7 +3403,7 @@ function dvSelect(parent,names,cur,ph,onpick,groups){ const sel=dvEl('select',nu
   sel.value=cur&&names.concat(...(groups||[]).map(x=>x[1])).includes(cur)?cur:''; sel.onchange=()=>{ if(sel.value)onpick(sel.value); sel.blur(); }; return sel; }
 function dvStep(list,cur,d,pick){ const i=list.indexOf(cur); pick(list[((i<0?0:i+d)+list.length)%list.length]); }
 function dvRender(){ drumRow.innerHTML=''; if(dvw.mode==='drum')drumViewRender(); else if(dvw.mode==='kit')kitViewRender(); else if(dgOn())kitViewRender(true); }
-const DV_GROUPS=()=>[['Voice',DV_ALL.filter(n=>!DRUM_SAMPLE_PRESETS[n]&&!DRUM_RIDE_PRESETS[n])],['Rides (voice)',Object.keys(DRUM_RIDE_PRESETS)],['Cymbal & hat samples',Object.keys(DRUM_SAMPLE_PRESETS)]];
+const DV_GROUPS=()=>[['106 engine (copies of the synth drums)',Object.keys(DRUM_COPY)],['Voice',DV_ALL.filter(n=>!DRUM_SAMPLE_PRESETS[n]&&!DRUM_RIDE_PRESETS[n]&&!DRUM_COPY[n])],['Rides (voice)',Object.keys(DRUM_RIDE_PRESETS)],['Cymbal & hat samples',Object.keys(DRUM_SAMPLE_PRESETS)]];
 function drumViewRender(){
   const T=dvTarget(), pad=dvw.pad;
   const top=dvTop(drumRow,'DRUM VIEW',pad?'KIT PAD · '+pad.kit.toUpperCase()+' · '+KIT_KEYS[pad.slot]+' '+KIT_SLOTS[pad.slot].toUpperCase():'ROLAND-STYLE DRUM VOICE');
