@@ -945,7 +945,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #dgrid .c.q{background:#2e333b;border-color:#0b0c0e}      /* steps 5-8 and 13-16: a lighter band, count beats at a glance */ #dgrid .c.off{opacity:.3;pointer-events:none}
   #dgrid .c.on{background:var(--k)} #dgrid .c.ac{box-shadow:0 0 8px var(--k)}
   #dgrid .c.ch{opacity:.42} #dgrid .c b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 10.5px "Helvetica Neue",Arial;color:#fff;text-shadow:0 1px 2px #000}
-  #dgrid .c.now::after{content:"";position:absolute;left:-3px;right:-3px;bottom:-4px;height:3px;background:#fff;border-radius:2px}
+  #dgrid .c.now:not(.on){background:#59606c;border-color:#8a919c} #dgrid .c.now.on{filter:brightness(1.4) saturate(1.1)} #dgrid .hd button.now{background:#fff;color:#111}      /* playhead: the whole column lights, and its step number */
   #dgrid .row.mute .c.on{opacity:.25} #dgrid .row.mute .nm{opacity:.5}
   #dgrid .hd .dghint{text-align:left;overflow:hidden;color:#ffd27a;font-size:10.5px;letter-spacing:.08em;white-space:nowrap}
   #dgrid .nm.pick::after{content:"\25B8";margin-left:auto;font-size:13px}
@@ -3593,7 +3593,7 @@ dgEl.addEventListener('input',e=>{ const d=e.target.dataset;
 dgEl.addEventListener('change',e=>{ const d=e.target.dataset;
   if(d.len!=null){ seqEl.len.value=e.target.value; seqEl.len.onchange(); return; }
  });
-function dgNow(cur){ if(dgEl)dgEl.querySelectorAll('.c').forEach(c=>c.classList.toggle('now',+c.dataset.i===cur)); }
+function dgNow(cur){ if(dgEl)dgEl.querySelectorAll('.c,.hd button[data-a]').forEach(c=>c.classList.toggle('now',+(c.dataset.i??c.dataset.a)===cur)); }
 function dvRefreshPad(kit,i){ const d=drumRow.querySelector('.pad[data-i="'+i+'"]'); if(!d)return; const p=kitPads(kit)[i];
   if(padEdited(p)&&!d.querySelector('.ped')){ const e=document.createElement('div'); e.className='ped'; e.textContent='✎'; d.appendChild(e); } }
 // a pad's LED flashes when it plays (keys, MIDI or the sequencer), timed to the hit
