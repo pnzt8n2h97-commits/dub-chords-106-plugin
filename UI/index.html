@@ -3377,9 +3377,7 @@ function dvW(){ if(dvw.pad){ const p=kitEditPads(dvw.pad.kit)[dvw.pad.slot]; if(
 let dvSaveT=0; function dvSave(){ clearTimeout(dvSaveT); dvSaveT=setTimeout(()=>{ dvJput(DV_EDIT_KEY,dvEdits); dvJput(KIT_EDIT_KEY,kitEdits); },250); }
 // app / plugin: the page's own audio is a silent stand-in, so a drum tap goes to the engine as a note (pad n = note 60+n). After an edit, wait for the 250 ms drum program push so the hit has the new sound.
 function plugHit(m,afterEdit){ const J=window.__PLUGIN&&window.__J; if(!J)return false; setTimeout(()=>{ J.emitEvent('note',{on:true,note:m}); setTimeout(()=>J.emitEvent('note',{on:false,note:m}),180); },afterEdit?320:0); return true; }
-function dvAudition(){ if(plugHit(60+(dvw.pad?dvw.pad.slot:0),true))return; if(!ctx){ try{ ensureAudio(); }catch(e){ return; } } const t=ctx.currentTime+.03, T=dvTarget();
-  if(!T){ if(drumPatch){ noteVel=100; makeVoice(60,t,.55,true,null,0,null,null); } return; }      // a "(synth)" drum: hear one hit when a macro moves
-  if(dvw.pad){ kitHit(dvw.pad.kit,60+dvw.pad.slot,t,.9); return; } voiceHit(T.v,60,t,.9); }
+function dvAudition(){}      // owner 12 Dec: changing a knob or a sound no longer plays the drum (click its name to hear it)
 const dvRerender=()=>{ dvRender(); dvAudition(); };
 // knob spec on a part of the edited voice: part(v, create) returns the object (creating it when a knob is turned on an unused path)
 function vk(parent,label,col,part,key,o){ const T=dvTarget();
@@ -3527,7 +3525,7 @@ function kitViewRender(compact){      // compact: under the drum grid (no pads: 
   const p=pads[sel], v=p.voice||DRUM_VOICE[p.drum];
   const ep=dvEl('div','dp',null,drumRow), es=dvEl('div','dsec',compact?'<h2><i style="background:'+DG_COL[sel]+'"></i>THIS DRUM</h2>':'<h2><i style="background:var(--re)"></i>SELECTED PAD · THIS KIT ONLY</h2>',ep), ed=dvEl('div','slotEd',null,es);
   const who=dvEl('div','who','<div class="big"></div>',ed); who.firstChild.textContent=compact?KIT_SLOTS[sel].toUpperCase():KIT_KEYS[sel]+'  '+KIT_SLOTS[sel].toUpperCase(); if(compact)who.firstChild.style.color=DG_COL[sel];
-  const W=()=>kitEditPads(kit)[sel], save=()=>{ dvSave(); }, hear=()=>{ if(plugHit(60+sel,true))return; if(!ctx)return; kitHit(kit,60+sel,ctx.currentTime+.03,.9); };
+  const W=()=>kitEditPads(kit)[sel], save=()=>{ dvSave(); }, hear=()=>{};      // owner 12 Dec: no sound on every change
   dvSelect(who,[],p.drum,null,n=>{ const q=W(); q.drum=n; q.voice=null; save(); dvRender(); hear(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); },DV_GROUPS());
   dvEl('div','src',p.voice?'Edited sound (this kit\'s copy of '+p.drum+')':v&&v.sample?'Sample · CC0 (freesound.org)':'Drum voice preset',who);
   const k=dvEl('div','dks',null,ed), C=compact?DG_COL[sel]:'#d6372f', L=compact?{LEVEL:'VOLUME',TUNE:'PITCH',DECAY:'LENGTH','VEL SENS':'VELOCITY'}:{}, pk=(l,key,lo,hi,lg,fmt,def)=>dvKnob(k,L[l]||l,C,compact?52:48,{lo,hi,log:!!lg,fmt,def,get:()=>kitPads(kit)[sel][key],set:x=>{ W()[key]=key==='tune'?Math.round(x):x; save(); },after:()=>{ hear(); dvRefreshPad(kit,sel); }});
@@ -3584,14 +3582,14 @@ function dgDraw(){ if(!dgEl)return;
     h+='<div class="row'+(mute?' mute':'')+'" style="--k:'+DG_COL[r]+'"><button class="m'+(p.mute?' on':'')+'" data-m="'+r+'" title="Mute '+KIT_SLOTS[r]+'">M</button><button class="m s'+(p.solo?' on':'')+'" data-s="'+r+'" title="Solo '+KIT_SLOTS[r]+': hear only the soloed drums">S</button><button class="nm'+(r===sel?' pick':'')+'" data-p="'+r+'" title="Pick '+KIT_SLOTS[r]+': hear it, shape it below"><i></i>'+KIT_SLOTS[r].toUpperCase()+'</button>';
     for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{s:0}, hit=i<seq.len&&dgNotes(st).some(n=>dgPc(n)===r);
       let cl='c'+(Math.floor(c/4)%2?' q':'')+(i>=seq.len?' off':''), t='';
-      if(hit){ cl+=' on'; if(st.s===2)cl+=' ac'; if(st.p!=null){ cl+=' ch'; t=st.p+'%'; } if(st.r>1)t=(t?t+' ':'')+'×'+st.r; }
+      if(hit){ cl+=' on'; if(st.s===2)cl+=' ac'; if(st.r>1)t=(t?t+' ':'')+'×'+st.r; }
       h+='<button class="'+cl+'" data-i="'+i+'" data-r="'+r+'"><b>'+t+'</b></button>'; }
     h+='</div>'; });
   const rest=[...Array(12).keys()].filter(i=>!used.has(i));
   h+='<div class="more">'+(rest.length?'<span class="tag">ADD A DRUM</span>'+rest.map(i=>'<button data-x="'+i+'" style="--k:'+DG_COL[i]+'" title="Hear it and add its row"><b>+</b>'+KIT_SLOTS[i].toUpperCase()+'</button>').join(''):'')+
     '<span class="sp"></span><label>LENGTH <select data-len>'+[...seqEl.len.options].map(o=>'<option'+(+o.textContent===seq.len?' selected':'')+'>'+o.textContent+'</option>').join('')+'</select></label>'+
     '<label>SWING <input type="range" data-sw min="50" max="72" value="'+seq.swing+'"><em class="swv">'+(seq.swing>50?seq.swing+'%':'OFF')+'</em></label>'+
-    '<span class="leg" title="Click a square: hit on / off. Click a step number: accent the whole column. 40% on a square: it plays 4 times in 10."><u></u>hit<u class="ac"></u>accent<u style="opacity:.42"></u>40% = sometimes</span></div>';
+    '<span class="leg" title="Click a square: hit on / off. Click a step number: accent the whole column."><u></u>hit<u class="ac"></u>accent</span></div>';
   dgEl.innerHTML=h; dgEl.dataset.kit=kit;
 }
 dgEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!dgOn())return; const d=b.dataset;
@@ -6215,7 +6213,7 @@ function seqDraw(){
   seqPagesDraw(pages);
   const held=new Set(); seq.steps.forEach((x,j)=>{ if(x.s&&x.l>1&&j<seq.len) for(let k=1;k<x.l&&j+k<seq.len;k++)held.add(j+k); });
   seqEl.cells.forEach((c,ci)=>{
-    const i=seq.page*16+ci, st=seq.steps[i]; c.el.classList.toggle('held',held.has(i)); c.el.classList.toggle('hold',!!(st.s&&st.l>1)); c.el.dataset.s=st.s; c.pad.dataset.b=st.s?((st.r>1?'\u00d7'+st.r:'')+(st.p!=null?(st.r>1?' ':'')+st.p+'%':'')):''; c.num.textContent=i+1; c.el.classList.toggle('off',i>=seq.len); c.el.classList.toggle('cur',seq.edit&&i===seq.cur);
+    const i=seq.page*16+ci, st=seq.steps[i]; c.el.classList.toggle('held',held.has(i)); c.el.classList.toggle('hold',!!(st.s&&st.l>1)); c.el.dataset.s=st.s; c.pad.dataset.b=st.s?((st.r>1?'\u00d7'+st.r:'')):''; c.num.textContent=i+1; c.el.classList.toggle('off',i>=seq.len); c.el.classList.toggle('cur',seq.edit&&i===seq.cur);
     if(st.n){ c.bar.style.height=clamp((st.n[0]-BASE+7)/(SEQ_MAX-SEQ_MIN)*100,4,100)+'%'; c.name.textContent=chordName(st.n); }
     else{ c.bar.style.height=((st.d-SEQ_MIN)/(SEQ_MAX-SEQ_MIN)*100)+'%'; c.name.textContent=midiName(seqMidi(st.d)); }
   });
@@ -6557,7 +6555,7 @@ function seqVoices(t,d,accent,gateAt,fixed){
 const seqRnd=()=>typeof window.__seqRand==='function'?window.__seqRand():Math.random();      // tests can set window.__seqRand for a repeatable chance
 function seqFire(t,i,stepDur){
   const st=seq.steps[i]; if(!st.s)return;
-  if(st.p!=null&&seqRnd()*100>=st.p)return;      // PROB: this step plays p % of the time (nothing is drawn for a step without p)
+  // PROB (chance %) is off for now (owner 12 Dec): every step plays. Saved patterns keep their p, so it can come back.
   const r=(st.l||1)>1?1:(st.r||1);      // RATCH: r hits inside the step (a held step stays one note)
   if(r>1){ const sub=stepDur/r; for(let k=0;k<r;k++)seqVoices(t+k*sub,st.d,st.s===2&&k===0,t+k*sub+sub*seq.gate,st.n); return; }
   seqVoices(t,st.d,st.s===2,t+stepDur*((st.l||1)-1+seq.gate),st.n);      // the Gate slider sets how long each step's notes are held; HOLD adds whole steps (one note, no retrigger)
@@ -6615,11 +6613,10 @@ function seqPopRender(){
       b.onclick=ev=>{ ev.stopPropagation(); const n=clamp((st.l||1)+dl,1,16); if(n>1)st.l=n; else delete st.l; seqDraw(); seqSave(); seqPopRender(); }; return b; };
     row.querySelector('b').append(mk('\u2212',-1),mk('+',1)); seqPopEl.appendChild(row);
   }
-  if(st.s){      // PROB + RATCH: chips, one tap each (phone friendly)
+  if(st.s){      // RATCH: chips, one tap each (phone friendly; PROB off for now)
     const chips=(label,hint,vals,cur,set)=>{ const row=document.createElement('div'); row.className='sopt sprob'; row.innerHTML='<b>'+label+'</b><span><small>'+hint+'</small></span><em></em>'; const box=row.querySelector('span');
       vals.forEach(([v,txt])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=txt; b.style.cssText='padding:3px 8px;margin:3px 4px 0 0'+(v===cur?';box-shadow:inset 0 0 0 2px #f2b533':''); b.onclick=ev=>{ ev.stopPropagation(); set(v); seqDraw(); seqSave(); seqPopRender(); }; box.appendChild(b); }); seqPopEl.insertBefore(row,seqPopEl.querySelector('.sopt:not(.sprob)')||null); };      // above the suggestions: reachable without scrolling on a phone
     chips('RATCH','Hits inside the step',[[1,'off'],[2,'2'],[3,'3'],[4,'4']],st.r||1,v=>{ if(v>1)st.r=v; else delete st.r; });
-    chips('PROB','Chance this step plays',[[100,'100'],[75,'75'],[50,'50'],[25,'25'],[10,'10']],st.p==null?100:st.p,v=>{ if(v<100)st.p=v; else delete st.p; });
   }
   if(i>0&&i<seq.len){      // make this step the start of the pattern
     const b=document.createElement('button'); b.type='button'; b.className='sopt';
@@ -7516,7 +7513,7 @@ function kitGrid(rows,o){
   const steps=Array.from({length:64},()=>({s:0,d:0})), at={};
   Object.keys(KIT_ROW).forEach(k=>{ const r=R[k]; if(r)[...r].forEach((c,i)=>{ if(c==='x')(at[i]=at[i]||[]).push(KIT_ROW[k]); }); });
   Object.keys(at).forEach(i=>{ const st={s:R.A&&R.A[i]==='x'?2:1,d:0,n:at[i].sort((a,b)=>a-b)}, pc=R['%']&&R['%'][i], rc=R.r&&R.r[i];
-    if(pc&&/[1-9]/.test(pc))st.p=+pc*10; if(rc&&/[2-4]/.test(rc))st.r=+rc; steps[i]=st; });
+    if(rc&&/[2-4]/.test(rc))st.r=+rc; steps[i]=st; });
   const o2={steps,len,rate:'1/16',gate:.5,swing:o.swing||50,oct:0}; if(o.hum)o2.hum=o.hum; return o2; }
 function kitSong(o,slots,chain){ const pats=slots.map(r=>kitGrid(r,o));
   return Object.assign(pats[0],{sl:{cur:0,list:[null].concat(pats.slice(1)),song:1,chain}}); }
@@ -7771,7 +7768,7 @@ const DEMOS={
     ['Toms · 909 tribal','909 Mid Tom',[1,3,6,8,11,14],[1,8],50]
   ].map(([name,drum,hits,acc,swing,ex])=>[name,{preset:null,chords:false,drum:drum.replace(/ \((Hard|Snappy)\)$/,' $1')+' (voice)',
     params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:.06,vol:1,strum:0,porta:0}),
-    seq:()=>{ const steps=Array.from({length:64},()=>({s:0,d:0})); hits.forEach(k=>{ steps[k-1]=Object.assign({s:acc.includes(k)?2:1,d:0,n:[60]},ex&&ex[k]); });
+    seq:()=>{ const steps=Array.from({length:64},()=>({s:0,d:0})); hits.forEach(k=>{ steps[k-1]=Object.assign({s:acc.includes(k)?2:1,d:0,n:[60]},ex&&ex[k]&&{r:ex[k].r}); });
       const o={steps,len:16,rate:'1/16',gate:.5,swing,oct:0}; if(!/^Clap/.test(name))o.hum=10; return o; }}]))      // a little Human, except on the clap demos (the clap-timing reference: tests/loop-tempo.js)
 };
 // Tuned tone: cutoff and envelope set for a bright attack that closes quickly; a slow triangle LFO sweeps the cutoff from about 430 Hz up to about 1.9 kHz

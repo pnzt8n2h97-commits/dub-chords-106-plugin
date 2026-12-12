@@ -315,7 +315,7 @@ void DubSynth::seqFire (long n, double stepDur)
     const int i = (int) (((((n - nA) % period) + period) % period) % len);
     const auto& st = seqPat.steps[i];
     if (! st.s) return;
-    if (st.p < 100 && rng.nextDouble() * 100.0 >= st.p) return;      // PROB: this step plays p % of the time
+    // PROB (chance %) off for now (owner 12 Dec): every step plays, as on the page
     const int r = st.l > 1 ? 1 : std::max (1, std::min (4, st.r));   // RATCH: r hits inside the step (a held step stays one note)
     const double stepBeats = seqClk.len;
     if (r > 1)
