@@ -263,9 +263,11 @@ void DubSynth::enforceCap()
     }
 }
 
-void DubSynth::renderSpan (float* out, float* side, int numSamples)
+void DubSynth::renderSpan (float* out, float* side, int numSamples, float* dsend, float* rsend)
 {
     std::fill (side, side + numSamples, 0.0f);
+    if (dsend) std::fill (dsend, dsend + numSamples, 0.0f);
+    if (rsend) std::fill (rsend, rsend + numSamples, 0.0f);
     const int hpfMode = set.i (hpfM);
     for (int i = 0; i < numSamples; ++i)
     {
@@ -290,13 +292,13 @@ void DubSynth::renderSpan (float* out, float* side, int numSamples)
     {
         dfFreq.snap (sr * .45); dfQ.snap (0); dfM.reset(); dfS.reset();            // wide open and off: the plain path, nothing changes
         drumEng.render (out, numSamples);
-        voiceEng.render (out, side, numSamples);
+        voiceEng.render (out, side, numSamples, dsend, rsend);
         return;
     }
     const int n = std::min (numSamples, (int) dTmp[0].size());
     std::fill (dTmp[0].begin(), dTmp[0].begin() + n, 0.0f); std::fill (dTmp[1].begin(), dTmp[1].begin() + n, 0.0f);
     drumEng.render (dTmp[0].data(), n);
-    voiceEng.render (dTmp[0].data(), dTmp[1].data(), n);
+    voiceEng.render (dTmp[0].data(), dTmp[1].data(), n, dsend, rsend);      // shortcut: the pad sends skip FILTER DRUMS' low-pass, filter them too if the owner hears it
     for (int i = 0; i < n; ++i)
     {
         const double f = dfFreq.tick(), q = dfQ.tick();

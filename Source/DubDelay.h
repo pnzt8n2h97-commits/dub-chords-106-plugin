@@ -61,7 +61,7 @@ public:
     }
 
     // in: the stereo post bus; out: delay output (dOut), written not added
-    void process (const float* inL, const float* inR, float* outL, float* outR, int n)
+    void process (const float* inL, const float* inR, float* outL, float* outR, int n, const float* extra = nullptr)      // extra: mono, straight into both lines (drum pad ECHO sends)
     {
         for (int i = 0; i < n; ++i)
         {
@@ -70,7 +70,7 @@ public:
             hpF.tick();
             if ((count & 15) == 1 && std::abs (hpF.v - hpSet) > 1e-3 * hpSet) setHp (hpF.v);
             const double sg = send.tick();
-            const double x[2] = { inL[i] * sg, inR[i] * sg };
+            const double e = extra ? extra[i] : 0.0, x[2] = { inL[i] * sg + e, inR[i] * sg + e };
             // wow + flutter (seconds), added to both lines' delay time; 0 unless Tape
             double wob = 0;
             for (int j = 0; j < 3; ++j)

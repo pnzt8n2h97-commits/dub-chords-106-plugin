@@ -99,7 +99,7 @@ bool DubSynth::nextStep (Clock& c, double stepLen, double swing, bool straight, 
     }
 }
 
-void DubSynth::render (float* out, float* side, int num)
+void DubSynth::render (float* out, float* side, int num, float* dsend, float* rsend)
 {
     if (! playingNow) for (auto& q : ratQ) q.on = false;
     { const juce::SpinLock::ScopedTryLockType l (progLock); if (l.isLocked() && progNew) { std::swap (prog, progPending); progNew = false; } }   // the old one is freed by the next setDrumProgram (message thread)
@@ -140,7 +140,7 @@ void DubSynth::render (float* out, float* side, int num)
         const long seg = o < 0 ? num - done : std::min ((long) (num - done), o);
         if (seg > 0)
         {
-            renderSpan (out + done, side + done, (int) seg);
+            renderSpan (out + done, side + done, (int) seg, dsend ? dsend + done : nullptr, rsend ? rsend + done : nullptr);
             seqLitAge ((int) seg);
             ppqNow += seg * inc; done += (int) seg;
             continue;

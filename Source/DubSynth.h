@@ -44,7 +44,7 @@ public:
     void prepare (double sampleRate, const DubParams::Settings& s);
     void setSettings (const DubParams::Settings& s);
     void handleMidi (const juce::MidiMessage& m);
-    void render (float* out, float* side, int numSamples);     // out = mono (written), side = (L - R) / 2 of panned drum pads (written)
+    void render (float* out, float* side, int numSamples, float* dsend = nullptr, float* rsend = nullptr);     // out = mono (written), side = (L - R) / 2 of panned drum pads (written)
     // the Voice drum / kit the page sent (message thread); picked up by the audio thread at the next render
     std::atomic<float> synthSweep { -1.0f };      // the page's SWEEP knob for the synth drum in use (semitones above the settled note); < 0 = the drum's own value
     void setDrumProgram (std::unique_ptr<dvoice::Program> p) { const juce::SpinLock::ScopedLockType l (progLock); progPending = std::move (p); progNew = true; }
@@ -166,7 +166,7 @@ private:
     bool nextStep (Clock& c, double stepLen, double swing, bool straight, long& n, double& t) const;
     void startNotes (const int* notes, int n, double amp, double accOct, bool rootAll, bool strumOn, double gateSamples, const int* from, int fromN, int rootIdx = 0, long extraDelay = 0, long noteJit = 0);
     void resync (Clock& c, double stepLen);
-    void renderSpan (float* out, float* side, int n);
+    void renderSpan (float* out, float* side, int n, float* dsend, float* rsend);
     void arpSustainOff();
     int scaleNoteAt (int idx) const;
     int degreeFor (int midi) const;

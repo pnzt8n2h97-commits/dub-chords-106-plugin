@@ -130,7 +130,7 @@ HOOKS = r'''
   J.addEventListener('seqpos',e=>{ hostPos=e.pos; hostAbs=e.abs; const i=e.pos<0?-1:Math.floor(e.pos+1e-6)%Math.max(1,seq.len);
     if(i!==ledI){ ledI=i; try{ const pg=i<0?-1:Math.floor(i/16);      // the pads show one bar of 16: follow the playhead onto its bar, light the step on that page
       if(i>=0&&pg!==seq.page&&seq.follow!==false&&!seq.edit&&seqPopStep<0){ seq.page=pg; seqDraw(); }
-      seqEl.cells.forEach((c,k)=>c.el.classList.toggle('now',i>=0&&seq.page*16+k===i));
+      seqEl.cells.forEach((c,k)=>c.el.classList.toggle('now',i>=0&&seq.page*16+k===i)); if(typeof dgNow==='function')dgNow(i);      // the drum grid's playhead too
       [...document.getElementById('seqPages').children].forEach((b,p)=>b.classList.toggle('play',p===pg)); }catch(x){} } });
   // piano keys light for the notes the sequencer is playing (the plugin sends the list whenever it changes)
   let seqLitNotes=[];

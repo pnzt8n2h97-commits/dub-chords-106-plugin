@@ -922,6 +922,55 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #drumViewBtn,#kitViewBtn{display:none}
   body.drumtab #drumViewBtn,body.drumtab #kitViewBtn{display:inline-block}
   #drumRow{display:none}
+  /* DRUM GRID (12 Dec, option 3): a kit is the sound -> one row per drum replaces the note strip; the kit's sounds sit right under it */
+  #dgrid{display:none} body.dgon #dgrid{display:block} body.dgon #seqGrid,body.dgon #seqSnd,body.dgon #kitViewBtn{display:none!important}
+  body.dgon #drumRow{display:block;margin-top:12px}
+  body.dgon #rowA,body.dgon #rowB,body.dgon #junoRow{display:none!important}      /* drum mode: the synth's panels hide */
+  body.dgon #rowCtabs>:is([data-t="Voice"],[data-t="Tune"],[data-t="Bender"],[data-t="Mod wheel"]){display:none}      /* and the synth-only menus */
+  #seq .seqtop>.bpm{margin-left:auto;padding:3px 8px;gap:6px} #seq .seqtop>.bpm .step{width:30px;height:34px;font-size:18px} #seq .seqtop>.bpm .lab0{display:none}
+  #dgrid .leg,#dgrid .more label{font-size:13px;color:#eef0f3} #dgrid .more button{font-size:12px} #dgrid .swv{font-style:normal;width:38px;font-variant-numeric:tabular-nums}
+  body.dgon #drumRow .dk .v{font-size:12.5px;color:#e4e7ec;height:15px} body.dgon #drumRow .dk .l{font-size:12px} body.dgon #drumRow .dk{width:60px} body.dgon #drumRow .slotEd{gap:14px;flex-wrap:nowrap} body.dgon #drumRow .slotEd .dks{flex-wrap:nowrap;gap:6px} body.dgon #drumRow .slotEd .vb{flex:none} body.dgon #drumRow .who{min-width:200px}
+  body.dgon #drumRow .dtitle small{font-size:10.5px;letter-spacing:.14em;color:#d4d8de} body.dgon #drumRow .who .src{font-size:11.5px;color:#c9ced5}
+  body.dgon #drumRow .db:disabled{opacity:.8;border-style:dashed;color:#c9ced5}
+  #drumRow .dsnd .dtitle{font-size:16px}
+  #dgrid .hd,#dgrid .row{display:grid;grid-template-columns:30px 30px 150px repeat(16,minmax(0,1fr));gap:4px;align-items:center;margin-bottom:4px}
+  #dgrid .hd{margin:2px 0 6px;font:800 11px "Helvetica Neue",Arial,sans-serif;color:#c9ced5;text-align:center}
+  #dgrid .hd button{all:unset;cursor:pointer;padding:3px 0;border-radius:3px;text-align:center}
+  #dgrid .hd button.b{color:#ffd27a} #dgrid .hd button.ac::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:#fff;margin:2px auto 0}      /* accent column: a dot under its number (the playhead is the bar under the squares) */ #dgrid .hd button.off{opacity:.35}
+  #dgrid .hd span{font-size:9.5px;letter-spacing:.1em}
+  #dgrid .nm{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;background:linear-gradient(#34373c,#2a2c30);border:1px solid #000;border-radius:4px;font:800 11.5px "Helvetica Neue",Arial,sans-serif;letter-spacing:.12em;color:#eef0f3;cursor:pointer;white-space:nowrap;overflow:hidden}
+  #dgrid .nm i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--k)}
+  #dgrid .nm.pick{background:var(--k);color:#111;box-shadow:0 0 10px var(--k)} #dgrid .nm.pick i{background:#111}
+  #dgrid .c{all:unset;box-sizing:border-box;height:30px;border-radius:3px;background:#1b1e22;border:1px solid #000;box-shadow:inset 0 1px 3px #000a;position:relative;cursor:pointer}
+  #dgrid .c.q{background:#2e333b;border-color:#0b0c0e}      /* steps 5-8 and 13-16: a lighter band, count beats at a glance */ #dgrid .c.off{opacity:.3;pointer-events:none}
+  #dgrid .c.on{background:var(--k)} #dgrid .c.ac{box-shadow:0 0 8px var(--k)}
+  #dgrid .c.ch{opacity:.42} #dgrid .c b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 10.5px "Helvetica Neue",Arial;color:#fff;text-shadow:0 1px 2px #000}
+  #dgrid .c.now::after{content:"";position:absolute;left:-3px;right:-3px;bottom:-4px;height:3px;background:#fff;border-radius:2px}
+  #dgrid .row.mute .c.on{opacity:.25} #dgrid .row.mute .nm{opacity:.5}
+  #dgrid .hd .dghint{text-align:left;overflow:hidden;color:#ffd27a;font-size:10.5px;letter-spacing:.08em;white-space:nowrap}
+  #dgrid .nm.pick::after{content:"\25B8";margin-left:auto;font-size:13px}
+  #dgrid .more .tag{margin-right:2px}
+  #dgrid .m{all:unset;box-sizing:border-box;height:30px;border-radius:4px;background:#2a2c30;border:1px solid #000;font:800 11px "Helvetica Neue",Arial;color:#c9ced5;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #dgrid .m.on{background:#ff4a3c;color:#111} #dgrid .m.s.on{background:#f2b533}
+  #dgrid .c.ac{outline:2px solid #fff;outline-offset:-2px;box-shadow:inset 0 5px 0 #fff,0 0 8px var(--k)} #dgrid .c.ac::before{content:"";position:absolute;right:4px;top:8px;width:9px;height:9px;border-radius:50%;background:#fff}      /* accent: outline + dot, not only brighter */
+  body.dgon #seqPlay{background:linear-gradient(#f0803f,#c9561f);color:#111;border-color:#000;padding:11px 26px;font-size:15px}      /* drum mode: PLAY is the first thing you see */
+  body.dgon #junoTop,body.dgon #dmTop{display:none!important}
+  #dgrid .more button{border:1px solid #6d737c;background:linear-gradient(#3a3d43,#2c2f34)}
+  #dgrid .more button b{color:var(--k);margin-right:5px;font-size:13px;line-height:0}
+  #dgrid .more .sp{flex:1}
+  #dgrid .more label{display:flex;align-items:center;gap:6px;color:#c9ced5}
+  #dgrid .more select{background:#1b1c1f;color:#eef0f3;border:1px solid #000;border-radius:4px;padding:4px 6px;font:700 11px "Helvetica Neue",Arial}
+  #dgrid .more input[type=range]{width:90px;accent-color:#e8672a}
+  #dgrid .leg{display:flex;align-items:center;gap:5px;font-weight:700;letter-spacing:.04em;color:#c9ced5}
+  #dgrid .leg u{display:inline-block;width:16px;height:12px;border-radius:2px;background:#c9ced5;margin-left:8px;position:relative;vertical-align:-1px}
+  #dgrid .leg u.ac{outline:2px solid #fff;outline-offset:-2px;box-shadow:inset 0 3px 0 #fff} #dgrid .leg u.ac::after{content:"";position:absolute;right:2px;top:4px;width:5px;height:5px;border-radius:50%;background:#fff}
+  #drumRow .dubs{padding:0 0 0 14px;border-left:3px solid #3fb6a8} #drumRow .dubs .wkh{font-size:10.5px;letter-spacing:.24em;margin-bottom:8px;color:#3fb6a8}
+  #drumRow .wk{margin-left:auto;padding-left:18px;border-left:1px solid #ffffff1c}
+  #drumRow .wk .wkh{font-size:10.5px;letter-spacing:.24em;margin-bottom:8px;color:var(--fg)}
+  #dgrid .more{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font:800 10.5px "Helvetica Neue",Arial;letter-spacing:.12em;color:#c9ced5}
+  #dgrid .more button{all:unset;cursor:pointer;padding:6px 10px;border:1px dashed #80868f;border-radius:4px;color:#eef0f3}
+  #dgrid .more button i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k);margin-right:6px}
+  #dgrid .more button:hover{border-style:solid;border-color:var(--k)}
   body.drumtab.dv #drumRow,body.drumtab.kv #drumRow{display:block}
   body.drumtab.dv #rowA,body.drumtab.dv #rowB,body.drumtab.kv #rowA,body.drumtab.kv #rowB,body.drumtab.dv #junoRow,body.drumtab.kv #junoRow{display:none!important}
   #drumRow{--fg:#f4f4ef;--dim:#b8bbbf;--line:#7a7d82;--or:#e8672a;--ye:#f2b632;--re:#d6372f;--bl:#2f7fc1;color:var(--fg);font:600 12px/1.2 -apple-system,"Helvetica Neue",Arial,sans-serif;width:100%;padding-bottom:6px}
@@ -1251,6 +1300,7 @@ html.ipad.phone #viewBtn{display:none!important}
       <span class="seqhint">Click a step&rsquo;s bar for harmonic suggestions &middot; drag it for pitch &middot; pad: off / on / accent &middot; <b>Tab</b>: type steps from the keyboard or a MIDI keyboard</span>
     </div>
     <div class="seqgrid" id="seqGrid"></div>
+    <div id="dgrid"></div>
   </div>
   <header>
     <div class="logo">DUB CHORDS 106<small>DUAL-CHORUS POLY SYNTHESIZER</small></div>
@@ -2478,7 +2528,7 @@ const tabUser=document.getElementById('tabUser'), userPane=document.getElementBy
 function showTab(which){   // 'pre' | 'juno' | 'user' | 'dub' | 'pad' | 'bass'
   tabPre.classList.toggle('on',which==='pre'); tabJuno.classList.toggle('on',which==='juno'); tabUser.classList.toggle('on',which==='user'); tabDub.classList.toggle('on',which==='dub'); tabPad.classList.toggle('on',which==='pad'); tabBass.classList.toggle('on',which==='bass'); tabKeys.classList.toggle('on',which==='keys'); tabMotion.classList.toggle('on',which==='mot'); tabDrums.classList.toggle('on',which==='drum'); if(which!=='drum')drumSet(null);
   presetSel.style.display=which==='pre'?'':'none'; junoSel.style.display=which==='juno'?'':'none'; userPane.style.display=which==='user'?'':'none'; userPane2.style.display=which==='user'?'':'none'; dubSel.style.display=which==='dub'?'':'none'; padSel.style.display=which==='pad'?'':'none'; bassSel.style.display=which==='bass'?'':'none'; keysSel.style.display=which==='keys'?'':'none'; motSel.style.display=which==='mot'?'':'none'; drumSel.style.display=which==='drum'?'':'none';
-  bassChords(which==='bass'); document.body.classList.toggle('drumtab',which==='drum');
+  bassChords(which==='bass'); document.body.classList.toggle('drumtab',which==='drum'); if(typeof dgDraw==='function')dgDraw();
 }
 // Bass is played one note at a time: the BASS tab turns Chords off, and the tab you leave to gets your Chords setting back
 let chordsBeforeBass=null;
@@ -3103,6 +3153,10 @@ function voiceHit(v,midi,t,vel,o){
       gl.gain.value=Math.SQRT2*Math.cos((pn+1)*Math.PI/4); gr.gain.value=Math.SQRT2*Math.sin((pn+1)*Math.PI/4); sp.connect(gl); sp.connect(gr); gl.connect(mg,0,0); gr.connect(mg,0,1); mg.connect(out); out=sp;
       setTimeout(()=>{ try{ sp.disconnect(); mg.disconnect(); }catch(e){} },(t-ctx.currentTime+9)*1000); } }
   const L=ctx.createGain(); L.gain.value=vel*v.level*m.level; L.connect(out);
+  if(o&&(o.ds>0||o.rs>0)){ const sends=[];      // a kit pad's own ECHO / REVERB send (on top of the synth's shared sends; 0 = as before)
+    if(o.ds>0&&nodes.dSide){ const g=ctx.createGain(); g.gain.value=o.ds; L.connect(g); nodes.dSide.forEach(sd=>g.connect(sd.inG)); sends.push(g); }
+    if(o.rs>0&&nodes.rIn){ const g=ctx.createGain(); g.gain.value=o.rs; L.connect(g); g.connect(nodes.rIn); sends.push(g); }
+    setTimeout(()=>sends.forEach(g=>{ try{ g.disconnect(); }catch(e){} }),(t-ctx.currentTime+12)*1000); }
   const fm=Math.pow(2,m.tune/12)*(v.key?Math.pow(2,clamp(midi-60,-24,24)/12):1), br=Math.pow(2,m.tone), ds=m.decay;
   const F=f=>clamp(f*br,20,20000);
   // amp envelope; returns when it has died away (-100 dB)
@@ -3221,20 +3275,21 @@ Object.keys(userKits).forEach(n=>{ if(!Array.isArray(userKits[n])||userKits[n].l
 function dvGet(name){ return dvEdits[name]||DRUM_VOICE[name]; }
 // a pad: which drum, its trims (level x, tune st, decay x, tone oct, pan -1..1, velocity sensitivity 0..1), mute / solo, choke group ('' none, 'hat'),
 // and `voice` = this kit's own copy of the sound once EDIT SOUND has changed it
-const padNew=drum=>({drum,lvl:1,tune:0,decay:1,tone:0,pan:0,vs:1,mute:false,solo:false,voice:null});
+const padNew=drum=>({drum,lvl:1,tune:0,decay:1,tone:0,pan:0,vs:1,ds:0,rs:0,mute:false,solo:false,voice:null});      // ds / rs: the pad's own echo / reverb send
+const KIT_SENDS={'Steppers Dub Kit':{1:{ds:.35,rs:.15},3:{ds:.25,rs:.2}}};      // a built-in kit's own echo / reverb sends per pad (pad index: {ds, rs})
 function kitPads(kit){ const ed=kitEdits[kit]; if(ed)return ed;
-  return (userKits[kit]||DRUM_KITS[kit].map(padNew)).map(p=>Object.assign(padNew(p.drum),p)); }
+  return (userKits[kit]||DRUM_KITS[kit].map((d,i)=>Object.assign(padNew(d),KIT_SENDS[kit]&&KIT_SENDS[kit][i]))).map(p=>Object.assign(padNew(p.drum),p)); }
 // what the AU / VST plays for the drum in use (its page sends this as 'drumProg'; unused on the web): one Voice drum, or a kit's 12 pads, as plain data
 function drumProg(){ const n=drumVoice; if(!n)return null;
   if(DRUM_KITS[n]){ const pads=kitPads(n), solo=pads.some(p=>p.solo);
-    return {kit:true,pads:pads.map(p=>{ const v=p.voice||DRUM_VOICE[p.drum]; return {v,lvl:p.lvl,tune:p.tune,decay:p.decay,tone:p.tone,pan:p.pan,vs:p.vs,on:!p.mute&&(!solo||p.solo),choke:p.choke!==undefined?p.choke:(v&&v.choke||'')}; })}; }
+    return {kit:true,pads:pads.map(p=>{ const v=p.voice||DRUM_VOICE[p.drum]; return {v,lvl:p.lvl,tune:p.tune,decay:p.decay,tone:p.tone,pan:p.pan,vs:p.vs,ds:p.ds||0,rs:p.rs||0,on:!p.mute&&(!solo||p.solo),choke:p.choke!==undefined?p.choke:(v&&v.choke||'')}; })}; }
   return DRUM_VOICE[n]?{kit:false,v:dvGet(n)}:null; }
 function kitHasSample(kit){ return !!DRUM_KITS[kit]&&kitPads(kit).some(p=>DRUM_SAMPLE_PRESETS[p.drum]||p.voice&&p.voice.sample); }
 function kitHit(kit,midi,t,vel){
   const i=((midi%12)+12)%12, pads=kitPads(kit), p=pads[i];
   if(p.mute||(!p.solo&&pads.some(q=>q.solo)))return;
   const v=p.voice||DRUM_VOICE[p.drum]; if(!v)return;
-  const o={lvl:p.lvl,tune:p.tune,decay:p.decay,tone:p.tone,pan:p.pan}; if(p.choke!==undefined)o.choke=p.choke;
+  const o={lvl:p.lvl,tune:p.tune,decay:p.decay,tone:p.tone,pan:p.pan,ds:p.ds||0,rs:p.rs||0}; if(p.choke!==undefined)o.choke=p.choke;
   voiceHit(v,60,t,Math.max(0,.9+(vel-.9)*p.vs),o);       // velocity sensitivity: 1 = as played, 0 = every hit at the normal strength
   if(typeof kvFlash==='function')kvFlash(kit,i,t);
 }
@@ -3254,11 +3309,12 @@ const DV_ALL=Object.keys(DRUM_VOICE), KIT_KEYS=['C','C#','D','D#','E','F','F#','
 const SAMPLE_NAME={}; Object.keys(DRUM_SAMPLE_PRESETS).forEach(n=>{ SAMPLE_NAME[DRUM_SAMPLE_PRESETS[n].sample.id]=n.replace(' (sample)',''); });
 function dvMode(m,stay){      // stay: open without scrolling the phone page to it (a drum demo opens its editor quietly)
   if(m&&juno.on)document.getElementById('junoView').click(); if(m&&dm.on)document.getElementById('dmView').click();
-  if(m!=='drum'&&m!=='kit')m=null; dvw.mode=m; if(m!=='drum'&&m!==null)dvw.pad=null;
+  if(m!=='drum'&&m!=='kit')m=null; if(m==='kit'&&dgOn())m=null;      // the drum grid shows the kit's sounds right under it (no pad view)
+  dvw.mode=m; if(m!=='drum'&&m!==null)dvw.pad=null;
   document.body.classList.toggle('dv',m==='drum'); document.body.classList.toggle('kv',m==='kit');
   drumViewBtn.classList.toggle('on',m==='drum'); kitViewBtn.classList.toggle('on',m==='kit');
   if(m){ if(ctx&&(DRUM_KITS[drumSel.value]?kitHasSample(drumSel.value):true))dvLoadSamples(); dvRender(); if(PHONE&&!stay)setTimeout(()=>drumRow.scrollIntoView({block:'start'}),50); }
-  else drumRow.innerHTML='';
+  else dvRender();
   try{ mainFit(); }catch(e){}
 }
 drumViewBtn.onclick=()=>{ dvw.pad=null; dvMode(dvw.mode==='drum'?null:'drum'); drumViewBtn.blur(); };
@@ -3267,7 +3323,7 @@ kitViewBtn.onclick=()=>{ dvMode(dvw.mode==='kit'?null:'kit'); kitViewBtn.blur();
 const dvFor=name=>DRUM_KITS[name]?'kit':'drum';
 document.getElementById('seqSnd').onclick=function(){ const m=dvFor(drumSel.value); if(dvw.mode!==m){ dvw.pad=null; dvMode(m,true); }
   setTimeout(()=>{ if(PHONE)drumRow.scrollIntoView({block:'start'}); else drumRow.scrollIntoView({block:'nearest',behavior:'smooth'}); },50); this.blur(); };
-function drumViewsSync(){ if(!dvw.mode)return; if(dvw.pad&&dvw.pad.kit!==drumSel.value)dvw.pad=null; dvRender(); }
+function drumViewsSync(){ dgDraw(); if(!dvw.mode)return; if(dvw.pad&&dvw.pad.kit!==drumSel.value)dvw.pad=null; dvRender(); }
 // ---- a knob (drag up / down; double-click = back to the preset value). spec: get() -> value, set(value), lo, hi, log, fmt, def
 function dvKnob(parent,label,col,size,sp){
   size=size||40; const d=document.createElement('div'); d.className='dk';
@@ -3323,16 +3379,16 @@ function dvBtns(parent,list,cur,pick){ const b=document.createElement('div'); b.
   parent.appendChild(b); return b; }
 function dvEl(tag,cls,html,parent){ const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; if(parent)parent.appendChild(e); return e; }
 function dvPanel(parent,title,col,dim){ const p=dvEl('div','dp dpanel'+(dim?' dim':''),null,parent), s=dvEl('div','dsec','<h2><i style="background:'+col+'"></i>'+title+'</h2>',p); return s; }
-function dvMacros(parent,title){ const p=dvEl('div','dp dbig',null,parent), s=dvEl('div','dsec','<h2><i style="background:var(--or)"></i>'+title+'</h2>',p), k=dvEl('div','dks',null,s), M=drumMacro;
+function dvMacros(parent,title,only){ const p=dvEl('div',only?'dp':'dp dbig',null,parent), s=dvEl('div','dsec','<h2><i style="background:var(--or)"></i>'+title+'</h2>',p), k=dvEl('div','dks',null,s), M=drumMacro;
   [['TUNE','tune',-24,24,0,fSt,0],['DECAY','decay',.25,4,1,fX,1],['TONE','tone',-2,2,0,fOct,0],['SNAP','snap',.25,4,1,fX,1],['DRIVE','drive',0,4,0,x=>x.toFixed(1),0],['LEVEL','level',0,2,0,fDb,1]]
-    .forEach(([l,key,lo,hi,lg,fmt,def])=>dvKnob(k,l,'#e8672a',62,{lo,hi,log:!!lg,fmt,def,get:()=>M[key],set:x=>{ M[key]=key==='tune'?Math.round(x):x; },after:dvAudition})); }
+    .filter(m=>!only||only[m[1]]).forEach(([l,key,lo,hi,lg,fmt,def])=>dvKnob(k,only?only[key]:l,'#e8672a',only?48:62,{lo,hi,log:!!lg,fmt,def,get:()=>M[key],set:x=>{ M[key]=key==='tune'?Math.round(x):x; },after:dvAudition})); }
 function dvTop(parent,title,sub){ dvEl('div','dstripe',null,parent); const t=dvEl('div','dp dtop',null,parent); dvEl('div','dtitle',title+'<small>'+sub+'</small>',t); return t; }
 function dvSelect(parent,names,cur,ph,onpick,groups){ const sel=dvEl('select',null,null,parent);
   if(ph){ const o=dvEl('option',null,null,sel); o.textContent=ph; o.value=''; }
   (groups||[['',names]]).forEach(([lb,ns])=>{ const g=lb?dvEl('optgroup',null,null,sel):sel; if(lb)g.label=lb; ns.forEach(n=>{ const o=dvEl('option',null,null,g); o.textContent=n; }); });
   sel.value=cur&&names.concat(...(groups||[]).map(x=>x[1])).includes(cur)?cur:''; sel.onchange=()=>{ if(sel.value)onpick(sel.value); sel.blur(); }; return sel; }
 function dvStep(list,cur,d,pick){ const i=list.indexOf(cur); pick(list[((i<0?0:i+d)+list.length)%list.length]); }
-function dvRender(){ drumRow.innerHTML=''; if(dvw.mode==='drum')drumViewRender(); else if(dvw.mode==='kit')kitViewRender(); }
+function dvRender(){ drumRow.innerHTML=''; if(dvw.mode==='drum')drumViewRender(); else if(dvw.mode==='kit')kitViewRender(); else if(dgOn())kitViewRender(true); }
 const DV_GROUPS=()=>[['Voice',DV_ALL.filter(n=>!DRUM_SAMPLE_PRESETS[n]&&!DRUM_RIDE_PRESETS[n])],['Rides (voice)',Object.keys(DRUM_RIDE_PRESETS)],['Cymbal & hat samples',Object.keys(DRUM_SAMPLE_PRESETS)]];
 function drumViewRender(){
   const T=dvTarget(), pad=dvw.pad;
@@ -3350,6 +3406,12 @@ function drumViewRender(){
   if(!T&&drumPatch&&drumPatch.sweep>0){ const sp=dvPanel(drumRow,'PITCH START · THIS "(106 ENGINE)" DRUM','var(--or)'), k=dvEl('div','dks',null,sp), nm=drumPatchName, def=drumPatch.sweep;
     dvKnob(k,'SWEEP','#e8672a',62,{lo:0,hi:24,fmt:x=>'+'+x.toFixed(1)+' st',def,get:()=>sdSweep[nm]==null?def:sdSweep[nm],set:x=>{ sdSweep[nm]=Math.abs(x-def)<.05?undefined:+x.toFixed(2); if(sdSweep[nm]===undefined)delete sdSweep[nm]; },after:()=>{ dvJput(SD_KEY,sdSweep); dvAudition(); }}); }
   if(!T){ dvEl('div','dnote',''+(drumPatch?'This is a "(106 engine)" drum (the synth itself): the six macros above work on it. Its details are the synth\'s own knobs (oscillators, filter, envelopes, HPF, glide): close DRUM VIEW to see them. Pick a Voice drum above for the Tone / Noise / Metal / Click panels.':'The drum picked in the Drums tab is not a Voice drum (an old fixed drum), so it has no Drum view. Pick a Voice drum above or in the Drums list; picking a kit? use KIT VIEW.')+'',drumRow); return; }
+  dvDetail(T);
+  // whole-drum level of this voice
+  const lv=dvEl('div','dnote','Double-click a knob: back to the preset. Shift-drag: fine. Edits are a copy; the preset stays as it is'+(pad?' (this pad only: the kit keeps the rest).':'.'),drumRow);
+}
+// the sound's own paths (TONE / NOISE / METAL / CLICK / SAMPLE) of dvTarget(): Drum view, and the kit under the drum grid (dvw.pad = the picked drum)
+function dvDetail(T){
   const v=T.v, r1=dvEl('div','drow2',null,drumRow), r2=dvEl('div','drow2',null,drumRow), O='#e8672a', Y='#f2b632', R='#d6372f', B='#2f7fc1', G='#9aa0a6';
   // TONE: up to 3 oscillators
   const ts=dvPanel(r1,'TONE','var(--or)',!v.tone.length), tw=dvEl('div',null,null,ts);
@@ -3415,21 +3477,19 @@ function drumViewRender(){
     vk(k,'HPF',G,part,null,{lo:20,hi:12000,log:1,fmt:fHz,dflt:20,get:P=>P.hpf||20,set:(P,x)=>{ P.hpf=x<=21?0:x; }});
     vk(k,'LPF',G,part,null,{lo:200,hi:20000,log:1,fmt:x=>x>=19900?'off':fHz(x),dflt:20000,get:P=>P.lpf||20000,set:(P,x)=>{ P.lpf=x>=19900?0:x; }});
     vk(k,'LEVEL',G,part,'lvl',{lo:0,hi:1.5,fmt:fPct,dflt:0}); }
-  // whole-drum level of this voice
-  const lv=dvEl('div','dnote','Double-click a knob: back to the preset. Shift-drag: fine. Edits are a copy; the preset stays as it is'+(pad?' (this pad only: the kit keeps the rest).':'.'),drumRow);
 }
 // ---- KIT VIEW
 function padColor(v){ return !v?'#555':v.sample?'#9aa0a6':v.metal?'#d6372f':v.tone.length?'#e8672a':'#f2b632'; }
 function padEdited(p){ return !!(p.voice||p.lvl!==1||p.tune||p.decay!==1||p.tone||p.pan||p.vs!==1||p.mute||p.solo||p.choke!==undefined); }
-function kitViewRender(){
+function kitViewRender(compact){      // compact: under the drum grid (no pads: a drum is picked by its name in the grid)
   const kit=DRUM_KITS[drumSel.value]?drumSel.value:null, mine=kit&&!!userKits[kit];
-  const top=dvTop(drumRow,'KIT VIEW','EACH KEY A DRUM · REPEATS EVERY OCTAVE');
+  const top=compact?dvTop(drumRow,'KIT','THE SOUNDS THIS BEAT PLAYS · CLICK A NAME IN THE GRID TO SHAPE ONE'):dvTop(drumRow,'KIT VIEW','EACH KEY A DRUM · REPEATS EVERY OCTAVE');
   const kits=Object.keys(DRUM_KITS), pick=n=>{ drumSel.value=n; drumSel.onchange(); };
   dvSelect(top,[],kit,kit?null:'— pick a kit —',pick,[['Kits',kits.filter(n=>!userKits[n])],['My kits',Object.keys(userKits)]]);
   const prev=dvEl('button','db nl','&#9664;',top), next=dvEl('button','db nl','&#9654;',top);
   prev.onclick=()=>dvStep(kits,kit,-1,pick); next.onclick=()=>dvStep(kits,kit,1,pick);
   dvEl('div','dsp',null,top);
-  const sv=dvEl('button','db nl','SAVE AS NEW KIT',top), rs=dvEl('button','db nl','RESET KIT',top); sv.disabled=!kit; rs.disabled=!kit||!kitEdits[kit];
+  const sv=dvEl('button','db nl','SAVE AS NEW KIT',top), rs=dvEl('button','db nl','RESET KIT',top); sv.disabled=!kit; rs.disabled=!kit||!kitEdits[kit]; rs.title=rs.disabled?'Nothing to reset: this kit has no edits':'Drop this kit\'s edits';
   sv.onclick=()=>{ let n=prompt('Name for the new kit',kit.replace(/ Kit$/,'')+' (mine) Kit'); if(!n)return; n=n.trim().slice(0,40); if(!n)return;
     if(DRUM_KITS[n]&&!userKits[n]){ alert('"'+n+'" is a built-in kit: pick another name.'); return; }
     userKits[n]=dvClone(kitPads(kit)); DRUM_KITS[n]=userKits[n].map(p=>p.drum); delete kitEdits[n];
@@ -3440,33 +3500,100 @@ function kitViewRender(){
   if(mine){ const del=dvEl('button','db nl','DELETE KIT',top); del.onclick=()=>{ if(!confirm('Delete your kit "'+kit+'"?'))return;
     delete userKits[kit]; delete kitEdits[kit]; delete DRUM_KITS[kit]; [...document.getElementById('myKitsGrp').children].forEach(o=>{ if(o.textContent===kit)o.remove(); });
     dvJput(KIT_USER_KEY,userKits); dvJput(KIT_EDIT_KEY,kitEdits); pick('909 Kit'); }; }
-  const off=dvEl('button','db on','KIT VIEW',top); off.onclick=()=>dvMode(null);
-  dvMacros(drumRow,'KIT MACROS · WHOLE KIT · AUTOMATABLE IN THE DAW (PLUGIN)');
+  if(!compact){ const off=dvEl('button','db on','KIT VIEW',top); off.onclick=()=>dvMode(null); dvMacros(drumRow,'KIT MACROS · WHOLE KIT · AUTOMATABLE IN THE DAW (PLUGIN)'); }
   if(!kit){ dvEl('div','dnote','The drum picked in the Drums tab is a single drum, not a kit. Pick a kit above (each key plays a different drum).',drumRow); return; }
   const pads=kitPads(kit), sel=dvw.sel=clamp(dvw.sel|0,0,11), anySolo=pads.some(p=>p.solo);
-  const pp=dvEl('div','dp',null,drumRow), ps=dvEl('div','dsec','<h2><i style="background:var(--ye)"></i>PADS · CLICK TO HEAR + EDIT</h2>',pp), grid=dvEl('div','pads',null,ps);
+  if(!compact){ const pp=dvEl('div','dp',null,drumRow), ps=dvEl('div','dsec','<h2><i style="background:var(--ye)"></i>PADS · CLICK TO HEAR + EDIT</h2>',pp), grid=dvEl('div','pads',null,ps);
   pads.forEach((p,i)=>{ const v=p.voice||DRUM_VOICE[p.drum];
     const d=dvEl('div','pad'+(KIT_BLK.includes(i)?' blk':'')+(i===sel?' sel':'')+(p.mute||anySolo&&!p.solo?' mute':''),
       '<div class="pbar" style="background:'+padColor(v)+'"></div><div class="pled"></div>'+(padEdited(p)?'<div class="ped" title="edited">✎</div>':'')+'<div class="pky">'+KIT_KEYS[i]+'</div><div><div class="psl">'+KIT_SLOTS[i]+'</div><div class="pdr"></div></div>',grid);
     d.querySelector('.pdr').textContent=p.drum.replace(/ \((voice|sample)\)/,'')+(p.voice?' *':'');
-    d.dataset.i=i; d.onclick=()=>{ dvw.sel=i; dvRender(); if(plugHit(60+i))return; if(!ctx)try{ ensureAudio(); }catch(e){} if(ctx)kitHit(kit,60+i,ctx.currentTime+.03,.9); }; });
+    d.dataset.i=i; d.onclick=()=>{ dvw.sel=i; dvRender(); if(plugHit(60+i))return; if(!ctx)try{ ensureAudio(); }catch(e){} if(ctx)kitHit(kit,60+i,ctx.currentTime+.03,.9); }; }); }
   // selected pad
   const p=pads[sel], v=p.voice||DRUM_VOICE[p.drum];
-  const ep=dvEl('div','dp',null,drumRow), es=dvEl('div','dsec','<h2><i style="background:var(--re)"></i>SELECTED PAD · THIS KIT ONLY</h2>',ep), ed=dvEl('div','slotEd',null,es);
-  const who=dvEl('div','who','<div class="big"></div>',ed); who.firstChild.textContent=KIT_KEYS[sel]+'  '+KIT_SLOTS[sel].toUpperCase();
+  const ep=dvEl('div','dp',null,drumRow), es=dvEl('div','dsec',compact?'<h2><i style="background:'+DG_COL[sel]+'"></i>THIS DRUM</h2>':'<h2><i style="background:var(--re)"></i>SELECTED PAD · THIS KIT ONLY</h2>',ep), ed=dvEl('div','slotEd',null,es);
+  const who=dvEl('div','who','<div class="big"></div>',ed); who.firstChild.textContent=compact?KIT_SLOTS[sel].toUpperCase():KIT_KEYS[sel]+'  '+KIT_SLOTS[sel].toUpperCase(); if(compact)who.firstChild.style.color=DG_COL[sel];
   const W=()=>kitEditPads(kit)[sel], save=()=>{ dvSave(); }, hear=()=>{ if(plugHit(60+sel,true))return; if(!ctx)return; kitHit(kit,60+sel,ctx.currentTime+.03,.9); };
   dvSelect(who,[],p.drum,null,n=>{ const q=W(); q.drum=n; q.voice=null; save(); dvRender(); hear(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); },DV_GROUPS());
   dvEl('div','src',p.voice?'Edited sound (this kit\'s copy of '+p.drum+')':v&&v.sample?'Sample · CC0 (freesound.org)':'Drum voice preset',who);
-  const k=dvEl('div','dks',null,ed), C='#d6372f', pk=(l,key,lo,hi,lg,fmt,def)=>dvKnob(k,l,C,48,{lo,hi,log:!!lg,fmt,def,get:()=>kitPads(kit)[sel][key],set:x=>{ W()[key]=key==='tune'?Math.round(x):x; save(); },after:()=>{ hear(); dvRefreshPad(kit,sel); }});
-  pk('LEVEL','lvl',0,2,0,fDb,1); pk('TUNE','tune',-24,24,0,fSt,0); pk('DECAY','decay',.25,4,1,fX,1); pk('TONE','tone',-2,2,0,fOct,0); pk('PAN','pan',-1,1,0,fPan,0); pk('VEL SENS','vs',0,1,0,x=>Math.round(x*100)+'%',1);
+  const k=dvEl('div','dks',null,ed), C=compact?DG_COL[sel]:'#d6372f', L=compact?{LEVEL:'VOLUME',TUNE:'PITCH',DECAY:'LENGTH','VEL SENS':'VELOCITY'}:{}, pk=(l,key,lo,hi,lg,fmt,def)=>dvKnob(k,L[l]||l,C,compact?52:48,{lo,hi,log:!!lg,fmt,def,get:()=>kitPads(kit)[sel][key],set:x=>{ W()[key]=key==='tune'?Math.round(x):x; save(); },after:()=>{ hear(); dvRefreshPad(kit,sel); }});
+  pk('LEVEL','lvl',0,2,0,fDb,1); pk('TUNE','tune',-24,24,0,fSt,0); pk('DECAY','decay',.25,4,1,fX,1); pk('TONE','tone',-2,2,0,fOct,0); pk('PAN','pan',-1,1,0,compact?(x=>Math.abs(x)<.02?'CENTRE':fPan(x)):fPan,0); pk('VEL SENS','vs',0,1,0,x=>Math.round(x*100)+'%',1); if(compact){ const ds=dvEl('div','dubs','<div class="wkh">DUB SENDS</div>',ed), dk=dvEl('div','dks',null,ds);
+    [['ECHO','ds'],['REVERB','rs']].forEach(([l,key])=>dvKnob(dk,l,'#3fb6a8',52,{lo:0,hi:1,fmt:x=>Math.round(x*100)+'%',def:0,get:()=>kitPads(kit)[sel][key],set:x=>{ W()[key]=x; save(); },after:()=>{ hear(); dvRefreshPad(kit,sel); }})); }
   const vb=dvEl('div','vb',null,ed), c1=dvEl('div','chips',null,vb), c2=dvEl('div','chips',null,vb);
-  const tb=(par,lab,on,fn)=>{ const b=dvEl('button','db'+(on?' on':''),lab,par); b.onclick=()=>{ fn(); save(); dvRender(); }; return b; };
-  tb(c1,'MUTE',p.mute,()=>{ W().mute=!p.mute; }); tb(c1,'SOLO',p.solo,()=>{ W().solo=!p.solo; });
-  const chk=p.choke!==undefined?p.choke:(v&&v.choke||''); tb(c2,'CHOKE: HATS',!!chk,()=>{ W().choke=chk?'':'hat'; });
-  const es2=dvEl('button','db nl','EDIT SOUND ▸',c2); es2.onclick=()=>{ dvw.pad={kit,slot:sel}; dvMode('drum'); };
-  if(padEdited(p)){ const rp=dvEl('button','db nl','RESET PAD',c2); rp.onclick=()=>{ const base=(userKits[kit]||DRUM_KITS[kit].map(padNew))[sel]; kitEditPads(kit)[sel]=Object.assign(padNew(base.drum),dvClone(base)); save(); dvRender(); }; }
+  const tb=(par,lab,on,fn)=>{ const b=dvEl('button','db'+(on?' on':''),lab,par); b.onclick=()=>{ fn(); save(); dvRender(); dgDraw(); }; return b; };
+  if(!compact){ tb(c1,'MUTE',p.mute,()=>{ W().mute=!p.mute; }); tb(c1,'SOLO',p.solo,()=>{ W().solo=!p.solo; }); }
+  const chk=p.choke!==undefined?p.choke:(v&&v.choke||''); tb(c2,'CHOKE: '+(chk?'HATS':'NONE'),!!chk,()=>{ W().choke=chk?'':'hat'; });
+  if(!compact){ const es2=dvEl('button','db nl','EDIT SOUND ▸',c2); es2.onclick=()=>{ dvw.pad={kit,slot:sel}; dvMode('drum'); }; }
+  if(padEdited(p)){ const rp=dvEl('button','db nl','RESET PAD',c2); rp.onclick=()=>{ const base=(userKits[kit]||DRUM_KITS[kit].map((d,i)=>Object.assign(padNew(d),KIT_SENDS[kit]&&KIT_SENDS[kit][i])))[sel]; kitEditPads(kit)[sel]=Object.assign(padNew(base.drum),dvClone(base)); save(); dvRender(); }; }
+  if(compact){ const wk=dvEl('div','wk','<div class="wkh">WHOLE KIT</div>',ed), kk=dvEl('div','dks',null,wk), M=drumMacro;      // kit-wide, automatable in the DAW
+    [['PUNCH','snap',.25,4,1,fX,1],['DRIVE','drive',0,4,0,x=>x.toFixed(1),0],['VOLUME','level',0,2,0,fDb,1]].forEach(([l,key,lo,hi,lg,fmt,def])=>dvKnob(kk,l,"#e8672a",52,{lo,hi,log:!!lg,fmt,def,get:()=>M[key],set:x=>{ M[key]=x; },after:dvAudition}));
+    const HINT={VOLUME:'How loud this drum is',PITCH:'Tune this drum up or down (semitones)',LENGTH:'How long the hit rings out',TONE:'Darker (left) or brighter (right)',PAN:'Left or right in the stereo field',VELOCITY:'How much the accents and strength of each hit change its loudness',ECHO:'Send this drum into the dub delay (on top of the synth\'s own delay send)',REVERB:'Send this drum into the reverb',PUNCH:'How sharp the start of every hit is (whole kit)',DRIVE:'Grit / distortion on the whole kit'};
+    drumRow.querySelectorAll('.dk').forEach(d=>{ const t=d.closest('.wk')&&d.querySelector('.l').textContent==='VOLUME'?'Loudness of the whole kit':HINT[d.querySelector('.l').textContent]; if(t)d.title=t; });
+    const ck=[...drumRow.querySelectorAll('.db')].find(b=>/CHOKE/.test(b.textContent)); if(ck)ck.title='Choke: an open hat stops when a closed hat plays, like on a real drum machine';
+    dvw.pad={kit,slot:sel}; const T=dvTarget(); if(T&&T.v){
+      const hd=dvEl('div','dp dtop dsnd',null,drumRow); dvEl('div','dtitle',KIT_SLOTS[sel].toUpperCase()+' SOUND<small>EVERY CONTROL OF THIS DRUM · A DIMMED PART IS OFF: TURN ONE OF ITS KNOBS TO SWITCH IT ON</small>',hd).style.color=DG_COL[sel];
+      dvEl('div','dsp',null,hd); const rs=dvEl('button','db nl','RESET SOUND',hd); rs.disabled=!T.edited; rs.onclick=()=>{ kitEditPads(kit)[sel].voice=null; dvSave(); dvRerender(); };
+      dvDetail(T); }
+    return; }
   dvEl('div','dnote','Pad edits are this kit\'s copy: the drum presets stay as they are. SAVE AS NEW KIT keeps them under a new name; RESET KIT drops them.',drumRow);
 }
+// ---- DRUM GRID (12 Dec, option 3; blind jury 8.2 vs 5.2): a kit is the sound -> one row per drum the pattern uses, 16 steps of the page in view.
+// Same pattern data as the note strip (a step's n[] holds drum notes, pad = note % 12; s 2 = accent for the whole step), so A-D, SONG, save, share keep working.
+// Row name = pick that drum (its knobs, volume, mute, solo open under the grid) + hear it. Step number = accent on / off.
+// shortcut: phones keep the old strip (16 columns too small to tap at 390 px) until option D (pick a drum, tap its steps) is built.
+const DG_COL=['#ef7a2e','#e0463c','#e0463c','#e8579c','#4f95e0','#4f95e0','#f2b533','#4f95e0','#a97cf0','#4fbf7f','#f2b533','#4fbf7f'];
+var dgEl=document.getElementById('dgrid'), dgHome={p:drumRow.parentNode,next:drumRow.nextSibling}, dgExtra=new Set();      // var: the page may draw before this line runs
+const dgPc=n=>((n%12)+12)%12;
+function dgOn(){ return !!dgEl&&!PHONE&&document.body.classList.contains('drumtab')&&!!DRUM_KITS[drumSel.value]; }
+const dgNotes=st=>st.s?(st.n||[seqMidi(st.d)]):[];
+function dgHear(i){ if(plugHit(60+i))return; if(!ctx)try{ ensureAudio(); }catch(e){} if(ctx)kitHit(drumSel.value,60+i,ctx.currentTime+.03,.9); }
+function dgPick(i){ dvw.sel=i; dgHear(i); dgDraw(); if(!dvw.mode)dvRender(); }
+function dgToggle(i,pad){ const st=seq.steps[i]; let n=dgNotes(st).slice(); const has=n.some(x=>dgPc(x)===pad);
+  n=has?n.filter(x=>dgPc(x)!==pad):n.concat(36+pad);
+  if(n.length){ st.n=[...new Set(n)].sort((a,b)=>a-b); if(!st.s)st.s=1; } else { st.s=0; delete st.n; }
+  seq.cur=i; seqDraw(); seqSave(); if(!has&&!seq.on)dgHear(pad); }
+function dgDraw(){ if(!dgEl)return;
+  const on=dgOn(), was=document.body.classList.contains('dgon'); document.body.classList.toggle('dgon',on);
+  if(on!==was){      // drum mode: tempo next to PLAY (owner 12 Dec, "for now"), back in the header outside it; the keyboard folds once
+    const bpm=document.querySelector('.bpm'), top=document.querySelector('#seq .seqtop'), hd=document.querySelector('#synth header');
+    if(bpm&&top&&hd){ if(on)top.appendChild(bpm); else hd.appendChild(bpm); }
+    if(on)try{ const k=fold.D.find(x=>x.id==='keys'); if(k&&k.open){ foldSet(k,false); foldRefit(); } }catch(e){} }
+  if(on&&drumRow.parentNode!==dgEl.parentNode){ if(dvw.mode==='kit')dvMode(null); dgEl.after(drumRow); dvRender(); }
+  if(!on){ if(dvw.mode!=='drum')dvw.pad=null; if(drumRow.parentNode!==dgHome.p){ dgHome.p.insertBefore(drumRow,dgHome.next); dvRender(); } dgEl.innerHTML=''; return; }
+  const kit=drumSel.value, pads=kitPads(kit), used=new Set(dgExtra), pg=seq.page*16, solo=pads.some(p=>p.solo);
+  seq.steps.slice(0,seq.len).forEach(st=>dgNotes(st).forEach(n=>used.add(dgPc(n))));
+  const rows=[...used].sort((a,b)=>a-b), sel=clamp(dvw.sel|0,0,11);
+  let h='<div class="hd"><span>M</span><span>S</span><span class="dghint">\u25BE CLICK A NAME</span>';
+  for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{}; h+='<button data-a="'+i+'" class="'+(c%4===0?'b':'')+(st.s===2?' ac':'')+(i>=seq.len?' off':'')+'" title="Step '+(i+1)+': click = accent on / off">'+(i+1)+'</button>'; }
+  h+='</div>';
+  rows.forEach(r=>{ const p=pads[r], mute=p.mute||(solo&&!p.solo);
+    h+='<div class="row'+(mute?' mute':'')+'" style="--k:'+DG_COL[r]+'"><button class="m'+(p.mute?' on':'')+'" data-m="'+r+'" title="Mute '+KIT_SLOTS[r]+'">M</button><button class="m s'+(p.solo?' on':'')+'" data-s="'+r+'" title="Solo '+KIT_SLOTS[r]+': hear only the soloed drums">S</button><button class="nm'+(r===sel?' pick':'')+'" data-p="'+r+'" title="Pick '+KIT_SLOTS[r]+': hear it, shape it below"><i></i>'+KIT_SLOTS[r].toUpperCase()+'</button>';
+    for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{s:0}, hit=i<seq.len&&dgNotes(st).some(n=>dgPc(n)===r);
+      let cl='c'+(Math.floor(c/4)%2?' q':'')+(i>=seq.len?' off':''), t='';
+      if(hit){ cl+=' on'; if(st.s===2)cl+=' ac'; if(st.p!=null){ cl+=' ch'; t=st.p+'%'; } if(st.r>1)t=(t?t+' ':'')+'×'+st.r; }
+      h+='<button class="'+cl+'" data-i="'+i+'" data-r="'+r+'"><b>'+t+'</b></button>'; }
+    h+='</div>'; });
+  const rest=[...Array(12).keys()].filter(i=>!used.has(i));
+  h+='<div class="more">'+(rest.length?'<span class="tag">ADD A DRUM</span>'+rest.map(i=>'<button data-x="'+i+'" style="--k:'+DG_COL[i]+'" title="Hear it and add its row"><b>+</b>'+KIT_SLOTS[i].toUpperCase()+'</button>').join(''):'')+
+    '<span class="sp"></span><label>LENGTH <select data-len>'+[...seqEl.len.options].map(o=>'<option'+(+o.textContent===seq.len?' selected':'')+'>'+o.textContent+'</option>').join('')+'</select></label>'+
+    '<label>SWING <input type="range" data-sw min="50" max="72" value="'+seq.swing+'"><em class="swv">'+(seq.swing>50?seq.swing+'%':'OFF')+'</em></label>'+
+    '<span class="leg" title="Click a square: hit on / off. Click a step number: accent the whole column. 40% on a square: it plays 4 times in 10."><u></u>hit<u class="ac"></u>accent<u style="opacity:.42"></u>40% = sometimes</span></div>';
+  dgEl.innerHTML=h; dgEl.dataset.kit=kit;
+}
+dgEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!dgOn())return; const d=b.dataset;
+  if(d.i!=null)dgToggle(+d.i,+d.r);
+  else if(d.p!=null)dgPick(+d.p);
+  else if(d.a!=null){ const st=seq.steps[+d.a]; if(st.s){ st.s=st.s===2?1:2; seqDraw(); seqSave(); } }
+  else if(d.m!=null||d.s!=null){ const q=kitEditPads(drumSel.value)[+(d.m!=null?d.m:d.s)]; if(d.m!=null)q.mute=!q.mute; else q.solo=!q.solo; dvSave(); dgDraw(); if(!dvw.mode)dvRender(); }
+  else if(d.x!=null){ dgExtra.add(+d.x); dgPick(+d.x); }
+  b.blur(); });
+dgEl.addEventListener('input',e=>{ const d=e.target.dataset;
+  if(d.sw!=null){ seqEl.swing.value=e.target.value; seqEl.swing.oninput(); const v=+e.target.value; e.target.nextElementSibling.textContent=v>50?v+'%':'OFF'; return; }
+});
+dgEl.addEventListener('change',e=>{ const d=e.target.dataset;
+  if(d.len!=null){ seqEl.len.value=e.target.value; seqEl.len.onchange(); return; }
+ });
+function dgNow(cur){ if(dgEl)dgEl.querySelectorAll('.c').forEach(c=>c.classList.toggle('now',+c.dataset.i===cur)); }
 function dvRefreshPad(kit,i){ const d=drumRow.querySelector('.pad[data-i="'+i+'"]'); if(!d)return; const p=kitPads(kit)[i];
   if(padEdited(p)&&!d.querySelector('.ped')){ const e=document.createElement('div'); e.className='ped'; e.textContent='✎'; d.appendChild(e); } }
 // a pad's LED flashes when it plays (keys, MIDI or the sequencer), timed to the hit
@@ -6078,6 +6205,7 @@ function seqDraw(){
     if(st.n){ c.bar.style.height=clamp((st.n[0]-BASE+7)/(SEQ_MAX-SEQ_MIN)*100,4,100)+'%'; c.name.textContent=chordName(st.n); }
     else{ c.bar.style.height=((st.d-SEQ_MIN)/(SEQ_MAX-SEQ_MIN)*100)+'%'; c.name.textContent=midiName(seqMidi(st.d)); }
   });
+  if(typeof dgDraw==='function')dgDraw();
 }
 seqEl.cells=[];
 for(let i=0;i<16;i++){
@@ -6334,7 +6462,7 @@ function seqRandomPattern(){
   seq.steps=steps;
 }
 document.getElementById('seqRnd').onclick=function(){ seqRandomPattern(); seqDraw(); seqSave(); if(seqPopStep>=0)seqPopRender(); this.blur(); };
-function seqStop(){ seq.minStart=0; if(seq.rec||seq.recArm){ cdCancel(); seq.rec=false; seq.recArm=false; document.getElementById('seqRec').classList.remove('on','arm'); } seq.on=false; seq.startN=null; seq.vlPrev=null; seq.queue=null; seq.chainPos=0; if(typeof slotsDraw==='function')slotsDraw(); seq.marks.length=0; seqEl.cells.forEach(c=>c.el.classList.remove('now')); seqEl.play.classList.remove('on'); }
+function seqStop(){ seq.minStart=0; if(seq.rec||seq.recArm){ cdCancel(); seq.rec=false; seq.recArm=false; document.getElementById('seqRec').classList.remove('on','arm'); } seq.on=false; seq.startN=null; seq.vlPrev=null; seq.queue=null; seq.chainPos=0; if(typeof slotsDraw==='function')slotsDraw(); seq.marks.length=0; seqEl.cells.forEach(c=>c.el.classList.remove('now')); if(typeof dgNow==='function')dgNow(-1); seqEl.play.classList.remove('on'); }
 // REC into the sequencer: each note played is snapped to the nearest step (swing ignored) and written there as an exact note.
 // Notes landing on the same step in the same pass build a chord; the first note on a step in a new pass replaces what was there.
 // A step that hasn't sounded yet in this pass is muted once, so the note you just played isn't heard twice.
@@ -6663,7 +6791,7 @@ function seqTick(){
   if(cur!=null){
     const pg=Math.floor(cur/16);
     if(pg!==seq.page&&seq.follow!==false&&!seq.edit&&seqPopStep<0){ seq.page=pg; seqDraw(); }
-    seqEl.cells.forEach((c,j)=>c.el.classList.toggle('now',seq.page*16+j===cur));
+    seqEl.cells.forEach((c,j)=>c.el.classList.toggle('now',seq.page*16+j===cur)); dgNow(cur);
     [...document.getElementById('seqPages').children].forEach((b,p)=>b.classList.toggle('play',p===pg));
   }
 })();
@@ -8713,7 +8841,7 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
   J.addEventListener('seqpos',e=>{ hostPos=e.pos; hostAbs=e.abs; const i=e.pos<0?-1:Math.floor(e.pos+1e-6)%Math.max(1,seq.len);
     if(i!==ledI){ ledI=i; try{ const pg=i<0?-1:Math.floor(i/16);      // the pads show one bar of 16: follow the playhead onto its bar, light the step on that page
       if(i>=0&&pg!==seq.page&&seq.follow!==false&&!seq.edit&&seqPopStep<0){ seq.page=pg; seqDraw(); }
-      seqEl.cells.forEach((c,k)=>c.el.classList.toggle('now',i>=0&&seq.page*16+k===i));
+      seqEl.cells.forEach((c,k)=>c.el.classList.toggle('now',i>=0&&seq.page*16+k===i)); if(typeof dgNow==='function')dgNow(i);      // the drum grid's playhead too
       [...document.getElementById('seqPages').children].forEach((b,p)=>b.classList.toggle('play',p===pg)); }catch(x){} } });
   // piano keys light for the notes the sequencer is playing (the plugin sends the list whenever it changes)
   let seqLitNotes=[];

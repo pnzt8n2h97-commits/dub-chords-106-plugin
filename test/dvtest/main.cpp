@@ -9,6 +9,22 @@ int main (int argc, char** argv)
     bank.requestRate (48000); while (! bank.atRate (48000)) std::this_thread::sleep_for (std::chrono::milliseconds (10));
     for (int i = 0; i < dvoice::kNumSamples; ++i) std::cerr << dvoice::kSampleIds[i] << " " << bank.data[i].size() << " first " << bank.data[i][0] << " " << bank.data[i][1] << " " << bank.data[i][2] << "\n";
     if (argc > 2) { juce::String o; for (int k = 0; k < 4000; ++k) o << bank.atRate (48000)->d[0][(size_t) k] << "\n"; juce::File (argv[2]).replaceWithText (o); }   // DUMP
+    if (argc < 2)      // self-check: a kit pad's ECHO / REVERB send = the hit x ds / rs on the send buses, 0 = nothing
+    {
+        auto prog = dvoice::parseProgram (R"({"kit":true,"pads":[{"v":{"tone":[{"w":"sine","lvl":1,"atk":0.001,"tau":0.2,"p":[200,200,0.05,0,0]}]},"ds":0.5,"rs":0},{"v":{"tone":[{"w":"sine","lvl":1,"atk":0.001,"tau":0.2,"p":[200,200,0.05,0,0]}]}}]})");
+        for (int pad = 0; pad < 2; ++pad)
+        {
+            dvoice::Engine e; e.prepare (48000); const int N = 24000;
+            std::vector<float> mid (N, 0), side (N, 0), d (N, 0), r (N, 0);
+            e.trigger (prog->pads[pad].v, 60, .9, dvoice::Macro(), &prog->pads[pad], 0);
+            e.render (mid.data(), side.data(), N, d.data(), r.data());
+            double sm = 0, sd = 0, sr = 0; for (int i = 0; i < N; ++i) { sm += std::abs (mid[(size_t) i]); sd += std::abs (d[(size_t) i]); sr += std::abs (r[(size_t) i]); }
+            const bool ok = sm > 1 && (pad == 0 ? std::abs (sd / sm - .5) < 1e-3 : sd == 0) && sr == 0;
+            std::cout << "pad " << pad << " mid " << sm << " echo " << sd << " reverb " << sr << (ok ? " OK" : " FAIL") << "\n";
+            if (! ok) return 1;
+        }
+        return 0;
+    }
     const juce::StringArray lines = juce::StringArray::fromLines (juce::File (argv[1]).loadFileAsString());
     juce::Array<juce::var> out;
     for (auto& ln : lines)

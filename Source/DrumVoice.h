@@ -97,7 +97,7 @@ struct Metal  { bool on = false, cow = false; double mult = 1, bpf = 10000, bq =
 struct Click  { bool on = false; double pulse = 0, phz = 400, ptau = .001, tick = 0, ttau = .003; };
 struct Sample { int idx = -1; double lvl = 0, atk = .001, tau = 1.5, hpf = 0, lpf = 0, rate = 1; };
 struct Voice  { double level = 1, drive = 0; bool key = false; int nt = 0, nn = 0; Tone tone[32]; Noise noise[4]; Metal metal; Click click; Sample sample; int choke = 0; };
-struct Pad    { Voice v; bool has = false, on = true; double lvl = 1, tune = 0, decay = 1, tone = 0, pan = 0, vs = 1; int choke = 0; };
+struct Pad    { Voice v; bool has = false, on = true; double lvl = 1, tune = 0, decay = 1, tone = 0, pan = 0, vs = 1, ds = 0, rs = 0; int choke = 0; };      // ds / rs: the pad's own ECHO / REVERB send
 struct Program { bool kit = false; Voice one; Pad pads[12]; };
 struct Macro  { double tune = 0, decay = 1, tone = 0, snap = 1, drive = 0, level = 1; };
 
@@ -144,7 +144,7 @@ inline std::unique_ptr<Program> parseProgram (const juce::String& json)
             const auto& q = (*a)[i]; auto& P = p->pads[i]; const auto v = q.getProperty ("v", {});
             if (! v.isObject()) continue;
             P.has = true; P.v = parseVoice (v); P.on = (bool) q.getProperty ("on", true);
-            P.lvl = num (q, "lvl", 1); P.tune = num (q, "tune", 0); P.decay = num (q, "decay", 1); P.tone = num (q, "tone", 0); P.pan = num (q, "pan", 0); P.vs = num (q, "vs", 1);
+            P.lvl = num (q, "lvl", 1); P.tune = num (q, "tune", 0); P.decay = num (q, "decay", 1); P.tone = num (q, "tone", 0); P.pan = num (q, "pan", 0); P.vs = num (q, "vs", 1); P.ds = num (q, "ds", 0); P.rs = num (q, "rs", 0);
             P.choke = chokeOf (q.getProperty ("choke", {}));
         }
     return p;
@@ -159,10 +159,10 @@ public:
     // web voiceHit(v, midi, t, vel, o): pad = a kit pad's trims (or nullptr); m = the 6 macros
     void trigger (const Voice& v, int midi, double vel, const Macro& m0, const Pad* pad, int offset = 0)
     {
-        Macro m = m0; int choke = v.choke; double gl = 1, gr = 1;
+        Macro m = m0; int choke = v.choke; double gl = 1, gr = 1, ds = 0, rs = 0;
         if (pad)
         {
-            m.tune += pad->tune; m.decay *= pad->decay; m.tone += pad->tone; m.level *= pad->lvl; choke = pad->choke;
+            m.tune += pad->tune; m.decay *= pad->decay; m.tone += pad->tone; m.level *= pad->lvl; choke = pad->choke; ds = pad->ds; rs = pad->rs;
             const double pn = juce::jlimit (-1.0, 1.0, pad->pan); gl = std::sqrt (2.0) * std::cos ((pn + 1) * juce::MathConstants<double>::pi / 4); gr = std::sqrt (2.0) * std::sin ((pn + 1) * juce::MathConstants<double>::pi / 4);   // constant power like Logic's mono pan: centre unchanged, hard pan +3 dB
         }
         Hit* h = nullptr;
@@ -171,11 +171,11 @@ public:
         if (choke)      // CHOKE: the ring of the group's last hit fades in ~6 ms (like closing the hats)
             for (auto& x : hits) if (x.on && &x != h && x.choke == choke && ! x.choked) { x.choked = true; x.chokeIn = offset; }      // starts fading when the new hit starts
         build (*h, v, midi, vel, m);
-        h->choke = choke; h->choked = false; h->chokeG = 1; h->gl = gl; h->gr = gr; h->order = ++order;
+        h->choke = choke; h->choked = false; h->chokeG = 1; h->gl = gl; h->gr = gr; h->ds = ds; h->rs = rs; h->order = ++order;
         h->t = -offset / sr;
     }
 
-    void render (float* mid, float* side, int num)       // adds into mid (and side when a pad is panned)
+    void render (float* mid, float* side, int num, float* dsend = nullptr, float* rsend = nullptr)       // adds into mid (and side when a pad is panned), and into the echo / reverb send buses
     {
         const double cc = std::exp (-1.0 / (.006 * sr));
         for (auto& h : hits)
@@ -208,6 +208,8 @@ public:
                 if (h.choked) { if (h.chokeIn > 0) --h.chokeIn; else h.chokeG *= cc; s *= h.chokeG; }
                 mid[i] += (float) (s * .5 * (h.gl + h.gr));
                 if (h.gl != h.gr) side[i] += (float) (s * .5 * (h.gl - h.gr));
+                if (dsend && h.ds > 0) dsend[i] += (float) (s * h.ds);       // web: the hit's gain -> a gain of ds -> each delay line's input (after the synth's own send)
+                if (rsend && h.rs > 0) rsend[i] += (float) (s * h.rs);
                 if (t > h.end || (h.choked && h.chokeG < 1e-5)) { h.on = false; break; }
             }
         }
@@ -225,7 +227,7 @@ private:
     struct Hit
     {
         std::array<Chain, 44> ch; int n = 0;
-        double level = 1, t = 0, end = 0, drive = 0, gl = 1, gr = 1, chokeG = 1; int choke = 0, chokeIn = 0; bool on = false, choked = false; uint64_t order = 0;
+        double level = 1, t = 0, end = 0, drive = 0, gl = 1, gr = 1, ds = 0, rs = 0, chokeG = 1; int choke = 0, chokeIn = 0; bool on = false, choked = false; uint64_t order = 0;
         std::shared_ptr<const SampleBank::AtRate> hold;      // keeps the resampled set alive while this hit plays it
     };
     double sr = 48000; uint64_t order = 0;

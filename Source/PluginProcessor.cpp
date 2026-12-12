@@ -109,7 +109,7 @@ void DubChordsProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     if (appMidi) appMidi->collector.reset (sampleRate);
     sr = sampleRate;
     chunk = juce::jmax (64, samplesPerBlock);
-    for (auto* v : { &mono, &side, &dl, &dr, &rl, &rr, &fxL, &fxR }) v->assign ((size_t) chunk, 0.0f);
+    for (auto* v : { &mono, &side, &dl, &dr, &rl, &rr, &fxL, &fxR, &padD, &padR }) v->assign ((size_t) chunk, 0.0f);
     refs.read (settings);
     uiQ.reserve (256); uiEcho.reserve (256);
     synth.prepare (sampleRate, settings);
@@ -181,7 +181,7 @@ void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool s
     if (! flAfter) flanger.process (L, R, n, ph0, rate / sr);
     freeTime += n / sr;
 
-    delay.process (L, R, dl.data(), dr.data(), n);
+    delay.process (L, R, dl.data(), dr.data(), n, padD.data());
     if (flAfter)
     {
         for (int i = 0; i < n; ++i) { fxL[(size_t) i] = L[i] + dl[(size_t) i]; fxR[(size_t) i] = R[i] + dr[(size_t) i]; }
@@ -190,8 +190,8 @@ void DubChordsProcessor::renderFx (float* L, float* R, int n, double ppq, bool s
     for (int i = 0; i < n; ++i)
     {
         const float g = (float) rSend.tick();
-        rl[(size_t) i] = L[i] * g + dl[(size_t) i] * .5f;
-        rr[(size_t) i] = R[i] * g + dr[(size_t) i] * .5f;
+        rl[(size_t) i] = L[i] * g + dl[(size_t) i] * .5f + padR[(size_t) i];
+        rr[(size_t) i] = R[i] * g + dr[(size_t) i] * .5f + padR[(size_t) i];
     }
     for (int i = 0; i < n; ++i)                      // shimmer feedback (web rShimFb -> rIn), `chunk` samples late
     {
@@ -328,10 +328,10 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         {
             const auto m = *it;
             const int at = juce::jlimit (pos, end, m.samplePosition);
-            if (at > pos) { synth.outBase = pos; synth.render (mono.data() + (pos - start), side.data() + (pos - start), at - pos); pos = at; }
+            if (at > pos) { synth.outBase = pos; synth.render (mono.data() + (pos - start), side.data() + (pos - start), at - pos, padD.data() + (pos - start), padR.data() + (pos - start)); pos = at; }
             synth.outHere = at; synth.handleMidi (m.getMessage());      // a played key's chord goes out at its own sample
         }
-        synth.outBase = pos; if (end > pos) synth.render (mono.data() + (pos - start), side.data() + (pos - start), end - pos);
+        synth.outBase = pos; if (end > pos) synth.render (mono.data() + (pos - start), side.data() + (pos - start), end - pos, padD.data() + (pos - start), padR.data() + (pos - start));
         const double ppqHere = ppq + start / sr * bpm / 60.0;
         renderFx (l + start, r + start, len, ppqHere, synced);
         const int lst = looper.state.load();

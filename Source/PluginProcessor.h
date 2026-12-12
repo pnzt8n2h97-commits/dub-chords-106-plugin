@@ -121,5 +121,5 @@ private:
     std::vector<float> preBuf[2];                 // pre-delay lines, 0.5 s like the app's createDelay(.5)
     int preW = 0, preMask = 0;                          // reverb send (rMix)
     double freeTime = 0;                          // seconds since prepare: flanger free-run clock
-    std::vector<float> mono, side, dl, dr, rl, rr, fxL, fxR;      // side: (L - R) / 2 of panned drum pads, added after the chorus
+    std::vector<float> mono, side, dl, dr, rl, rr, fxL, fxR, padD, padR;      // padD / padR: drum pads' ECHO / REVERB sends      // side: (L - R) / 2 of panned drum pads, added after the chorus
 };
