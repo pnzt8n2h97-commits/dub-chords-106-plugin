@@ -3305,7 +3305,9 @@ function dvTarget(){
 function dvW(){ if(dvw.pad){ const p=kitEditPads(dvw.pad.kit)[dvw.pad.slot]; if(!p.voice)p.voice=dvClone(DRUM_VOICE[p.drum]); return p.voice; }
   const n=drumSel.value; if(!dvEdits[n])dvEdits[n]=dvClone(DRUM_VOICE[n]); return dvEdits[n]; }
 let dvSaveT=0; function dvSave(){ clearTimeout(dvSaveT); dvSaveT=setTimeout(()=>{ dvJput(DV_EDIT_KEY,dvEdits); dvJput(KIT_EDIT_KEY,kitEdits); },250); }
-function dvAudition(){ if(!ctx){ try{ ensureAudio(); }catch(e){ return; } } const t=ctx.currentTime+.03, T=dvTarget();
+// app / plugin: the page's own audio is a silent stand-in, so a drum tap goes to the engine as a note (pad n = note 60+n). After an edit, wait for the 250 ms drum program push so the hit has the new sound.
+function plugHit(m,afterEdit){ const J=window.__PLUGIN&&window.__J; if(!J)return false; setTimeout(()=>{ J.emitEvent('note',{on:true,note:m}); setTimeout(()=>J.emitEvent('note',{on:false,note:m}),180); },afterEdit?320:0); return true; }
+function dvAudition(){ if(plugHit(60+(dvw.pad?dvw.pad.slot:0),true))return; if(!ctx){ try{ ensureAudio(); }catch(e){ return; } } const t=ctx.currentTime+.03, T=dvTarget();
   if(!T){ if(drumPatch){ noteVel=100; makeVoice(60,t,.55,true,null,0,null,null); } return; }      // a "(synth)" drum: hear one hit when a macro moves
   if(dvw.pad){ kitHit(dvw.pad.kit,60+dvw.pad.slot,t,.9); return; } voiceHit(T.v,60,t,.9); }
 const dvRerender=()=>{ dvRender(); dvAudition(); };
@@ -3447,12 +3449,12 @@ function kitViewRender(){
     const d=dvEl('div','pad'+(KIT_BLK.includes(i)?' blk':'')+(i===sel?' sel':'')+(p.mute||anySolo&&!p.solo?' mute':''),
       '<div class="pbar" style="background:'+padColor(v)+'"></div><div class="pled"></div>'+(padEdited(p)?'<div class="ped" title="edited">✎</div>':'')+'<div class="pky">'+KIT_KEYS[i]+'</div><div><div class="psl">'+KIT_SLOTS[i]+'</div><div class="pdr"></div></div>',grid);
     d.querySelector('.pdr').textContent=p.drum.replace(/ \((voice|sample)\)/,'')+(p.voice?' *':'');
-    d.dataset.i=i; d.onclick=()=>{ dvw.sel=i; dvRender(); if(!ctx)try{ ensureAudio(); }catch(e){} if(ctx)kitHit(kit,60+i,ctx.currentTime+.03,.9); }; });
+    d.dataset.i=i; d.onclick=()=>{ dvw.sel=i; dvRender(); if(plugHit(60+i))return; if(!ctx)try{ ensureAudio(); }catch(e){} if(ctx)kitHit(kit,60+i,ctx.currentTime+.03,.9); }; });
   // selected pad
   const p=pads[sel], v=p.voice||DRUM_VOICE[p.drum];
   const ep=dvEl('div','dp',null,drumRow), es=dvEl('div','dsec','<h2><i style="background:var(--re)"></i>SELECTED PAD · THIS KIT ONLY</h2>',ep), ed=dvEl('div','slotEd',null,es);
   const who=dvEl('div','who','<div class="big"></div>',ed); who.firstChild.textContent=KIT_KEYS[sel]+'  '+KIT_SLOTS[sel].toUpperCase();
-  const W=()=>kitEditPads(kit)[sel], save=()=>{ dvSave(); }, hear=()=>{ if(!ctx)return; kitHit(kit,60+sel,ctx.currentTime+.03,.9); };
+  const W=()=>kitEditPads(kit)[sel], save=()=>{ dvSave(); }, hear=()=>{ if(plugHit(60+sel,true))return; if(!ctx)return; kitHit(kit,60+sel,ctx.currentTime+.03,.9); };
   dvSelect(who,[],p.drum,null,n=>{ const q=W(); q.drum=n; q.voice=null; save(); dvRender(); hear(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); },DV_GROUPS());
   dvEl('div','src',p.voice?'Edited sound (this kit\'s copy of '+p.drum+')':v&&v.sample?'Sample · CC0 (freesound.org)':'Drum voice preset',who);
   const k=dvEl('div','dks',null,ed), C='#d6372f', pk=(l,key,lo,hi,lg,fmt,def)=>dvKnob(k,l,C,48,{lo,hi,log:!!lg,fmt,def,get:()=>kitPads(kit)[sel][key],set:x=>{ W()[key]=key==='tune'?Math.round(x):x; save(); },after:()=>{ hear(); dvRefreshPad(kit,sel); }});
