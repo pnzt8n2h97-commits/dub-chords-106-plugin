@@ -2580,6 +2580,7 @@ function patchCountUpd(){
     const d=document.getElementById('demoSel'), dn=d&&d.selectedIndex>=0?d.options[d.selectedIndex].text:''; h.textContent='Current sound: '+(dn||'your edited sound'); h.style.display=''; }
 }
 function patchStep(dir){
+  if(typeof dgOn==='function'&&dgOn()){ dvStep(Object.keys(DRUM_KITS),drumSel.value,dir,k=>{ drumSel.value=k; drumSel.onchange(); }); patchCountUpd(); return; }      // drum page: arrows step the kits only and wrap, like the KIT bar's ◀ ▶ (was the whole drum list: past the ends the grid vanished)
   const w=curTab(), sel=SELS()[w], n=sel.options.length; if(!n||sel.options[0].value===''&&w==='user')return;
   sel.selectedIndex=(sel.selectedIndex+dir+n)%n;
   if(w==='user')loadSelected(); else sel.onchange();
