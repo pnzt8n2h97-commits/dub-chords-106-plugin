@@ -3581,7 +3581,8 @@ function dgDraw(){ if(!dgEl)return;
   if(on!==was){      // drum mode: tempo next to PLAY (owner 12 Dec, "for now"), back in the header outside it; the keyboard folds once
     const bpm=document.querySelector('.bpm'), top=document.querySelector('#seq .seqtop'), hd=document.querySelector('#synth header');
     if(bpm&&top&&hd){ if(on)top.appendChild(bpm); else hd.appendChild(bpm); }
-    if(on)try{ const k=fold.D.find(x=>x.id==='keys'); if(k&&k.open){ foldSet(k,false); foldRefit(); } }catch(e){} }
+    if(on)try{ const k=fold.D.find(x=>x.id==='keys'); if(k&&k.open){ foldSet(k,false); foldRefit(); } }catch(e){}
+    requestAnimationFrame(()=>foldRefit()); }      // refit after the switch, both ways: the drum page's size stayed and left a huge gap on the synth page (owner 12 Dec)
   if(on&&drumRow.parentNode!==dgEl.parentNode){ if(dvw.mode==='kit')dvMode(null); dgEl.after(drumRow); dvRender(); }
   if(!on){ if(dvw.mode!=='drum')dvw.pad=null; if(drumRow.parentNode!==dgHome.p){ dgHome.p.insertBefore(drumRow,dgHome.next); dvRender(); } dgEl.innerHTML=''; return; }
   const kit=drumSel.value, pads=kitPads(kit), used=new Set(dgExtra), pg=seq.page*16, solo=pads.some(p=>p.solo);
