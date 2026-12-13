@@ -924,7 +924,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #drumRow{display:none}
   /* DRUM GRID (12 Dec, option 3): a kit is the sound -> one row per drum replaces the note strip; the kit's sounds sit right under it */
   #dgrid{display:none} body.dgon #dgrid{display:block} body.dgon #seqGrid,body.dgon #seqSnd,body.dgon #kitViewBtn,body.dgon #drumViewBtn{display:none!important}      /* the grid page is the one drum place: its sound panel replaces DRUM VIEW / KIT VIEW / DRUM SOUNDS */
-  body.dgon #drumRow{display:block;margin-top:12px} body.dgon .seqtop>#seqUndo{display:inline-block!important} body.dgon .seqdemo select{width:150px} .phone #seqDrums{display:none}      /* drum page: UNDO in sight (deleting rows); phones keep the Drums tab (shortcut: no top-bar room on phones) */
+  body.dgon #drumRow{display:block;margin-top:12px} body.dgon .seqtop>#seqUndo{display:inline-block!important} #seqDrums{background:linear-gradient(#5aa2ea,#2f6fb8)!important;color:#0d1117!important;border-color:#000!important;font-weight:800}      /* DRUMS: its own colour (jury: it looked like REC) */ body.dgon .seqdemo select{width:150px} .phone #seqDrums{display:none}      /* drum page: UNDO in sight (deleting rows); phones keep the Drums tab (shortcut: no top-bar room on phones) */
   #dgrid .snm{display:flex;gap:4px;min-width:0} #dgrid .snm .nm{flex:0 0 118px} #dgrid .snm select{flex:1;min-width:0;height:30px;background:#1b1c1f;color:#eef0f3;border:1px solid #000;border-radius:4px;font:700 11.5px "Helvetica Neue",Arial;padding:0 4px}
   body.dgon #rowA,body.dgon #rowB,body.dgon #junoRow{display:none!important}      /* drum mode: the synth's panels hide */
   body.dgon #rowCtabs>:is([data-t="Voice"],[data-t="Tune"],[data-t="Bender"],[data-t="Mod wheel"]){display:none}      /* and the synth-only menus */
@@ -934,10 +934,10 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   body.dgon #drumRow .dtitle small{font-size:10.5px;letter-spacing:.14em;color:#d4d8de} body.dgon #drumRow .who .src{font-size:11.5px;color:#c9ced5}
   body.dgon #drumRow .db:disabled{opacity:.8;border-style:dashed;color:#c9ced5}
   #drumRow .dsnd .dtitle{font-size:16px}
-  #dgrid .hd,#dgrid .row{display:grid;grid-template-columns:30px 30px 30px 290px repeat(16,minmax(0,1fr));gap:4px;align-items:center;margin-bottom:4px}
+  #dgrid .hd,#dgrid .row{display:grid;grid-template-columns:40px 30px 30px 290px repeat(16,minmax(0,1fr));gap:4px;align-items:center;margin-bottom:4px}
   #dgrid .hd{margin:2px 0 6px;font:800 11px "Helvetica Neue",Arial,sans-serif;color:#c9ced5;text-align:center}
   #dgrid .hd button{all:unset;cursor:pointer;padding:3px 0;border-radius:3px;text-align:center}
-  #dgrid .hd button.b{color:#ffd27a} #dgrid .hd button.ac::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:#fff;margin:2px auto 0}      /* accent column: a dot under its number (the playhead is the bar under the squares) */ #dgrid .hd button.off{opacity:.35}
+  #dgrid .hd button[data-a]{color:#eef0f3;border:1px solid #4a4f57} #dgrid .hd button[data-a]:hover{background:#3a3f47;border-color:#fff} #dgrid .hd button.ac::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:#fff;margin:2px auto 0}      /* accent column: a dot under its number (the playhead is the bar under the squares) */ #dgrid .hd button.off{opacity:.35}
   #dgrid .hd span{font-size:9.5px;letter-spacing:.1em}
   #dgrid .nm{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;background:linear-gradient(#34373c,#2a2c30);border:1px solid #000;border-radius:4px;font:800 11.5px "Helvetica Neue",Arial,sans-serif;letter-spacing:.12em;color:#eef0f3;cursor:pointer;white-space:nowrap;overflow:hidden}
   #dgrid .nm i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--k)}
@@ -952,7 +952,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #dgrid .nm.pick::after{content:"\25B8";margin-left:auto;font-size:13px}
   #dgrid .more .tag{margin-right:2px}
   #dgrid .m{all:unset;box-sizing:border-box;height:30px;border-radius:4px;background:#2a2c30;border:1px solid #000;font:800 11px "Helvetica Neue",Arial;color:#c9ced5;display:flex;align-items:center;justify-content:center;cursor:pointer}
-  #dgrid .m.x{font-size:18px;color:#eef0f3} #dgrid .m.x:hover{color:#ff4a3c;border-color:#ff4a3c} #dgrid .m.on{background:#ff4a3c;color:#111} #dgrid .m.s.on{background:#f2b533}
+  #dgrid .m.x{font-size:18px;color:#eef0f3;width:30px} #dgrid .leg{flex-basis:100%;order:9} #dgrid .m.x:hover{color:#ff4a3c;border-color:#ff4a3c} #dgrid .m.on{background:#ff4a3c;color:#111} #dgrid .m.s.on{background:#f2b533}
   #dgrid .c.ac{outline:2px solid #fff;outline-offset:-2px;box-shadow:inset 0 5px 0 #fff,0 0 8px var(--k)} #dgrid .c.ac::before{content:"";position:absolute;right:4px;top:8px;width:9px;height:9px;border-radius:50%;background:#fff}      /* accent: outline + dot, not only brighter */
   body.dgon #seqPlay{background:linear-gradient(#f0803f,#c9561f);color:#111;border-color:#000;padding:11px 18px;font-size:15px}      /* drum mode: PLAY is the first thing you see */
   body.dgon #junoTop,body.dgon #dmTop{display:none!important}
@@ -1278,7 +1278,7 @@ html.ipad.phone #viewBtn{display:none!important}
       <canvas id="pmeter" class="pmeter" width="300" height="22" title="Output level, left and right: red = clipping" aria-label="Output level meter"></canvas>
       <label class="seqdemo" title="Demos: each one loads its own pattern, sound and effects. Your tempo stays as you set it. Edits are live only; the demos themselves never change.">Demo<select id="demoSel"></select></label>
       <button id="seqPlay" class="led seqplay" title="Start / stop the sequence (starts on the next bar line)">PLAY</button>
-      <button id="seqDrums" class="led" title="The drum machine: a grid of drums on an empty pattern. Press again to go back to your synth sound and pattern.">DRUMS</button>
+      <button id="seqDrums" title="The drum machine: a grid of drums on an empty pattern. Press again to go back to your synth sound and pattern.">DRUMS</button>
       <button id="seqRec" class="led seqrec" title="Record into the sequencer: while it plays, notes and chords you play on the keyboard are written into the nearest step. Press again to stop recording.">REC</button>
       <label>Rate<select id="seqRate"></select></label>
       <label>Steps<select id="seqLen"></select></label>
@@ -2548,7 +2548,7 @@ function tabPick(which){
   const sel={pre:presetSel,juno:junoSel,user:userSel,dub:dubSel,pad:padSel,bass:bassSel,keys:keysSel,mot:motSel,drum:drumSel}[which];
   if(which==='user'){ patchCountUpd(); return; }     // the USER tab only opens: nothing is loaded, so the sound you just made (a randomized patch...) is still there to be saved
   if(which==='drum'){      // DRUMS = the drum machine (owner 12 Dec): the first kit on an empty pattern (UNDO brings the old one back), kick / snare / hat rows ready
-    demoSel.selectedIndex=-1;
+    if(!demoSel.querySelector('option[value=""]'))demoSel.insertAdjacentHTML('afterbegin','<option value="" disabled hidden>Your beat</option>'); demoSel.value='';
     const k=DRUM_KITS['Dub Kit']?'Dub Kit':Object.keys(DRUM_KITS)[0]; seq.steps.forEach(x=>{ x.s=0; x.d=0; delete x.n; }); dgExtra=new Set([0,2,6]); drumSel.value=k; drumSel.onchange(); seqDraw(); seqSave(); patchCountUpd(); return; }
   if(sel.options.length&&sel.options[0].value!==''){ sel.selectedIndex=0; sel.onchange(); }
   patchCountUpd(); if(autoPreview)auditionChord(which==='pad'?2.2:.9);
@@ -3535,8 +3535,7 @@ function kitViewRender(compact){      // compact: under the drum grid (no pads: 
   const ep=dvEl('div','dp',null,drumRow), es=dvEl('div','dsec',compact?'<h2><i style="background:'+DG_COL[sel]+'"></i>THIS DRUM</h2>':'<h2><i style="background:var(--re)"></i>SELECTED PAD · THIS KIT ONLY</h2>',ep), ed=dvEl('div','slotEd',null,es);
   const who=dvEl('div','who','<div class="big"></div>',ed); who.firstChild.textContent=compact?KIT_SLOTS[sel].toUpperCase():KIT_KEYS[sel]+'  '+KIT_SLOTS[sel].toUpperCase(); if(compact)who.firstChild.style.color=DG_COL[sel];
   const W=()=>kitEditPads(kit)[sel], save=()=>{ dvSave(); }, hear=()=>{};      // owner 12 Dec: no sound on every change
-  if(compact)dvEl('div','src','SOUND',who);
-  dvSelect(who,[],p.drum,null,n=>{ const q=W(); q.drum=n; q.voice=null; save(); dvRender(); hear(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); },DV_GROUPS());
+  if(!compact)dvSelect(who,[],p.drum,null,n=>{ const q=W(); q.drum=n; q.voice=null; save(); dvRender(); hear(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); },DV_GROUPS());
   dvEl('div','src',p.voice?'Edited sound (this kit\'s copy of '+p.drum+')':v&&v.sample?'Sample · CC0 (freesound.org)':compact?'':'Drum voice preset',who);
   const k=dvEl('div','dks',null,ed), C=compact?DG_COL[sel]:'#d6372f', L=compact?{LEVEL:'VOLUME',TUNE:'PITCH',DECAY:'LENGTH','VEL SENS':'VELOCITY'}:{}, pk=(l,key,lo,hi,lg,fmt,def)=>dvKnob(k,L[l]||l,C,compact?52:48,{lo,hi,log:!!lg,fmt,def,get:()=>kitPads(kit)[sel][key],set:x=>{ W()[key]=key==='tune'?Math.round(x):x; save(); },after:()=>{ hear(); dvRefreshPad(kit,sel); }});
   pk('LEVEL','lvl',0,2,0,fDb,1); pk('TUNE','tune',-24,24,0,fSt,0); pk('DECAY','decay',.25,4,1,fX,1); pk('TONE','tone',-2,2,0,fOct,0); pk('PAN','pan',-1,1,0,compact?(x=>Math.abs(x)<.02?'CENTRE':fPan(x)):fPan,0); pk('VEL SENS','vs',0,1,0,x=>Math.round(x*100)+'%',1); if(compact){ const ds=dvEl('div','dubs','<div class="wkh">DUB SENDS</div>',ed), dk=dvEl('div','dks',null,ds);
@@ -3586,7 +3585,7 @@ function dgDraw(){ if(!dgEl)return;
   const kit=drumSel.value, pads=kitPads(kit), used=new Set(dgExtra), pg=seq.page*16, solo=pads.some(p=>p.solo);
   seq.steps.slice(0,seq.len).forEach(st=>dgNotes(st).forEach(n=>used.add(dgPc(n)))); pads.forEach((p,i)=>{ if(p.solo)used.add(i); });      // a soloed drum always has a row: a hidden one silenced every row (12 Dec)
   const rows=[...used].sort((a,b)=>a-b), sel=clamp(dvw.sel|0,0,11);
-  let h='<div class="hd"><span></span><span>M</span><span>S</span><span class="dghint">\u25BE CLICK A NAME \u00B7 PICK ITS SOUND</span>';
+  let h='<div class="hd"><span></span><span>M</span><span>S</span><span class="dghint">CLICK A NUMBER = ACCENT \u25B8</span>';
   for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{}; h+='<button data-a="'+i+'" class="'+(c%4===0?'b':'')+(st.s===2?' ac':'')+(i>=seq.len?' off':'')+'" title="Step '+(i+1)+': click = accent on / off">'+(i+1)+'</button>'; }
   h+='</div>';
   rows.forEach(r=>{ const p=pads[r], mute=p.mute||(solo&&!p.solo);
@@ -3600,7 +3599,7 @@ function dgDraw(){ if(!dgEl)return;
   h+='<div class="more">'+(rest.length?'<span class="tag">ADD A DRUM</span>'+rest.map(i=>'<button data-x="'+i+'" style="--k:'+DG_COL[i]+'" title="Hear it and add its row"><b>+</b>'+KIT_SLOTS[i].toUpperCase()+'</button>').join(''):'')+
     '<span class="sp"></span><label>LENGTH <select data-len>'+[...seqEl.len.options].map(o=>'<option'+(+o.textContent===seq.len?' selected':'')+'>'+o.textContent+'</option>').join('')+'</select></label>'+
     '<label>SWING <input type="range" data-sw min="50" max="72" value="'+seq.swing+'"><em class="swv">'+(seq.swing>50?seq.swing+'%':'OFF')+'</em></label>'+
-    '<span class="leg" title="Click a square: hit on / off. Click a step number: accent the whole column."><u></u>hit<u class="ac"></u>accent</span></div>';
+    '<span class="leg" title="Click a square: hit on / off. Click a step number: accent the whole column."><u></u>hit (click or slide)<u class="ac"></u>accent (click a step number)</span></div>';
   dgEl.innerHTML=h; dgEl.dataset.kit=kit;
   dgEl.querySelectorAll('.snm').forEach(c=>{ const r=+c.dataset.snd; dvSelect(c,[],pads[r].drum,null,n=>{ const q=kitEditPads(kit)[r]; q.drum=n; q.voice=null; dvSave(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); dvw.sel=r; dgHear(r); dgDraw(); dvRender(); },DV_GROUPS()).title='This row\'s sound'; });      // FL-style: swap a row's sound on the row
 }
