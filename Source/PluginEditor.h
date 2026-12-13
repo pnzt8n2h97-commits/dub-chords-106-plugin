@@ -280,7 +280,12 @@ public:
             w->setContentComponentSize (size.x, size.y);
         });
     }
-    bool keyPressed (const juce::KeyPress& k, juce::Component*) override { return ! k.getModifiers().isCommandDown(); }      // Cmd shortcuts (Quit...) still reach the menu
+    bool keyPressed (const juce::KeyPress& k, juce::Component*) override      // Cmd shortcuts (Quit...) still reach the menu
+    {
+        const int c = k.getKeyCode();      // arrows reach the page (kit / patch stepping): macOS offers them to the window first, and claiming them here hid them from the web view
+        const bool arrow = c == juce::KeyPress::leftKey || c == juce::KeyPress::rightKey || c == juce::KeyPress::upKey || c == juce::KeyPress::downKey;
+        return ! k.getModifiers().isCommandDown() && ! arrow;
+    }
    #else
     bool keyPressed (const juce::KeyPress&, juce::Component*) override { return false; }
    #endif
