@@ -934,7 +934,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   body.dgon #drumRow .dtitle small{font-size:10.5px;letter-spacing:.14em;color:#d4d8de} body.dgon #drumRow .who .src{font-size:11.5px;color:#c9ced5}
   body.dgon #drumRow .db:disabled{opacity:.8;border-style:dashed;color:#c9ced5}
   #drumRow .dsnd .dtitle{font-size:13px} body.dgon #drumRow .dsnd{margin-top:-14px;border-top:1px dashed #4a4f57;border-radius:0 0 6px 6px;padding-top:8px;padding-bottom:8px}
-  #dgrid .hd,#dgrid .row{display:grid;grid-template-columns:40px 30px 30px 290px repeat(16,minmax(0,1fr));gap:4px;align-items:center;margin-bottom:4px}
+  #dgrid .hd,#dgrid .row{display:grid;grid-template-columns:30px 52px 30px 290px repeat(16,minmax(0,1fr));gap:4px;align-items:center;margin-bottom:4px}
   #dgrid .hd{min-height:22px;margin:2px 0 6px;font:800 11px "Helvetica Neue",Arial,sans-serif;color:#c9ced5;text-align:center}
   #dgrid .hd button{all:unset;cursor:pointer;padding:3px 0;border-radius:3px;text-align:center}
   #dgrid .hd button[data-a]{color:#eef0f3;border:1px solid #4a4f57} #dgrid .hd button[data-a]:hover{background:#3a3f47;border-color:#fff} #dgrid .hd button.ac::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:#fff;margin:2px auto 0}      /* accent column: a dot under its number (the playhead is the bar under the squares) */ #dgrid .hd button.off{opacity:.35}
@@ -952,8 +952,8 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #dgrid .nm.pick::after{content:"\25B8";margin-left:auto;font-size:13px}
   #dgrid .more .tag{margin-right:2px}
   #dgrid .m{all:unset;box-sizing:border-box;height:30px;border-radius:4px;background:#2a2c30;border:1px solid #000;font:800 11px "Helvetica Neue",Arial;color:#c9ced5;display:flex;align-items:center;justify-content:center;cursor:pointer}
-  #dgrid .m.x{font-size:18px;color:#ff7a6c;width:30px;background:#2a1715;border-color:#6a2c26} #dgrid .m.x:hover{background:#ff4a3c;color:#111;border-color:#ff4a3c} #dgrid .undel button{all:unset;cursor:pointer;padding:2px 10px;border-radius:4px;background:#3a2a1a;border:1px solid #ffd27a;color:#ffd27a;font:800 12px "Helvetica Neue",Arial;letter-spacing:.06em} #dgrid .leg{flex-basis:100%;order:9} #dgrid .m.x:hover{color:#ff4a3c;border-color:#ff4a3c} #dgrid .m.on{background:#ff4a3c;color:#111} #dgrid .m.s.on{background:#f2b533}
-  #dgrid .c.ac{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.18);box-shadow:inset 0 0 0 6px #111,0 0 10px var(--k)} #dgrid .c.on:not(.ac):not(.now){filter:brightness(.86)} #dgrid .c.ac::before{content:"";position:absolute;right:4px;top:8px;width:9px;height:9px;border-radius:50%;background:#fff}      /* accent: outline + dot, not only brighter */
+  #dgrid .row>.m.x+.m{justify-self:end;width:30px;box-sizing:border-box}      /* a gap between delete and M (blind A/B 3-1) */ #dgrid .m.x{font-size:18px;color:#ff7a6c;width:30px;background:#2a1715;border-color:#6a2c26} #dgrid .m.x:hover{background:#ff4a3c;color:#111;border-color:#ff4a3c} #dgrid .undel button{all:unset;cursor:pointer;padding:2px 10px;border-radius:4px;background:#3a2a1a;border:1px solid #ffd27a;color:#ffd27a;font:800 12px "Helvetica Neue",Arial;letter-spacing:.06em} #dgrid .leg{flex-basis:100%;order:9} #dgrid .m.x:hover{color:#ff4a3c;border-color:#ff4a3c} #dgrid .m.on{background:#ff4a3c;color:#111} #dgrid .m.s.on{background:#f2b533}
+  #dgrid .c.ac{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.12);box-shadow:inset 0 0 0 6px #111,0 0 10px var(--k)} #dgrid .c.on:not(.ac):not(.now){filter:brightness(.62) saturate(.85)}      /* accent: bright + white frame, plain hits dimmed (blind A/B 5-1 over the white dot) */
   body.dgon #seqPlay{background:linear-gradient(#f0803f,#c9561f);color:#111;border-color:#000;padding:11px 18px;font-size:15px}      /* drum mode: PLAY is the first thing you see */
   body.dgon #junoTop,body.dgon #dmTop{display:none!important}
   #dgrid .more button{border:1px solid #6d737c;background:linear-gradient(#3a3d43,#2c2f34)}
@@ -3533,7 +3533,7 @@ function kitViewRender(compact){      // compact: under the drum grid (no pads: 
     d.dataset.i=i; d.onclick=()=>{ dvw.sel=i; dvRender(); if(plugHit(60+i))return; if(!ctx)try{ ensureAudio(); }catch(e){} if(ctx)kitHit(kit,60+i,ctx.currentTime+.03,.9); }; }); }
   // selected pad
   const p=pads[sel], v=p.voice||DRUM_VOICE[p.drum];
-  const ep=dvEl('div','dp',null,drumRow), es=dvEl('div','dsec',compact?'<h2><i style="background:'+DG_COL[sel]+'"></i>THIS DRUM</h2>':'<h2><i style="background:var(--re)"></i>SELECTED PAD · THIS KIT ONLY</h2>',ep), ed=dvEl('div','slotEd',null,es);
+  const ep=dvEl('div','dp',null,drumRow), es=dvEl('div','dsec',compact?'':'<h2><i style="background:var(--re)"></i>SELECTED PAD · THIS KIT ONLY</h2>',ep), ed=dvEl('div','slotEd',null,es);
   const who=dvEl('div','who','<div class="big"></div>',ed); who.firstChild.textContent=compact?KIT_SLOTS[sel].toUpperCase():KIT_KEYS[sel]+'  '+KIT_SLOTS[sel].toUpperCase(); if(compact)who.firstChild.style.color=DG_COL[sel];
   const W=()=>kitEditPads(kit)[sel], save=()=>{ dvSave(); }, hear=()=>{};      // owner 12 Dec: no sound on every change
   if(!compact)dvSelect(who,[],p.drum,null,n=>{ const q=W(); q.drum=n; q.voice=null; save(); dvRender(); hear(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); },DV_GROUPS());
@@ -3553,7 +3553,7 @@ function kitViewRender(compact){      // compact: under the drum grid (no pads: 
     drumRow.querySelectorAll('.dk').forEach(d=>{ const t=d.querySelector('.l').textContent==='KIT VOL'?'Loudness of the whole kit':HINT[d.querySelector('.l').textContent]; if(t)d.title=t; });
     const ck=[...drumRow.querySelectorAll('.db')].find(b=>/CHOKE/.test(b.textContent)); if(ck)ck.title='Choke: an open hat stops when a closed hat plays, like on a real drum machine';
     dvw.pad={kit,slot:sel}; const T=dvTarget(); if(T&&T.v){
-      const hd=dvEl('div','dp dtop dsnd',null,drumRow); dvEl('div','dtitle','ALL CONTROLS OF THIS '+KIT_SLOTS[sel].toUpperCase()+'<small>EVERY PART OF THE SOUND · A DIMMED PART IS OFF: TURN ONE OF ITS KNOBS TO SWITCH IT ON</small>',hd).style.color=DG_COL[sel];
+      const hd=dvEl('div','dp dtop dsnd',null,drumRow); dvEl('div','dtitle','ALL CONTROLS OF THIS '+KIT_SLOTS[sel].toUpperCase(),hd).style.color=DG_COL[sel];
       dvEl('div','dsp',null,hd); const rs=dvEl('button','db nl','RESET SOUND',hd); rs.disabled=!T.edited; rs.onclick=()=>{ kitEditPads(kit)[sel].voice=null; dvSave(); dvRerender(); };
       dvDetail(T); }
     return; }
