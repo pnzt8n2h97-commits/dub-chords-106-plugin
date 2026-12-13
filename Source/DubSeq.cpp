@@ -289,6 +289,15 @@ void DubSynth::seqPlay (const SeqPattern::Step& st, bool accent, double holdSamp
     }
     const double hold = std::max (holdSamples, 0.0);
     for (int k = 0; k < cnt; ++k) seqLeft[notes[k]] = std::max (seqLeft[notes[k]], (long) std::max (hold, .06 * sr));   // (at least 60 ms, so a short gate still shows)
+    if (st.a != 0 && ! accent)      // drum grid: the drums in st.a get the accent on their own, the rest play plain (two groups, same loudness scale as one chord)
+    {
+        int acc[kMaxChord], pln[kMaxChord], na = 0, np = 0;
+        for (int k = 0; k < cnt; ++k) (st.a >> (((notes[k] % 12) + 12) % 12) & 1 ? acc[na++] : pln[np++]) = notes[k];
+        double aAmp, aOct, pAmp, pOct; stepColour (1.2, aAmp, aOct); stepColour (.8, pAmp, pOct); aAmp *= amp / pAmp;      // amp = the plain colour x peak / sqrt(n) x Human
+        if (np) startNotes (pln, np, amp, oct, false, true, hold, nullptr, 0, 0, extra, jit);
+        if (na) startNotes (acc, na, aAmp, aOct, false, true, hold, nullptr, 0, 0, extra, jit);
+        return;
+    }
     startNotes (notes, cnt, amp, oct, false, true, hold, nullptr, 0, rootIdx, extra, jit);
 }
 
@@ -325,7 +334,7 @@ void DubSynth::seqFire (long n, double stepDur)
         {
             Ratch* slot = nullptr; for (auto& q : ratQ) if (! q.on) { slot = &q; break; }
             if (! slot) break;
-            slot->on = true; slot->t = ppqNow + k * stepBeats / r; slot->st = st; slot->accent = false; slot->hold = sub * seqPat.gate;
+            slot->on = true; slot->t = ppqNow + k * stepBeats / r; slot->st = st; slot->st.a = 0; slot->accent = false; slot->hold = sub * seqPat.gate;
         }
         seqPlay (st, st.s == 2, sub * seqPat.gate);
         return;

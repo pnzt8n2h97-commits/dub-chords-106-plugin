@@ -66,6 +66,8 @@ void DubChordsProcessor::rebuildPatterns()
             d.l = juce::jlimit (1, 16, (int) std::lround (num (v.getProperty ("l", 1), 1)));
             if (v.hasProperty ("p")) d.p = juce::jlimit (0, 100, (int) std::lround (num (v.getProperty ("p", 100), 100)));
             d.r = juce::jlimit (1, 4, (int) std::lround (num (v.getProperty ("r", 1), 1)));
+            if (auto* aa = v.getProperty ("a", juce::var()).getArray())
+                for (auto& pv : *aa) { const int pc = (int) std::lround (num (pv, -1)); if (pc >= 0 && pc < 12) d.a |= 1 << pc; }
         }
         const int ln = (int) std::lround (num (qo->getProperty ("len"), 16));
         s.len = juce::jlimit (1, SeqPattern::kSteps, ln == 0 ? 16 : ln);

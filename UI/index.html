@@ -948,12 +948,12 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #dgrid .c.ch{opacity:.42} #dgrid .c b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 10.5px "Helvetica Neue",Arial;color:#fff;text-shadow:0 1px 2px #000}
   #dgrid .c.now:not(.on){background:#59606c;border-color:#8a919c} #dgrid .c.now.on{filter:brightness(1.4) saturate(1.1)} #dgrid .hd button.now{background:#fff;color:#111}      /* playhead: the whole column lights, and its step number */
   #dgrid .row.mute .c.on{opacity:.25} #dgrid .row.mute .nm{opacity:.5}
-  #dgrid .hd .dghint{text-align:left;overflow:hidden;color:#ffd27a;font-size:10.5px;letter-spacing:.08em;white-space:nowrap}
+  #dgrid .hd .dghint{text-align:left;overflow:hidden;color:#c9ced5;font-size:10.5px;letter-spacing:.08em;white-space:nowrap}
   #dgrid .nm.pick::after{content:"\25B8";margin-left:auto;font-size:13px}
   #dgrid .more .tag{margin-right:2px}
   #dgrid .m{all:unset;box-sizing:border-box;height:30px;border-radius:4px;background:#2a2c30;border:1px solid #000;font:800 11px "Helvetica Neue",Arial;color:#c9ced5;display:flex;align-items:center;justify-content:center;cursor:pointer}
   #dgrid .m.x{font-size:18px;color:#eef0f3;width:30px} #dgrid .leg{flex-basis:100%;order:9} #dgrid .m.x:hover{color:#ff4a3c;border-color:#ff4a3c} #dgrid .m.on{background:#ff4a3c;color:#111} #dgrid .m.s.on{background:#f2b533}
-  #dgrid .c.ac{outline:2px solid #fff;outline-offset:-2px;box-shadow:inset 0 5px 0 #fff,0 0 8px var(--k)} #dgrid .c.ac::before{content:"";position:absolute;right:4px;top:8px;width:9px;height:9px;border-radius:50%;background:#fff}      /* accent: outline + dot, not only brighter */
+  #dgrid .c.ac{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.18);box-shadow:inset 0 5px 0 #fff,0 0 8px var(--k)} #dgrid .c.ac::before{content:"";position:absolute;right:4px;top:8px;width:9px;height:9px;border-radius:50%;background:#fff}      /* accent: outline + dot, not only brighter */
   body.dgon #seqPlay{background:linear-gradient(#f0803f,#c9561f);color:#111;border-color:#000;padding:11px 18px;font-size:15px}      /* drum mode: PLAY is the first thing you see */
   body.dgon #junoTop,body.dgon #dmTop{display:none!important}
   #dgrid .more button{border:1px solid #6d737c;background:linear-gradient(#3a3d43,#2c2f34)}
@@ -3571,7 +3571,7 @@ function dgHear(i){ if(plugHit(60+i))return; if(!ctx)try{ ensureAudio(); }catch(
 function dgPick(i){ dvw.sel=i; dgHear(i); dgDraw(); if(!dvw.mode)dvRender(); }
 const dgHas=(i,pad)=>dgNotes(seq.steps[i]).some(x=>dgPc(x)===pad);
 function dgToggle(i,pad,want){ const st=seq.steps[i]; let n=dgNotes(st).slice(); const has=n.some(x=>dgPc(x)===pad); if(want!=null&&want===has)return;
-  n=has?n.filter(x=>dgPc(x)!==pad):n.concat(36+pad);
+  n=has?n.filter(x=>dgPc(x)!==pad):n.concat(36+pad); if(has&&st.a){ st.a=st.a.filter(x=>x!==pad); if(!st.a.length)delete st.a; }
   if(n.length){ st.n=[...new Set(n)].sort((a,b)=>a-b); if(!st.s)st.s=1; } else { st.s=0; delete st.n; }
   seq.cur=i; seqDraw(); seqSave(); if(!has&&!seq.on)dgHear(pad); }
 function dgDraw(){ if(!dgEl)return;
@@ -3585,21 +3585,21 @@ function dgDraw(){ if(!dgEl)return;
   const kit=drumSel.value, pads=kitPads(kit), used=new Set(dgExtra), pg=seq.page*16, solo=pads.some(p=>p.solo);
   seq.steps.slice(0,seq.len).forEach(st=>dgNotes(st).forEach(n=>used.add(dgPc(n)))); pads.forEach((p,i)=>{ if(p.solo)used.add(i); });      // a soloed drum always has a row: a hidden one silenced every row (12 Dec)
   const rows=[...used].sort((a,b)=>a-b), sel=clamp(dvw.sel|0,0,11);
-  let h='<div class="hd"><span></span><span>M</span><span>S</span><span class="dghint">CLICK A NUMBER = ACCENT \u25B8</span>';
+  let h='<div class="hd"><span></span><span>M</span><span>S</span><span class="dghint">CLICK: HIT \u00B7 AGAIN: ACCENT \u00B7 AGAIN: OFF</span>';
   for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{}; h+='<button data-a="'+i+'" class="'+(c%4===0?'b':'')+(st.s===2?' ac':'')+(i>=seq.len?' off':'')+'" title="Step '+(i+1)+': click = accent on / off">'+(i+1)+'</button>'; }
   h+='</div>';
   rows.forEach(r=>{ const p=pads[r], mute=p.mute||(solo&&!p.solo);
     h+='<div class="row'+(mute?' mute':'')+'" style="--k:'+DG_COL[r]+'"><button class="m x" data-del="'+r+'" title="Delete the '+KIT_SLOTS[r]+' row: its hits go (UNDO brings them back)">\u00D7</button><button class="m'+(p.mute?' on':'')+'" data-m="'+r+'" title="Mute '+KIT_SLOTS[r]+'">M</button><button class="m s'+(p.solo?' on':'')+'" data-s="'+r+'" title="Solo '+KIT_SLOTS[r]+': hear only the soloed drums">S</button><span class="snm" data-snd="'+r+'"><button class="nm'+(r===sel?' pick':'')+'" data-p="'+r+'" title="Pick '+KIT_SLOTS[r]+': hear it, shape it below"><i></i>'+KIT_SLOTS[r].toUpperCase()+'</button></span>';
     for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{s:0}, hit=i<seq.len&&dgNotes(st).some(n=>dgPc(n)===r);
       let cl='c'+(Math.floor(c/4)%2?' q':'')+(i>=seq.len?' off':''), t='';
-      if(hit){ cl+=' on'; if(st.s===2)cl+=' ac'; if(st.r>1)t=(t?t+' ':'')+'×'+st.r; }
+      if(hit){ cl+=' on'; if(st.s===2||(st.a&&st.a.includes(r)))cl+=' ac'; if(st.r>1)t=(t?t+' ':'')+'×'+st.r; }
       h+='<button class="'+cl+'" data-i="'+i+'" data-r="'+r+'"><b>'+t+'</b></button>'; }
     h+='</div>'; });
   const rest=[...Array(12).keys()].filter(i=>!used.has(i));
   h+='<div class="more">'+(rest.length?'<span class="tag">ADD A DRUM</span>'+rest.map(i=>'<button data-x="'+i+'" style="--k:'+DG_COL[i]+'" title="Hear it and add its row"><b>+</b>'+KIT_SLOTS[i].toUpperCase()+'</button>').join(''):'')+
     '<span class="sp"></span><label>LENGTH <select data-len>'+[...seqEl.len.options].map(o=>'<option'+(+o.textContent===seq.len?' selected':'')+'>'+o.textContent+'</option>').join('')+'</select></label>'+
     '<label>SWING <input type="range" data-sw min="50" max="72" value="'+seq.swing+'"><em class="swv">'+(seq.swing>50?seq.swing+'%':'OFF')+'</em></label>'+
-    '<span class="leg" title="Click a square: hit on / off. Click a step number: accent the whole column."><u></u>hit (click or slide)<u class="ac"></u>accent (click a step number)</span></div>';
+    '<span class="leg" title="Click a square: hit on / off. Click a step number: accent the whole column."><u></u>hit (click, or slide to fill)<u class="ac"></u>accent (click a hit again; a step number accents its whole column)</span></div>';
   dgEl.innerHTML=h; dgEl.dataset.kit=kit;
   dgEl.querySelectorAll('.snm').forEach(c=>{ const r=+c.dataset.snd; dvSelect(c,[],pads[r].drum,null,n=>{ const q=kitEditPads(kit)[r]; q.drum=n; q.voice=null; dvSave(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); dvw.sel=r; dgHear(r); dgDraw(); dvRender(); },DV_GROUPS()).title='This row\'s sound'; });      // FL-style: swap a row's sound on the row
 }
@@ -3610,14 +3610,19 @@ dgEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!d
   else if(d.m!=null||d.s!=null){ const q=kitEditPads(drumSel.value)[+(d.m!=null?d.m:d.s)]; if(d.m!=null)q.mute=!q.mute; else q.solo=!q.solo; dvSave(); dgDraw(); if(!dvw.mode)dvRender(); }
   else if(d.x!=null){ dgExtra.add(+d.x); dgPick(+d.x); }
   else if(d.del!=null){ const r=+d.del, q=kitEditPads(drumSel.value)[r]; dgExtra.delete(r); q.solo=false; q.mute=false; dvSave();      // delete a row: its hits leave every step; a step with no drum left goes off
-    seq.steps.forEach(st=>{ if(!st.n)return; st.n=st.n.filter(x=>dgPc(x)!==r); if(!st.n.length){ st.s=0; delete st.n; } }); seqDraw(); seqSave(); }
+    seq.steps.forEach(st=>{ if(st.a){ st.a=st.a.filter(x=>x!==r); if(!st.a.length)delete st.a; } if(!st.n)return; st.n=st.n.filter(x=>dgPc(x)!==r); if(!st.n.length){ st.s=0; delete st.n; } }); seqDraw(); seqSave(); }
   b.blur(); });
 // paint: press a square and slide; every square passed takes the first one's new state (on or off), any row
 let dgPaint=null;
+let dgDown=null;      // a lit square pressed: a click (no slide) cycles it, a slide clears
+function dgAccent(i,r){ const st=seq.steps[i], a=st.a||[];      // hit -> accent -> empty (a column accent counts as accented)
+  if(st.s===2||a.includes(r)){ if(st.s===2){ st.s=1; st.a=[...new Set(dgNotes(st).map(dgPc))].filter(x=>x!==r); if(!st.a.length)delete st.a; } dgToggle(i,r,false); return; }
+  st.a=a.concat(r).sort((p,q)=>p-q); seqDraw(); seqSave(); }
 dgEl.addEventListener('pointerdown',e=>{ const c=e.target.closest('.c'); if(!c||!dgOn()||e.button)return; e.preventDefault();
-  const i=+c.dataset.i, r=+c.dataset.r; dgPaint=!dgHas(i,r); dgToggle(i,r,dgPaint); });
-addEventListener('pointermove',e=>{ if(dgPaint==null)return; const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('#dgrid .c'); if(c)dgToggle(+c.dataset.i,+c.dataset.r,dgPaint); });
-addEventListener('pointerup',()=>{ dgPaint=null; }); addEventListener('pointercancel',()=>{ dgPaint=null; });
+  const i=+c.dataset.i, r=+c.dataset.r; if(dgHas(i,r)){ dgDown={i,r}; dgPaint=false; return; } dgDown=null; dgPaint=true; dgToggle(i,r,true); });
+addEventListener('pointermove',e=>{ if(dgPaint==null)return; const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('#dgrid .c'); if(!c)return; const i=+c.dataset.i, r=+c.dataset.r;
+  if(dgDown){ if(dgDown.i===i&&dgDown.r===r)return; dgToggle(dgDown.i,dgDown.r,false); dgDown=null; } dgToggle(i,r,dgPaint); });
+addEventListener('pointerup',()=>{ if(dgDown)dgAccent(dgDown.i,dgDown.r); dgDown=null; dgPaint=null; }); addEventListener('pointercancel',()=>{ dgDown=null; dgPaint=null; });
 dgEl.addEventListener('input',e=>{ const d=e.target.dataset;
   if(d.sw!=null){ seqEl.swing.value=e.target.value; seqEl.swing.oninput(); const v=+e.target.value; e.target.nextElementSibling.textContent=v>50?v+'%':'OFF'; return; }
 });
@@ -6213,7 +6218,7 @@ function seqSave(){ try{ localStorage.setItem(SEQ_KEY,JSON.stringify(seqState())
 function seqClean(o){      // a sequencer pattern from a saved / imported preset, or null if it isn't one
   if(!o||typeof o!=='object'||!Array.isArray(o.steps)||!o.steps.length||o.steps.length>SEQ_STEPS)return null;
   const raw=o.steps.concat(Array.from({length:SEQ_STEPS-o.steps.length},()=>({s:0,d:0})));      // older 16-step patterns are padded with empty steps
-  return {steps:raw.map(x=>{ const st={s:clamp(Math.round(+(x&&x.s))||0,0,2),d:clamp(Math.round(+(x&&x.d))||0,SEQ_MIN,SEQ_MAX)}, n=seqNotes(x&&x.n); if(n)st.n=n; const l=clamp(Math.round(+(x&&x.l))||1,1,16); if(l>1)st.l=l; if(x&&x.p!=null&&x.p!==''){ const p=clamp(Math.round(+x.p),0,100); if(p<100)st.p=p; } const r=clamp(Math.round(+(x&&x.r))||1,1,4); if(r>1)st.r=r; return st; }),
+  return {steps:raw.map(x=>{ const st={s:clamp(Math.round(+(x&&x.s))||0,0,2),d:clamp(Math.round(+(x&&x.d))||0,SEQ_MIN,SEQ_MAX)}, n=seqNotes(x&&x.n); if(n)st.n=n; const l=clamp(Math.round(+(x&&x.l))||1,1,16); if(l>1)st.l=l; if(x&&x.p!=null&&x.p!==''){ const p=clamp(Math.round(+x.p),0,100); if(p<100)st.p=p; } const r=clamp(Math.round(+(x&&x.r))||1,1,4); if(r>1)st.r=r; if(x&&Array.isArray(x.a)){ const a=[...new Set(x.a.map(v=>Math.round(+v)).filter(v=>v>=0&&v<12))].sort((p,q)=>p-q); if(a.length)st.a=a; } return st; }),
     len:clamp(Math.round(+o.len)||16,1,SEQ_STEPS), rate:ARP_RATES[o.rate]?o.rate:'1/16', gate:clamp(+o.gate||.55,.1,1), swing:clamp(+o.swing||50,50,72), oct:clamp(Math.round(+o.oct)||0,-2,2),
     hum:clamp(Math.round(+o.hum)||0,0,100), vo:SEQ_VOS.includes(o.vo)?o.vo:'off',
     sl:(o.sl&&typeof o.sl==='object'&&Array.isArray(o.sl.list))?{cur:clamp(Math.round(+o.sl.cur)||0,0,3),list:Array.from({length:4},(_,k)=>o.sl.list[k]?seqClean(Object.assign({},o.sl.list[k],{sl:null})):null),song:o.sl.song?1:0,chain:(Array.isArray(o.sl.chain)?o.sl.chain:[]).map(k=>Math.round(+k)).filter(k=>k>=0&&k<4).slice(0,16)}:null};
@@ -6556,7 +6561,7 @@ function voiceLead(prev,notes,mode){
   }
   return best||n;
 }
-function seqVoices(t,d,accent,gateAt,fixed){
+function seqVoices(t,d,accent,gateAt,fixed,acc){      // acc: pads (note % 12) accented on their own (drum grid)
   let notes=fixed?fixed.map(m=>m+12*seq.oct):getNotes(seqMidi(d)); const col=stepColour(accent?1.2:.8);
   const rootPc=((notes[0]%12)+12)%12, vo=(!fixed&&!drumVoice&&!drumPatch)?seq.vo:'off';
   if(vo!=='off')notes=voiceLead(seq.vlPrev,notes,vo);
@@ -6568,6 +6573,7 @@ function seqVoices(t,d,accent,gateAt,fixed){
   const strum=drumVoice?0:P.strum/1000;      // drums never strum: a kick + clap step hits together (Strum from an earlier patch used to push the clap late)
   let rootDone=false;
   notes.forEach((m,idx)=>{ let isRoot=idx===0; if(vo!=='off'){ isRoot=!rootDone&&((m%12)+12)%12===rootPc; if(isRoot)rootDone=true; }      // the sub follows the chord's real root, not the lowest note of an inversion
+    if(acc&&!accent){ const a=acc.includes(((m%12)+12)%12), c=stepColour(a?1.2:.8); noteVel=a?118:100; return makeVoice(m,t+idx*strum+(h?Math.random()*.008*h:0),scale/col.amp*c.amp,isRoot,null,c.oct,gateAt,null); }
     makeVoice(m,t+idx*strum+(h?Math.random()*.008*h:0),scale,isRoot,null,col.oct,gateAt,null); });
   np.textContent=chordName(notes);
 }
@@ -6576,8 +6582,8 @@ function seqFire(t,i,stepDur){
   const st=seq.steps[i]; if(!st.s)return;
   // PROB (chance %) is off for now (owner 12 Dec): every step plays. Saved patterns keep their p, so it can come back.
   const r=(st.l||1)>1?1:(st.r||1);      // RATCH: r hits inside the step (a held step stays one note)
-  if(r>1){ const sub=stepDur/r; for(let k=0;k<r;k++)seqVoices(t+k*sub,st.d,st.s===2&&k===0,t+k*sub+sub*seq.gate,st.n); return; }
-  seqVoices(t,st.d,st.s===2,t+stepDur*((st.l||1)-1+seq.gate),st.n);      // the Gate slider sets how long each step's notes are held; HOLD adds whole steps (one note, no retrigger)
+  if(r>1){ const sub=stepDur/r; for(let k=0;k<r;k++)seqVoices(t+k*sub,st.d,st.s===2&&k===0,t+k*sub+sub*seq.gate,st.n,k===0?st.a:null); return; }
+  seqVoices(t,st.d,st.s===2,t+stepDur*((st.l||1)-1+seq.gate),st.n,st.a);      // the Gate slider sets how long each step's notes are held; HOLD adds whole steps (one note, no retrigger)
 }
 // ---- harmonic suggestions: click a step's pitch bar ----
 // Candidates are the degrees of the current Scale (placed in the octave nearest the step, so the line stays close), ranked by how well they move on from the

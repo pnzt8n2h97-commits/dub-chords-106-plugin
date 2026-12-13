@@ -262,6 +262,12 @@ int main()
             const String json = pat ({ { 0, "" } }, ",\"sl\":{\"cur\":0,\"list\":[null," + B + ",null,null],\"song\":1,\"chain\":[0,1]}");
             auto y = run (json, 9.0);   printf ("  SONG A,B            onsets: %s (expect 0.000 3.000 4.000 7.000 8.000)\n", onsets (y, 9).toRawUTF8());
         }
+        {   // per-drum accent (drum grid "a": pads accented on their own): pad 0 accented = as loud as a column accent (s 2), louder than plain
+            auto pk = [&] (const String& e) { auto y = run (pat ({ { 0, e } }), .5); return winDb (y, 0, .2); };
+            const double plain = pk (",\"n\":[60]"), own = pk (",\"n\":[60],\"a\":[0]"), other = pk (",\"n\":[60],\"a\":[5]"), col = pk (",\"n\":[60],\"s\":2");
+            const bool ok = own > plain + .5 && std::abs (own - col) < .5 && std::abs (other - plain) < .5;
+            printf ("  per-drum accent     plain %.1f  own %.1f  other pad %.1f  column %.1f dB  %s\n", plain, own, other, col, ok ? "PASS" : "FAIL");
+        }
     }
 
     printf("\n== 5. host tempo changes while playing (sequencer on, delay/reverb on): sweep 120 -> 60 -> 200 BPM, chunks of 64 and 512\n");

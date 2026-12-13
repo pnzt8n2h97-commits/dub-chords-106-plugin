@@ -19,7 +19,7 @@ struct ArpPattern
 struct SeqPattern
 {
     // s: 0 off / 1 on / 2 accent; d: scale steps from the tonic; n[]: exact chord notes (nCount > 0 replaces d); l: hold, in steps
-    struct Step { int s = 0, d = 0, nCount = 0, l = 1; int n[8] {}; int p = 100, r = 1; };      // p: chance % the step plays, r: ratchet hits inside the step
+    struct Step { int s = 0, d = 0, nCount = 0, l = 1; int n[8] {}; int p = 100, r = 1, a = 0; };      // p: chance % the step plays, r: ratchet hits inside the step, a: bit per pad (note % 12) accented on its own (drum grid)
     static constexpr int kSteps = 256;
     Step steps[kSteps];
     int len = 16, oct = 0, rate = 0;    // rate = index into the arp rates (the web default is 1/4)
