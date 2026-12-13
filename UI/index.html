@@ -1008,8 +1008,9 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone body{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
   #pnav button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 5px;border-radius:12px;font:800 11px "Helvetica Neue",Arial;letter-spacing:.14em;color:#9aa0a8;position:relative}
   #pnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2} #pnav i{width:22px;height:22px;border-radius:50%;background:#e0463c;box-shadow:0 0 0 2px #5a1d19;margin:1px}
-  body.drumtab #pnav [data-nav="drums"],body:not(.drumtab) #pnav [data-nav="synth"]{background:#30343a;color:#f2f3f5}
-  body.drumtab #pnav [data-nav="drums"]::after,body:not(.drumtab) #pnav [data-nav="synth"]::after{content:"";position:absolute;bottom:1px;width:26px;height:3px;border-radius:2px;background:#ef7a2e}
+  html.phone body[data-nav] #dgrid,html.phone body[data-nav].dgon #drumRow{display:none!important}
+  body.drumtab:not([data-nav]) #pnav [data-nav="drums"],body:not(.drumtab):not([data-nav]) #pnav [data-nav="synth"],body[data-nav="mix"] #pnav [data-nav="mix"],body[data-nav="rec"] #pnav [data-nav="rec"]{background:#30343a;color:#f2f3f5}
+  body.drumtab:not([data-nav]) #pnav [data-nav="drums"]::after,body:not(.drumtab):not([data-nav]) #pnav [data-nav="synth"]::after,body[data-nav="mix"] #pnav [data-nav="mix"]::after,body[data-nav="rec"] #pnav [data-nav="rec"]::after{content:"";position:absolute;bottom:1px;width:26px;height:3px;border-radius:2px;background:#ef7a2e}
   #dgrid .nm .t{display:none}
   html.phone #dgrid .more{flex-wrap:wrap} html.phone #dgrid .more .adds{flex:1 1 100%}
   html.phone body.dgon #drumRow .slotEd,html.phone body.dgon #drumRow .slotEd .dks{flex-wrap:wrap} html.phone body.dgon #drumRow .dubs{margin-left:0}      /* the sound strip under the phone grid wraps instead of running off the screen */
@@ -8989,6 +8990,7 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
     .map(([k,t,svg])=>'<button type="button" data-nav="'+k+'">'+(svg?'<svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg>':'<i></i>')+t+'</button>').join('');
   document.body.appendChild(nav);
   nav.onclick=e=>{ const b=e.target.closest('button'); if(!b)return; const k=b.dataset.nav, dr=document.body.classList.contains('drumtab'), sd=document.getElementById('seqDrums');
+    if(k==='synth'||k==='drums')delete document.body.dataset.nav; else document.body.dataset.nav=k;      // MIX / REC from the drum page fold the drum grid away: it sits in the pinned bar and covered the mixer (owner 13 Dec)
     if(k==='synth'||k==='drums'){ if((k==='drums')!==dr&&sd)sd.click(); scrollTo(0,0); }
     else{ const r=fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); const m=document.getElementById('loopMix'), t=k==='mix'&&m&&m.offsetParent?m:document.getElementById('recBarBox'); t.scrollIntoView({block:'center'}); }
     b.blur(); }; }
