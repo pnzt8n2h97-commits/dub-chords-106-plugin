@@ -3585,7 +3585,8 @@ function kitViewRender(compact){      // compact: under the drum grid (no pads: 
     const ck=[...drumRow.querySelectorAll('.db')].find(b=>/CHOKE/.test(b.textContent)); if(ck)ck.title='Choke: an open hat stops when a closed hat plays, like on a real drum machine';
     dvw.pad={kit,slot:sel}; const T=dvTarget(); if(T&&T.v){
       const hd=dvEl('div','dp dtop dsnd',null,drumRow); dvEl('div','dtitle','ALL CONTROLS OF THIS '+KIT_SLOTS[sel].toUpperCase(),hd).style.color=DG_COL[sel];
-      dvEl('div','dsp',null,hd); const rs=dvEl('button','db nl','RESET SOUND',hd); rs.disabled=!T.edited; rs.onclick=()=>{ kitEditPads(kit)[sel].voice=null; dvSave(); dvRerender(); };
+      dvEl('div','dsp',null,hd); const orig=!userKits[kit]&&DRUM_KITS[kit]?DRUM_KITS[kit][sel]:null, q0=kitEditPads(kit)[sel], swapped=!!orig&&q0.drum!==orig;      // a swapped drum (e.g. a ride on the perc row) goes back too (owner 12 Dec)
+      const rs=dvEl('button','db nl','RESET SOUND',hd); rs.disabled=!T.edited&&!swapped; rs.onclick=()=>{ const q=kitEditPads(kit)[sel]; q.voice=null; if(swapped){ q.drum=orig; if(DRUM_SAMPLE_PRESETS[orig])dvLoadSamples(); } dvSave(); dgDraw(); dvRerender(); };
       dvDetail(T); }
     return; }
   dvEl('div','dnote','Pad edits are this kit\'s copy: the drum presets stay as they are. SAVE AS NEW KIT keeps them under a new name; RESET KIT drops them.',drumRow);
