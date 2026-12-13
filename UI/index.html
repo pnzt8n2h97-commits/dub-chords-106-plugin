@@ -954,7 +954,9 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #dgrid .more .tag{margin-right:2px}
   #dgrid .m{all:unset;box-sizing:border-box;height:30px;border-radius:4px;background:#2a2c30;border:1px solid #000;font:800 11px "Helvetica Neue",Arial;color:#c9ced5;display:flex;align-items:center;justify-content:center;cursor:pointer}
   #dgrid .row>.m.x+.m{justify-self:end;width:30px;box-sizing:border-box}      /* a gap between delete and M (blind A/B 3-1) */ #dgrid .m.x{font-size:18px;color:#ff7a6c;width:30px;background:#2a1715;border-color:#6a2c26} #dgrid .m.x:hover{background:#ff4a3c;color:#111;border-color:#ff4a3c} #dgrid .undel button{all:unset;cursor:pointer;padding:2px 10px;border-radius:4px;background:#3a2a1a;border:1px solid #ffd27a;color:#ffd27a;font:800 12px "Helvetica Neue",Arial;letter-spacing:.06em} #dgrid .leg{flex-basis:100%;order:9} #dgrid .m.x:hover{color:#ff4a3c;border-color:#ff4a3c} #dgrid .m.on{background:#ff4a3c;color:#111} #dgrid .m.s.on{background:#f2b533}
-  #dgrid .c.ac{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.22) saturate(1.1);box-shadow:inset 0 0 0 5px #111,0 0 12px var(--k)}      /* hits full colour, accent brighter + white frame + glow (owner 12 Dec: dimmed hits looked off and muddy) */
+  #dgrid .c.ac{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.22) saturate(1.1);box-shadow:inset 0 0 0 5px #111,0 0 12px var(--k)}
+  #dgrid .c.ac::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #111}      /* jury 12 Dec x3: accents must read on the yellow hat row too */
+  #dgrid .hd button.ac{background:#e8672a;border-color:#ffb08a;color:#fff} #dgrid .hd button.ac::after{display:none} #dgrid .hd button.ac.now{background:#fff;color:#111}      /* a whole-column accent lights its step number */      /* hits full colour, accent brighter + white frame + glow (owner 12 Dec: dimmed hits looked off and muddy) */
   body.dgon #seqPlay{background:linear-gradient(#f0803f,#c9561f);color:#111;border-color:#000;padding:11px 18px;font-size:15px}      /* drum mode: PLAY is the first thing you see */
   body.dgon #junoTop,body.dgon #dmTop{display:none!important}
   #dgrid .more button{border:1px solid #6d737c;background:linear-gradient(#3a3d43,#2c2f34)}
@@ -2580,7 +2582,7 @@ function patchCountUpd(){
     const d=document.getElementById('demoSel'), dn=d&&d.selectedIndex>=0?d.options[d.selectedIndex].text:''; h.textContent='Current sound: '+(dn||'your edited sound'); h.style.display=''; }
 }
 function patchStep(dir){
-  if(typeof dgOn==='function'&&dgOn()){ dvStep(Object.keys(DRUM_KITS),drumSel.value,dir,k=>{ drumSel.value=k; drumSel.onchange(); }); patchCountUpd(); return; }      // drum page: arrows step the kits only and wrap, like the KIT bar's ◀ ▶ (was the whole drum list: past the ends the grid vanished)
+  if(typeof dgOn==='function'&&dgOn()){ dvStep(kitList(),drumSel.value,dir,k=>{ drumSel.value=k; drumSel.onchange(); }); patchCountUpd(); return; }      // drum page: arrows step the kits only and wrap, like the KIT bar's ◀ ▶ (was the whole drum list: past the ends the grid vanished)
   const w=curTab(), sel=SELS()[w], n=sel.options.length; if(!n||sel.options[0].value===''&&w==='user')return;
   sel.selectedIndex=(sel.selectedIndex+dir+n)%n;
   if(w==='user')loadSelected(); else sel.onchange();
@@ -3312,7 +3314,7 @@ const DRUM_KITS={
   'Real Hats 808 Kit':['808 Kick (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat (voice)','808 High Tom (voice)','808 Closed Hat (voice)','808 Cymbal (voice)','808 Open Hat (voice)','808 Cymbal (voice)'],
   'Latin Kit':['808 Low Conga (voice)','808 Clave (voice)','808 Mid Conga (voice)','808 Maracas (voice)','Bongo Low (voice)','Bongo High (voice)','Tambourine (voice)','808 High Conga (voice)','808 Cowbell (voice)','Crash Meinl 16 (sample)','Open Hat Meinl Foot (sample)','Ride Pingy (sample)'],
   'Gated 80s Kit':['909 Kick Hard (voice)','909 Rimshot (voice)','909 Snare Snappy (voice)','909 Clap (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','909 Closed Hat (voice)','909 High Tom (voice)','Tambourine (voice)','909 Crash (voice)','909 Open Hat (voice)','909 Ride (voice)'],   // for the gated reverb styles: tight kick, big snappy snare, a full set of toms for fills (16 Nov)
-  'Steppers Dub Kit':['808 Kick Long (voice)','808 Rimshot (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat (voice)','808 High Tom (voice)','808 Open Hat (voice)','808 Cymbal (voice)','808 Open Hat (voice)','808 Cymbal (voice)'],
+  'Steppers Dub Kit':['808 Kick Long (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Snare (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat (voice)','808 High Tom (voice)','808 Open Hat (voice)','808 Cymbal (voice)','808 Open Hat (voice)','808 Cymbal (voice)'],
   'Percussion Kit':['808 Low Conga (voice)','808 Clave (voice)','808 Mid Conga (voice)','808 Maracas (voice)','Bongo Low (voice)','Bongo High (voice)','Tambourine (voice)','808 High Conga (voice)','808 Cowbell (voice)','Ride Pingy (sample)','808 Open Hat (voice)','Ride Crisp (sample)']
 };
 function kitDrum(kit,midi){ return DRUM_KITS[kit][((midi%12)+12)%12]; }
@@ -3349,9 +3351,20 @@ function kitHit(kit,midi,t,vel){
   voiceHit(v,60,t,Math.max(0,.9+(vel-.9)*p.vs),o);       // velocity sensitivity: 1 = as played, 0 = every hit at the normal strength
   if(typeof kvFlash==='function')kvFlash(kit,i,t);
 }
+// how a drum is named in the pickers: type first, one pattern for all ("808 Kick Long" -> "Kick 808 Long", "(106 copy)" -> "(106)"); the saved name stays the same (jury 12 Dec)
+const DV_TYPEWORDS=['Closed Hat','Open Hat','Kick','Snare','Clap','Rimshot','Ride','Crash','Cymbal','Tom','Conga','Cowbell','Clave','Maracas'];
+function dvName(n){ if(typeof userKits!=='undefined'&&userKits[n])return n; n=n.replace(/ \(voice\)$/,'').replace(/ \(106 copy\)$/,' (106)'); const m=/ Kit$/.test(n)?null:n.match(/^(808|909) (.*)$/); if(!m)return n;
+  const T=DV_TYPEWORDS.find(t=>m[2].includes(t)); if(!T)return n; const r=m[2].replace(T,'').replace(/\s+/g,' ').trim(); return T+' '+m[1]+(r?' '+r:''); }
+const DV_TYPES=[['Kicks',/Kick/],['Snares',/Snare/],['Claps',/Clap/],['Rimshots',/Rimshot/],['Closed hats',/Closed Hat/],['Open & pedal hats',/Open Hat|Pedal Hat/],['Rides',/Ride/],['Crashes & cymbals',/Crash|Cymbal|Splash/],['Toms',/Tom/],['Congas & bongos',/Conga|Bongo/],['Other percussion',/./]];
+const DV_GROUPS=()=>{ const all=[...Object.keys(DRUM_VOICE).filter(n=>!DRUM_SAMPLE_PRESETS[n]&&!DRUM_RIDE_PRESETS[n]&&!DRUM_COPY[n]),...Object.keys(DRUM_RIDE_PRESETS),...Object.keys(DRUM_COPY),...Object.keys(DRUM_SAMPLE_PRESETS)], seen=new Set();      // by drum type, so every snare sits together (owner 12 Dec): voice, then 106 copy, then sample
+  return DV_TYPES.map(([g,re])=>[g,all.filter(n=>!seen.has(n)&&re.test(n)&&seen.add(n))]).filter(g=>g[1].length); };
+// kit order: the dub kits first (Drum Lab ones + Dub Kit + Steppers), the older 808/909 shuffles after, your own kits last (owner 12 Dec)
+const DUB_KITS=['Dub Kit','Roots Dub Kit','Steppers Punch Kit','Dub Techno Kit','Tape Dub Kit','Soft Dub Kit','Steppers Dub Kit'];
+const kitGroups=()=>{ const own=Object.keys(userKits), dub=DUB_KITS.filter(n=>DRUM_KITS[n]); return [['Dub kits',dub],['Old kits',Object.keys(DRUM_KITS).filter(n=>!userKits[n]&&!dub.includes(n))],['My kits',own]]; };
+const kitList=()=>kitGroups().flatMap(g=>g[1]);
 // the Voice drums, the cymbal samples and the kits: their own groups at the END of the drum list (old drums and "(synth)" drums untouched)
-[['Voice',Object.keys(DRUM_VOICE).filter(n=>!DRUM_SAMPLE_PRESETS[n]&&!DRUM_RIDE_PRESETS[n]&&!DRUM_COPY[n])],['Rides (voice)',Object.keys(DRUM_RIDE_PRESETS)],['Cymbal & hat samples',Object.keys(DRUM_SAMPLE_PRESETS)],['Kits (each key a drum)',Object.keys(DRUM_KITS).filter(n=>!userKits[n])],['My kits',Object.keys(userKits)]].forEach(([lb,names])=>{
-  const g=document.createElement('optgroup'); g.label=lb; if(lb==='My kits')g.id='myKitsGrp'; names.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; g.appendChild(o); }); drumSel.appendChild(g); });
+[...DV_GROUPS(),...kitGroups()].forEach(([lb,names])=>{
+  const g=document.createElement('optgroup'); g.label=lb; if(lb==='My kits')g.id='myKitsGrp'; names.forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=dvName(n); g.appendChild(o); }); drumSel.appendChild(g); });
 { const g=document.createElement('optgroup'); g.label='Old fixed drums (no Drum view, not editable)'; DRUMS.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; g.appendChild(o); }); drumSel.appendChild(g); }      // the bottom of the list
 
 // ---------- DRUM VIEW + KIT VIEW (two buttons in the Drums tab, like JUNO VIEW / DEEPMIND VIEW) ----------
@@ -3437,19 +3450,12 @@ function dvMacros(parent,title,only){ const p=dvEl('div',only?'dp':'dp dbig',nul
   [['TUNE','tune',-24,24,0,fSt,0],['DECAY','decay',.25,4,1,fX,1],['TONE','tone',-2,2,0,fOct,0],['SNAP','snap',.25,4,1,fX,1],['DRIVE','drive',0,4,0,x=>x.toFixed(1),0],['LEVEL','level',0,2,0,fDb,1]]
     .filter(m=>!only||only[m[1]]).forEach(([l,key,lo,hi,lg,fmt,def])=>dvKnob(k,only?only[key]:l,'#e8672a',only?48:62,{lo,hi,log:!!lg,fmt,def,get:()=>M[key],set:x=>{ M[key]=key==='tune'?Math.round(x):x; },after:dvAudition})); }
 function dvTop(parent,title,sub){ dvEl('div','dstripe',null,parent); const t=dvEl('div','dp dtop',null,parent); dvEl('div','dtitle',title+'<small>'+sub+'</small>',t); return t; }
-// how a drum is named in the pickers: type first, one pattern for all ("808 Kick Long" -> "Kick 808 Long", "(106 copy)" -> "(106)"); the saved name stays the same (jury 12 Dec)
-const DV_TYPEWORDS=['Closed Hat','Open Hat','Kick','Snare','Clap','Rimshot','Ride','Crash','Cymbal','Tom','Conga','Cowbell','Clave','Maracas'];
-function dvName(n){ n=n.replace(/ \(voice\)$/,'').replace(/ \(106 copy\)$/,' (106)'); const m=/ Kit$/.test(n)?null:n.match(/^(808|909) (.*)$/); if(!m)return n;
-  const T=DV_TYPEWORDS.find(t=>m[2].includes(t)); if(!T)return n; const r=m[2].replace(T,'').replace(/\s+/g,' ').trim(); return T+' '+m[1]+(r?' '+r:''); }
 function dvSelect(parent,names,cur,ph,onpick,groups){ const sel=dvEl('select',null,null,parent);
   if(ph){ const o=dvEl('option',null,null,sel); o.textContent=ph; o.value=''; }
   (groups||[['',names]]).forEach(([lb,ns])=>{ const g=lb?dvEl('optgroup',null,null,sel):sel; if(lb)g.label=lb; ns.forEach(n=>{ const o=dvEl('option',null,null,g); o.value=n; o.textContent=dvName(n); }); });
   sel.value=cur&&names.concat(...(groups||[]).map(x=>x[1])).includes(cur)?cur:''; sel.onchange=()=>{ if(sel.value)onpick(sel.value); sel.blur(); }; return sel; }
 function dvStep(list,cur,d,pick){ const i=list.indexOf(cur); pick(list[((i<0?0:i+d)+list.length)%list.length]); }
 function dvRender(){ drumRow.innerHTML=''; if(dvw.mode==='drum')drumViewRender(); else if(dvw.mode==='kit')kitViewRender(); else if(dgOn())kitViewRender(true); }
-const DV_TYPES=[['Kicks',/Kick/],['Snares',/Snare/],['Claps',/Clap/],['Rimshots',/Rimshot/],['Closed hats',/Closed Hat/],['Open & pedal hats',/Open Hat|Pedal Hat/],['Rides',/Ride/],['Crashes & cymbals',/Crash|Cymbal|Splash/],['Toms',/Tom/],['Congas & bongos',/Conga|Bongo/],['Other percussion',/./]];
-const DV_GROUPS=()=>{ const all=[...DV_ALL.filter(n=>!DRUM_SAMPLE_PRESETS[n]&&!DRUM_RIDE_PRESETS[n]&&!DRUM_COPY[n]),...Object.keys(DRUM_RIDE_PRESETS),...Object.keys(DRUM_COPY),...Object.keys(DRUM_SAMPLE_PRESETS)], seen=new Set();      // by drum type, so every snare sits together (owner 12 Dec): voice, then 106 copy, then sample
-  return DV_TYPES.map(([g,re])=>[g,all.filter(n=>!seen.has(n)&&re.test(n)&&seen.add(n))]).filter(g=>g[1].length); };
 function drumViewRender(){
   const T=dvTarget(), pad=dvw.pad;
   const top=dvTop(drumRow,'DRUM VIEW',pad?'KIT PAD · '+pad.kit.toUpperCase()+' · '+KIT_KEYS[pad.slot]+' '+KIT_SLOTS[pad.slot].toUpperCase():'ROLAND-STYLE DRUM VOICE');
@@ -3547,8 +3553,8 @@ function padEdited(p){ return !!(p.voice||p.lvl!==1||p.tune||p.decay!==1||p.tone
 function kitViewRender(compact){      // compact: under the drum grid (no pads: a drum is picked by its name in the grid)
   const kit=DRUM_KITS[drumSel.value]?drumSel.value:null, mine=kit&&!!userKits[kit];
   const top=compact?dvTop(drumRow,'KIT','THE SOUNDS THIS BEAT PLAYS'):dvTop(drumRow,'KIT VIEW','EACH KEY A DRUM · REPEATS EVERY OCTAVE');
-  const kits=Object.keys(DRUM_KITS), pick=n=>{ drumSel.value=n; drumSel.onchange(); };
-  const kSel=dvSelect(top,[],kit,kit?null:'— pick a kit —',pick,[['Kits',kits.filter(n=>!userKits[n])],['My kits',Object.keys(userKits)]]);
+  const kits=kitList(), pick=n=>{ drumSel.value=n; drumSel.onchange(); };
+  const kSel=dvSelect(top,[],kit,kit?null:'— pick a kit —',pick,kitGroups().filter(g=>g[1].length));
   if(kit&&kitChanged(kit)&&kSel.selectedOptions[0])kSel.selectedOptions[0].textContent+=' \u00B7 edited';      // a changed kit says so (jury 12 Dec); RESET KIT puts it back
   const prev=dvEl('button','db nl','&#9664;',top), next=dvEl('button','db nl','&#9654;',top);
   prev.onclick=()=>dvStep(kits,kit,-1,pick); next.onclick=()=>dvStep(kits,kit,1,pick);
