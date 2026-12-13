@@ -1002,7 +1002,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #drumRow .dbtns .db{padding:6px 8px;font-size:10.5px}
   #drumRow .drow2{display:flex;gap:14px;flex-wrap:wrap}
   #drumRow .dpanel{flex:1 1 380px;min-width:0}
-  #drumRow .dpanel.dim{opacity:.38;filter:saturate(.3)}
+  #drumRow .dpanel.dim{opacity:.58;filter:saturate(.3)} #drumRow .dpanel.dim .dosc.off .dks{opacity:1}      /* off but readable, dimmed once not twice (blind A/B 9-1) */
   #drumRow .dpanel.dim h2::after{content:"  not used by this drum · turn a knob to switch it on";letter-spacing:.06em;color:var(--dim);font-weight:600}
   #drumRow .dosc{display:flex;gap:6px;align-items:flex-end;padding:8px 0;border-top:1px solid #ffffff12}
   #drumRow .dosc:first-child{border-top:0;padding-top:0}
