@@ -942,8 +942,8 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #dgrid .nm{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;background:linear-gradient(#34373c,#2a2c30);border:1px solid #000;border-radius:4px;font:800 11.5px "Helvetica Neue",Arial,sans-serif;letter-spacing:.12em;color:#eef0f3;cursor:pointer;white-space:nowrap;overflow:hidden}
   #dgrid .nm i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--k)}
   #dgrid .nm.pick{background:var(--k);color:#111;box-shadow:0 0 10px var(--k)} #dgrid .nm.pick i{background:#111}
-  #dgrid .c{all:unset;touch-action:none;box-sizing:border-box;height:30px;border-radius:3px;background:#1b1e22;border:1px solid #000;box-shadow:inset 0 1px 3px #000a;position:relative;cursor:pointer}
-  #dgrid .c.q{background:#2e333b;border-color:#0b0c0e}      /* steps 5-8 and 13-16: a lighter band, count beats at a glance */ #dgrid .c.off{opacity:.3;pointer-events:none}
+  #dgrid .c{all:unset;touch-action:none;box-sizing:border-box;height:30px;border-radius:3px;background:#2b2f36;border:1px solid #121417;box-shadow:inset 0 1px 2px #0006;position:relative;cursor:pointer}
+  #dgrid .c.q{background:#3a3f48;border-color:#121417}      /* steps 5-8 and 13-16: a lighter band, count beats at a glance */ #dgrid .c.off{opacity:.3;pointer-events:none}
   #dgrid .c.on{background:var(--k)} #dgrid .c.ac{box-shadow:0 0 8px var(--k)}
   #dgrid .c.ch{opacity:.42} #dgrid .c b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 10.5px "Helvetica Neue",Arial;color:#fff;text-shadow:0 1px 2px #000}
   #dgrid .c.now:not(.on){background:#59606c;border-color:#8a919c} #dgrid .c.now.on{filter:brightness(1.4) saturate(1.1)} #dgrid .hd button.now{background:#fff;color:#111}      /* playhead: the whole column lights, and its step number */
@@ -953,7 +953,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #dgrid .more .tag{margin-right:2px}
   #dgrid .m{all:unset;box-sizing:border-box;height:30px;border-radius:4px;background:#2a2c30;border:1px solid #000;font:800 11px "Helvetica Neue",Arial;color:#c9ced5;display:flex;align-items:center;justify-content:center;cursor:pointer}
   #dgrid .row>.m.x+.m{justify-self:end;width:30px;box-sizing:border-box}      /* a gap between delete and M (blind A/B 3-1) */ #dgrid .m.x{font-size:18px;color:#ff7a6c;width:30px;background:#2a1715;border-color:#6a2c26} #dgrid .m.x:hover{background:#ff4a3c;color:#111;border-color:#ff4a3c} #dgrid .undel button{all:unset;cursor:pointer;padding:2px 10px;border-radius:4px;background:#3a2a1a;border:1px solid #ffd27a;color:#ffd27a;font:800 12px "Helvetica Neue",Arial;letter-spacing:.06em} #dgrid .leg{flex-basis:100%;order:9} #dgrid .m.x:hover{color:#ff4a3c;border-color:#ff4a3c} #dgrid .m.on{background:#ff4a3c;color:#111} #dgrid .m.s.on{background:#f2b533}
-  #dgrid .c.ac{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.12);box-shadow:inset 0 0 0 6px #111,0 0 10px var(--k)} #dgrid .c.on:not(.ac):not(.now){filter:brightness(.62) saturate(.85)}      /* accent: bright + white frame, plain hits dimmed (blind A/B 5-1 over the white dot) */
+  #dgrid .c.ac{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.22) saturate(1.1);box-shadow:inset 0 0 0 5px #111,0 0 12px var(--k)}      /* hits full colour, accent brighter + white frame + glow (owner 12 Dec: dimmed hits looked off and muddy) */
   body.dgon #seqPlay{background:linear-gradient(#f0803f,#c9561f);color:#111;border-color:#000;padding:11px 18px;font-size:15px}      /* drum mode: PLAY is the first thing you see */
   body.dgon #junoTop,body.dgon #dmTop{display:none!important}
   #dgrid .more button{border:1px solid #6d737c;background:linear-gradient(#3a3d43,#2c2f34)}
