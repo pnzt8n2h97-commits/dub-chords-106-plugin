@@ -942,7 +942,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #dgrid .nm{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;background:linear-gradient(#34373c,#2a2c30);border:1px solid #000;border-radius:4px;font:800 11.5px "Helvetica Neue",Arial,sans-serif;letter-spacing:.12em;color:#eef0f3;cursor:pointer;white-space:nowrap;overflow:hidden}
   #dgrid .nm i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--k)}
   #dgrid .nm.pick{background:var(--k);color:#111;box-shadow:0 0 10px var(--k)} #dgrid .nm.pick i{background:#111}
-  #dgrid .c{all:unset;box-sizing:border-box;height:30px;border-radius:3px;background:#1b1e22;border:1px solid #000;box-shadow:inset 0 1px 3px #000a;position:relative;cursor:pointer}
+  #dgrid .c{all:unset;touch-action:none;box-sizing:border-box;height:30px;border-radius:3px;background:#1b1e22;border:1px solid #000;box-shadow:inset 0 1px 3px #000a;position:relative;cursor:pointer}
   #dgrid .c.q{background:#2e333b;border-color:#0b0c0e}      /* steps 5-8 and 13-16: a lighter band, count beats at a glance */ #dgrid .c.off{opacity:.3;pointer-events:none}
   #dgrid .c.on{background:var(--k)} #dgrid .c.ac{box-shadow:0 0 8px var(--k)}
   #dgrid .c.ch{opacity:.42} #dgrid .c b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 10.5px "Helvetica Neue",Arial;color:#fff;text-shadow:0 1px 2px #000}
@@ -3570,7 +3570,8 @@ function dgOn(){ return !!dgEl&&!PHONE&&document.body.classList.contains('drumta
 const dgNotes=st=>st.s?(st.n||[seqMidi(st.d)]):[];
 function dgHear(i){ if(plugHit(60+i))return; if(!ctx)try{ ensureAudio(); }catch(e){} if(ctx)kitHit(drumSel.value,60+i,ctx.currentTime+.03,.9); }
 function dgPick(i){ dvw.sel=i; dgHear(i); dgDraw(); if(!dvw.mode)dvRender(); }
-function dgToggle(i,pad){ const st=seq.steps[i]; let n=dgNotes(st).slice(); const has=n.some(x=>dgPc(x)===pad);
+const dgHas=(i,pad)=>dgNotes(seq.steps[i]).some(x=>dgPc(x)===pad);
+function dgToggle(i,pad,want){ const st=seq.steps[i]; let n=dgNotes(st).slice(); const has=n.some(x=>dgPc(x)===pad); if(want!=null&&want===has)return;
   n=has?n.filter(x=>dgPc(x)!==pad):n.concat(36+pad);
   if(n.length){ st.n=[...new Set(n)].sort((a,b)=>a-b); if(!st.s)st.s=1; } else { st.s=0; delete st.n; }
   seq.cur=i; seqDraw(); seqSave(); if(!has&&!seq.on)dgHear(pad); }
@@ -3604,14 +3605,20 @@ function dgDraw(){ if(!dgEl)return;
   dgEl.querySelectorAll('.snm').forEach(c=>{ const r=+c.dataset.snd; dvSelect(c,[],pads[r].drum,null,n=>{ const q=kitEditPads(kit)[r]; q.drum=n; q.voice=null; dvSave(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); dvw.sel=r; dgHear(r); dgDraw(); dvRender(); },DV_GROUPS()).title='This row\'s sound'; });      // FL-style: swap a row's sound on the row
 }
 dgEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!dgOn())return; const d=b.dataset;
-  if(d.i!=null)dgToggle(+d.i,+d.r);
-  else if(d.p!=null)dgPick(+d.p);
+  if(d.i!=null)return;      // squares: pointer painting below
+  if(d.p!=null)dgPick(+d.p);
   else if(d.a!=null){ const st=seq.steps[+d.a]; if(st.s){ st.s=st.s===2?1:2; seqDraw(); seqSave(); } }
   else if(d.m!=null||d.s!=null){ const q=kitEditPads(drumSel.value)[+(d.m!=null?d.m:d.s)]; if(d.m!=null)q.mute=!q.mute; else q.solo=!q.solo; dvSave(); dgDraw(); if(!dvw.mode)dvRender(); }
   else if(d.x!=null){ dgExtra.add(+d.x); dgPick(+d.x); }
   else if(d.del!=null){ const r=+d.del, q=kitEditPads(drumSel.value)[r]; dgExtra.delete(r); q.solo=false; q.mute=false; dvSave();      // delete a row: its hits leave every step; a step with no drum left goes off
     seq.steps.forEach(st=>{ if(!st.n)return; st.n=st.n.filter(x=>dgPc(x)!==r); if(!st.n.length){ st.s=0; delete st.n; } }); seqDraw(); seqSave(); }
   b.blur(); });
+// paint: press a square and slide; every square passed takes the first one's new state (on or off), any row
+let dgPaint=null;
+dgEl.addEventListener('pointerdown',e=>{ const c=e.target.closest('.c'); if(!c||!dgOn()||e.button)return; e.preventDefault();
+  const i=+c.dataset.i, r=+c.dataset.r; dgPaint=!dgHas(i,r); dgToggle(i,r,dgPaint); });
+addEventListener('pointermove',e=>{ if(dgPaint==null)return; const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('#dgrid .c'); if(c)dgToggle(+c.dataset.i,+c.dataset.r,dgPaint); });
+addEventListener('pointerup',()=>{ dgPaint=null; }); addEventListener('pointercancel',()=>{ dgPaint=null; });
 dgEl.addEventListener('input',e=>{ const d=e.target.dataset;
   if(d.sw!=null){ seqEl.swing.value=e.target.value; seqEl.swing.oninput(); const v=+e.target.value; e.target.nextElementSibling.textContent=v>50?v+'%':'OFF'; return; }
 });
