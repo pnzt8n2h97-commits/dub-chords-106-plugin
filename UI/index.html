@@ -924,7 +924,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #drumRow{display:none}
   /* DRUM GRID (12 Dec, option 3): a kit is the sound -> one row per drum replaces the note strip; the kit's sounds sit right under it */
   #dgrid{display:none} body.dgon #dgrid{display:block} body.dgon #seqGrid,body.dgon #seqSnd,body.dgon #kitViewBtn,body.dgon #drumViewBtn{display:none!important}      /* the grid page is the one drum place: its sound panel replaces DRUM VIEW / KIT VIEW / DRUM SOUNDS */
-  body.dgon #drumRow{display:block;margin-top:12px} body.dgon .seqtop>#seqUndo{display:inline-block!important} #seqDrums{background:linear-gradient(#5aa2ea,#2f6fb8)!important;color:#0d1117!important;border-color:#000!important;font-weight:800;font-size:15px;padding:11px 20px}      /* DRUMS: its own colour (jury: it looked like REC) */ body.dgon .seqdemo select{width:150px} .phone #seqDrums{display:none}      /* drum page: UNDO in sight (deleting rows); phones keep the Drums tab (shortcut: no top-bar room on phones) */
+  body.dgon #drumRow{display:block;margin-top:12px} body.dgon .seqtop>#seqUndo{display:inline-block!important} #seqDrums{background:linear-gradient(#5aa2ea,#2f6fb8)!important;color:#0d1117!important;border-color:#000!important;font-weight:800;font-size:15px;padding:11px 20px}      /* DRUMS: its own colour (jury: it looked like REC) */ body.dgon .seqdemo select{width:150px} .phone #seqDrums{display:none} .phone body.drumtab #seqDrums{display:inline-block}      /* owner 13 Dec: on the phone there was no way out of drum mode */ html:not(.phone) #dgrid .dgrate{display:none!important}      /* phone: speed next to LENGTH under the pads (the computer has RATE on top) */      /* drum page: UNDO in sight (deleting rows); phones keep the Drums tab (shortcut: no top-bar room on phones) */
   #dgrid .snm{display:flex;gap:4px;min-width:0} #dgrid .snm .nm{flex:0 0 118px} #dgrid .snm .rstep{all:unset;cursor:pointer;flex:0 0 20px;height:30px;border-radius:4px;background:#2f3238;border:1px solid #4a4f57;box-sizing:border-box;color:#c9ced5;font-size:10px;text-align:center;line-height:28px} #dgrid .snm .rstep:hover{background:#3a3f47;color:#fff} #dgrid .snm .rsnd-ph{flex:0 0 26px} #dgrid .snm select.chg{border-color:#ffb35a;border-width:2px} #dgrid .snm .rsnd{all:unset;cursor:pointer;flex:0 0 26px;height:30px;border-radius:4px;background:#ffb35a;color:#111;font:900 15px Arial;text-align:center;line-height:30px} #dgrid .snm select{flex:1;min-width:0;height:30px;background:#1b1c1f;color:#eef0f3;border:1px solid #000;border-radius:4px;font:700 11.5px "Helvetica Neue",Arial;padding:0 4px}
   body.dgon #rowA,body.dgon #rowB,body.dgon #junoRow{display:none!important}      /* drum mode: the synth's panels hide */
   body.dgon #rowCtabs>:is([data-t="Voice"],[data-t="Tune"],[data-t="Bender"],[data-t="Mod wheel"]){display:none}      /* and the synth-only menus */
@@ -2569,7 +2569,7 @@ function tabPick(which){
   if(which==='drum'){      // DRUMS = the drum machine (owner 12 Dec): the first kit on an empty pattern (UNDO brings the old one back), kick / snare / hat rows ready
     if(!demoSel.querySelector('option[value=""]'))demoSel.insertAdjacentHTML('afterbegin','<option value="" disabled hidden>Your beat</option>'); demoSel.value='';
     if(drumKeep){ const d=drumKeep; drumSel.value=d.kit; drumSel.onchange(); try{ loadSnapshot(JSON.parse(d.snap)); }catch(e){} dgExtra=new Set(d.extra); seqDraw(); seqSave(); patchCountUpd(); return; }      // back from ◀ SYNTH: your beat, not a new empty one (owner 12 Dec)
-    const k=DRUM_KITS['Dub Kit']?'Dub Kit':Object.keys(DRUM_KITS)[0]; seq.steps.forEach(x=>{ x.s=0; x.d=0; delete x.n; }); dgExtra=new Set([0,2,6]); drumSel.value=k; drumSel.onchange(); seqDraw(); seqSave(); patchCountUpd(); return; }
+    const k=DRUM_KITS['909 Kit']?'909 Kit':Object.keys(DRUM_KITS)[0];      /* owner 13 Dec: drums open on the 909 kit, never the Dub Kit */ seq.steps.forEach(x=>{ x.s=0; x.d=0; delete x.n; }); dgExtra=new Set([0,2,6]); drumSel.value=k; drumSel.onchange(); seqDraw(); seqSave(); patchCountUpd(); return; }
   if(sel.options.length&&sel.options[0].value!==''){ sel.selectedIndex=0; sel.onchange(); }
   patchCountUpd(); if(autoPreview)auditionChord(which==='pad'?2.2:.9);
 }
@@ -3714,7 +3714,7 @@ function dgDraw(){ if(!dgEl)return;
     h+='</div>'; });
   }
   const rest=[...Array(12).keys()].filter(i=>!used.has(i));
-  h+='<div class="more"><span class="adds">'+(rest.length?'<span class="tag">ADD A DRUM</span>'+rest.map(i=>'<button data-x="'+i+'" style="--k:'+DG_COL[i]+'" title="Hear it and add its row"><b>+</b>'+KIT_SLOTS[i].toUpperCase()+'</button>').join(''):'')+'</span><label>LENGTH <select data-len>'+[...seqEl.len.options].map(o=>'<option'+(+o.textContent===seq.len?' selected':'')+'>'+o.textContent+'</option>').join('')+'</select></label>'+
+  h+='<div class="more"><span class="adds">'+(rest.length?'<span class="tag">ADD A DRUM</span>'+rest.map(i=>'<button data-x="'+i+'" style="--k:'+DG_COL[i]+'" title="Hear it and add its row"><b>+</b>'+KIT_SLOTS[i].toUpperCase()+'</button>').join(''):'')+'</span><label class="dgrate">RATE <select data-rate>'+[...seqEl.rate.options].map(o=>'<option'+(o.textContent===seq.rate?' selected':'')+'>'+o.textContent+'</option>').join('')+'</select></label><label>LENGTH <select data-len>'+[...seqEl.len.options].map(o=>'<option'+(+o.textContent===seq.len?' selected':'')+'>'+o.textContent+'</option>').join('')+'</select></label>'+
     '<label>SWING <input type="range" data-sw min="50" max="72" value="'+seq.swing+'"><em class="swv">'+(seq.swing>50?seq.swing+'%':'OFF')+'</em></label>'+
     '</div>';
   dgEl.innerHTML=h; dgEl.dataset.kit=kit;
@@ -3749,6 +3749,7 @@ dgEl.addEventListener('input',e=>{ const d=e.target.dataset;
 });
 dgEl.addEventListener('change',e=>{ const d=e.target.dataset;
   if(d.len!=null){ seqEl.len.value=e.target.value; seqEl.len.onchange(); return; }
+  if(d.rate!=null){ seqEl.rate.value=e.target.value; seqEl.rate.onchange(); return; }
  });
 function dgNow(cur){ if(dgEl)dgEl.querySelectorAll('.c,.hd button[data-a]').forEach(c=>c.classList.toggle('now',+(c.dataset.i??c.dataset.a)===cur)); }
 function dvRefreshPad(kit,i){ const d=drumRow.querySelector('.pad[data-i="'+i+'"]'); if(!d)return; const p=kitPads(kit)[i];
