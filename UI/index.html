@@ -951,11 +951,25 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #dgrid .hd .dgexp{color:#9aa1ab} #dgrid .hd .dgexp b{color:#ff8a3d;font-weight:800}      /* owner 12 Dec: drums are for fun, say so */
   #dgrid .hd .dghint{grid-column:1 / span 4;text-align:left;overflow:hidden;color:#e6e9ed;font-size:11.5px;letter-spacing:.08em;white-space:nowrap}
   #dgrid .nm.pick::after{content:"\25B8";margin-left:auto;font-size:13px}
+  /* phone drum grid = option D (owner mock-up 10 Dec): drum chips, then the picked drum's 16 steps as 8 + 8 pads; dots = the other drums on that step */
+  html.phone #dgrid .pchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px;font:800 10.5px "Helvetica Neue",Arial;letter-spacing:.14em;color:#c9ced5}
+  html.phone #dgrid .pchips .nm{flex:none;height:38px;padding:0 12px;font-size:12px}
+  html.phone #dgrid .pchips .nm em{font-style:normal;opacity:.6;margin-left:2px} html.phone #dgrid .nm.pick::after{content:none}
+  html.phone #dgrid .ppads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin-bottom:10px}
+  html.phone #dgrid .ppads .c{height:auto;aspect-ratio:1/1.1;border-radius:6px;display:flex;flex-direction:column;justify-content:space-between;padding:5px 6px}
+  html.phone #dgrid .ppads .c:not(.on):nth-child(-n+4),html.phone #dgrid .ppads .c:not(.on):nth-child(n+9):nth-child(-n+12){background:#2b2f36} html.phone #dgrid .ppads .c:not(.on):nth-child(n+5):nth-child(-n+8),html.phone #dgrid .ppads .c:not(.on):nth-child(n+13){background:#3a3f48}
+  html.phone #dgrid .ppads .c.on{background:var(--k)} html.phone #dgrid .ppads .c.ac{box-shadow:0 0 0 3px #fff inset,0 0 10px var(--k)}
+  html.phone #dgrid .ppads .sn{font:800 12px "Helvetica Neue",Arial;color:#e6e9ed;text-shadow:0 1px 2px #000;text-align:left}
+  html.phone #dgrid .ppads .dots{display:flex;gap:2px;justify-content:center;min-height:6px} html.phone #dgrid .ppads .dots i{width:6px;height:6px;border-radius:50%}
+  #dgrid .nm .ts,html.phone #dgrid .nm .t{display:none} html.phone #dgrid .nm .ts{display:inline}
+  html.phone #dgrid .more{flex-wrap:wrap} html.phone #dgrid .more .adds{flex:1 1 100%}
+  html.phone body.dgon #drumRow .slotEd,html.phone body.dgon #drumRow .slotEd .dks{flex-wrap:wrap} html.phone body.dgon #drumRow .dubs{margin-left:0}      /* the sound strip under the phone grid wraps instead of running off the screen */
+  html.phone #dgrid .c{height:34px;border-radius:3px} html.phone #dgrid .hd{font-size:9px} html.phone #dgrid .hd button{padding:4px 0}
+
   #dgrid .more .tag{margin-right:2px}
   #dgrid .m{all:unset;box-sizing:border-box;height:30px;border-radius:4px;background:#2a2c30;border:1px solid #000;font:800 11px "Helvetica Neue",Arial;color:#c9ced5;display:flex;align-items:center;justify-content:center;cursor:pointer}
   #dgrid .row>.m.x+.m{justify-self:end;width:30px;box-sizing:border-box}      /* a gap between delete and M (blind A/B 3-1) */ #dgrid .m.x{font-size:18px;color:#ff7a6c;width:30px;background:#2a1715;border-color:#6a2c26} #dgrid .m.x:hover{background:#ff4a3c;color:#111;border-color:#ff4a3c} #dgrid .undel button{all:unset;cursor:pointer;padding:2px 10px;border-radius:4px;background:#3a2a1a;border:1px solid #ffd27a;color:#ffd27a;font:800 12px "Helvetica Neue",Arial;letter-spacing:.06em} #dgrid .leg{flex-basis:100%;order:9} #dgrid .m.x:hover{color:#ff4a3c;border-color:#ff4a3c} #dgrid .m.on{background:#ff4a3c;color:#111} #dgrid .m.s.on{background:#f2b533}
-  #dgrid .c.ac{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.22) saturate(1.1);box-shadow:inset 0 0 0 5px #111,0 0 12px var(--k)}
-  #dgrid .c.ac::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #111}      /* jury 12 Dec x3: accents must read on the yellow hat row too */
+  #dgrid .c.ac{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.15) saturate(1.8);box-shadow:inset 0 0 0 5px #111,0 0 12px var(--k)}
   #dgrid .hd button.ac{background:#e8672a;border-color:#ffb08a;color:#fff} #dgrid .hd button.ac::after{display:none} #dgrid .hd button.ac.now{background:#fff;color:#111}      /* a whole-column accent lights its step number */      /* hits full colour, accent brighter + white frame + glow (owner 12 Dec: dimmed hits looked off and muddy) */
   body.dgon #seqPlay{background:linear-gradient(#f0803f,#c9561f);color:#111;border-color:#000;padding:11px 18px;font-size:15px}      /* drum mode: PLAY is the first thing you see */
   body.dgon #junoTop,body.dgon #dmTop{display:none!important}
@@ -2532,6 +2546,7 @@ Object.entries(JUNO_BANK).forEach(([g,list])=>{
 junoSel.onchange=()=>{fxFlush();applyParams(Object.assign({},JUNO_BASE,JUNO_FLAT[junoSel.value]));junoSel.blur()};
 const tabUser=document.getElementById('tabUser'), userPane=document.getElementById('userPane'), userPane2=document.getElementById('userPane2');
 function showTab(which){   // 'pre' | 'juno' | 'user' | 'dub' | 'pad' | 'bass'
+  setTimeout(demoFill,0);      // after the tab buttons below are switched
   tabPre.classList.toggle('on',which==='pre'); tabJuno.classList.toggle('on',which==='juno'); tabUser.classList.toggle('on',which==='user'); tabDub.classList.toggle('on',which==='dub'); tabPad.classList.toggle('on',which==='pad'); tabBass.classList.toggle('on',which==='bass'); tabKeys.classList.toggle('on',which==='keys'); tabMotion.classList.toggle('on',which==='mot'); tabDrums.classList.toggle('on',which==='drum'); if(which!=='drum')drumSet(null);
   presetSel.style.display=which==='pre'?'':'none'; junoSel.style.display=which==='juno'?'':'none'; userPane.style.display=which==='user'?'':'none'; userPane2.style.display=which==='user'?'':'none'; dubSel.style.display=which==='dub'?'':'none'; padSel.style.display=which==='pad'?'':'none'; bassSel.style.display=which==='bass'?'':'none'; keysSel.style.display=which==='keys'?'':'none'; motSel.style.display=which==='mot'?'':'none'; drumSel.style.display=which==='drum'?'':'none';
   bassChords(which==='bass'); document.body.classList.toggle('drumtab',which==='drum'); { const b=document.getElementById('seqDrums'); if(b){ b.classList.toggle('on',which==='drum'); b.textContent=which==='drum'?'\u25C0 SYNTH':'DRUMS'; } } if(typeof dgDraw==='function')dgDraw();
@@ -2966,9 +2981,10 @@ const DRUMS=['808 Kick','808 Kick (Long)','808 Snare','808 Clap','808 Rimshot','
   '909 Kick','909 Kick (Hard)','909 Snare','909 Snare (Snappy)','909 Clap','909 Rimshot','909 Closed Hat','909 Open Hat','909 Crash','909 Ride',
   '909 Low Tom','909 Mid Tom','909 High Tom','Bongo Low','Bongo High','Tambourine'];
 
+// owner 13 Dec: opening a kit = general reverb 0 (per-drum reverb stays); a single drum keeps a little
 drumSel.onchange=()=>{ fxFlush(); const dp=DRUM_PATCH[drumSel.value];
   if(dp){ applyParams(Object.assign({},JUNO_BASE,DRUM_BASE,dp.p)); drumSet(drumSel.value); }
-  else{ applyParams(Object.assign({},JUNO_BASE,{chMode:'Off',dMix:0,rMix:.06,strum:0,porta:0})); drumSet(drumSel.value); } drumSel.blur(); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(drumSel.value))dvLoadSamples(); drumViewsSync(); };
+  else{ applyParams(Object.assign({},JUNO_BASE,{chMode:'Off',dMix:0,rMix:DRUM_KITS[drumSel.value]?0:.06,strum:0,porta:0})); drumSet(drumSel.value); } drumSel.blur(); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(drumSel.value))dvLoadSamples(); drumViewsSync(); };
 tabDrums.onclick=()=>{ tabPick('drum'); tabDrums.blur(); };
 document.getElementById('seqDrums').onclick=function(){ this.blur(); if(curTab()!=='drum')return tabPick('drum');
   drumKeep={snap:JSON.stringify(snapshot()),kit:drumSel.value,extra:[...dgExtra]}; const b=drumBack; drumBack=null; showTab(b?b.tab:'pre'); if(b)try{ loadSnapshot(JSON.parse(b.snap)); }catch(e){} patchCountUpd(); };
@@ -3126,6 +3142,8 @@ const dvT=(f0,f1,sw,dec,lvl,w,hpf)=>({w:w||'sine',p:[f0,f1,sw,0,0],lvl,atk:.001,
 const dvN=(type,f,q,dec,lvl,atk)=>type==='highpass'?{hpf:f,f2:'off',f2hz:0,f2q:.7,lvl,atk:atk||.001,tau:dec/4}:{hpf:0,f2:type,f2hz:f,f2q:q,lvl,atk:atk||.001,tau:dec/4};
 const dvClap=(f,tail)=>({hpf:0,f2:'bandpass',f2hz:f,f2q:1.4,lvl:1,atk:.001,tau:tail/4,burst:{n:3,sp:.011,tau:.003,floor:.05,tail:.85}});
 const dvHat=(dec,lvl,hp,bright)=>({metal:{set:'808',mult:1,bpf:bright,bq:.9,hpf:hp,lvl:lvl*.35,atk:.001,tau:dec/4},noise:[{hpf:hp+1500,f2:'off',f2hz:0,f2q:.7,lvl:lvl*.12,atk:.001,tau:dec*.8/4}]});
+// 909 hats were samples: noisier, higher metal than the 808
+const dvHat9=(dec,lvl,hp,bright,grit)=>{ const h=dvHat(dec,lvl,hp,bright); h.metal.mult=1.45; h.noise.push(dvN('bandpass',bright,.8,dec*.9,lvl*(grit||.25))); return h; };
 const DRUM_VOICE={
   '808 Kick (voice)':        dvKick(72,52,.012,49,.09,1.1,.12),
   '808 Kick Long (voice)':   dvKick(66,47,.012,45,.1,2.6,.1),
@@ -3160,6 +3178,37 @@ const DRUM_VOICE={
   'Bongo Low (voice)':       dvV({key:true,tone:[dvT(320,300,.015,.13,.85)],noise:[dvN('bandpass',1800,2,.02,.08)]}),
   'Bongo High (voice)':      dvV({key:true,tone:[dvT(480,450,.015,.09,.8)],noise:[dvN('bandpass',2500,2,.015,.08)]}),
   'Tambourine (voice)':      (()=>{ const h=dvHat(.1,.4,6000,9000); h.noise.unshift(dvN('highpass',7000,.7,.12,.5)); return dvV(h); })(),
+  // 808 / 909 Drum Lab, 13 Dec: 30 remakes, all picked YES by the owner (Mockups/drum-lab/808-909.html)
+  '808 Kick Short (voice)':         dvKick(98,56,.006,52,.05,.35,.25),
+  '808 Kick Long Boom (voice)':     dvKick(80,50,.01,46,.2,3,.08,1.2),
+  '808 Kick Deep Sine (voice)':     dvKick(60,46,.01,43,.1,1.8,.15,1.8,.85),
+  '808 Snare Snappy (voice)':       dvV({tone:[dvT(238,238,0,.08,.45),dvT(476,476,0,.05,.25)],noise:[dvN('highpass',3000,.7,.22,.8)]}),
+  '808 Snare Tone Heavy (voice)':   dvV({tone:[dvT(238,236,.02,.16,.7),dvT(476,470,.02,.1,.35)],noise:[dvN('highpass',2500,.7,.1,.3)]}),
+  '808 Snare Low Tuned (voice)':    dvV({tone:[dvT(185,182,.02,.13,.6),dvT(330,326,.02,.08,.3)],noise:[dvN('bandpass',4000,.6,.18,.6)]}),
+  '808 Clap Bright (voice)':        dvV({level:2.6,noise:[dvClap(1400,.15)]}),
+  '808 Clap Room (voice)':          dvV({level:2.4,noise:[dvClap(1000,.4)]}),
+  '808 Clap Dark (voice)':          dvV({level:2.8,noise:[dvClap(800,.22)]}),
+  '808 Closed Hat Tight (voice)':   dvV(Object.assign({level:2},dvHat(.028,1,8000,11000))),
+  '808 Closed Hat Metal (voice)':   dvV({level:2,metal:{set:'808',mult:1,bpf:9000,bq:1.2,hpf:6500,lvl:.45,atk:.001,tau:.05/4}}),
+  '808 Closed Hat Loose (voice)':   dvV(Object.assign({level:2},dvHat(.075,.85,7000,9500))),
+  '808 Open Hat Long (voice)':      dvV(Object.assign({level:2},dvHat(.6,.85,7000,10000))),
+  '808 Open Hat Short (voice)':     dvV(Object.assign({level:2},dvHat(.2,.9,7500,10500))),
+  '808 Open Hat Dark (voice)':      dvV(Object.assign({level:2},dvHat(.4,.9,6000,8500))),
+  '909 Kick Long Techno (voice)':   dvKick(260,95,.01,50,.13,1.1,.45,1.6),
+  '909 Kick Punchy (voice)':        dvKick(320,110,.007,56,.06,.35,.7,2),
+  '909 Kick Low Tuned (voice)':     dvKick(200,80,.012,46,.12,.8,.35,1.2),
+  '909 Snare Tone Heavy (voice)':   dvV({tone:[dvT(220,175,.03,.13,.75,'triangle'),dvT(370,320,.03,.08,.4,'triangle')],noise:[dvN('highpass',1500,.7,.14,.35)]}),
+  '909 Snare Snappy Max (voice)':   dvV({tone:[dvT(225,180,.03,.07,.45,'triangle'),dvT(375,330,.03,.05,.22,'triangle')],noise:[dvN('highpass',1500,.7,.3,.85),dvN('bandpass',6000,.8,.2,.25)]}),
+  '909 Snare Tight Dry (voice)':    dvV({tone:[dvT(230,190,.02,.06,.55,'triangle'),dvT(380,340,.02,.04,.25,'triangle')],noise:[dvN('highpass',2000,.7,.09,.6)]}),
+  '909 Clap Bright (voice)':        dvV({level:2.6,noise:[dvClap(1500,.18)]}),
+  '909 Clap Big (voice)':           dvV({level:2.4,noise:[dvClap(1100,.35)]}),
+  '909 Clap Tight (voice)':         dvV({level:2.8,noise:[dvClap(1300,.12)]}),
+  '909 Closed Hat Grit (voice)':    dvV(Object.assign({level:2},dvHat9(.05,.9,8500,11000,.35))),
+  '909 Closed Hat Tight (voice)':   dvV(Object.assign({level:2},dvHat9(.03,.95,9000,12000))),
+  '909 Closed Hat Loose (voice)':   dvV(Object.assign({level:2},dvHat9(.085,.8,8500,11000))),
+  '909 Open Hat Grit (voice)':      dvV(Object.assign({level:2},dvHat9(.35,.8,8000,10500,.35))),
+  '909 Open Hat Long (voice)':      dvV(Object.assign({level:2},dvHat9(.55,.8,8000,10500))),
+  '909 Open Hat Short (voice)':     dvV(Object.assign({level:2},dvHat9(.22,.85,8500,11000))),
   // Dub Drum Lab, 12 Dec: 20 new sounds, all picked YES by the owner (Mockups/drum-lab)
   'Kick Sub Thud (voice)':        dvKick(110,55,.015,42,.12,1.8,.05),
   'Kick Steppers Punch (voice)':  dvKick(200,80,.008,50,.06,.45,.5,1.2),
@@ -3292,6 +3341,7 @@ const dvUsesSamples=name=>{ const k=DRUM_KITS[name]; return k?k.some(n=>DRUM_SAM
 function dvSampleBuf(id){ if(!dvBufs[id])dvLoadSamples(); return dvBufs[id]||null; }     // the very first hit before decoding finishes is silent
 // KITS: every key plays a different drum; the layout repeats each octave (C kick, D snare, F# closed hat, A# open hat ... like the GM drum map's first octave)
 const KIT_SLOTS=['Kick','Rimshot','Snare','Clap','Low Tom','Mid Tom','Closed Hat','High Tom','Perc','Crash','Open Hat','Ride'];
+const DG_SHORT={1:'Rim',4:'Lo tom',6:'C. hat',7:'Hi tom',10:'O. hat'};      // phone drum grid row names
 const DRUM_KITS={
   'Rides Kit':['Ride Studio Wash (voice)','Ride Ping Stick (voice)','Ride Dry Tight (voice)','Ride Bright House (voice)','Ride Bell (voice)','Ride Jazz Dark (voice)','Ride Dub Dark (voice)','Ride Big Wash (voice)','Ride Studio (sample)','Ride Meinl Dry (sample)','Ride Crisp (sample)','Ride K Istanbul (sample)'],   // every key a different ride (8 new voice rides + 4 real-sample rides)
   '808 Kit':['808 Kick (voice)','808 Rimshot (voice)','808 Snare (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat (voice)','808 High Tom (voice)','808 Cowbell (voice)','808 Cymbal (voice)','808 Open Hat (voice)','808 Maracas (voice)'],
@@ -3305,6 +3355,12 @@ const DRUM_KITS={
   'Dub Techno Kit':['Kick Muffled Techno (voice)','808 Rimshot (voice)','Snare Dark Dub (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','Closed Hat Soft Techno (voice)','808 High Tom (voice)','808 Maracas (voice)','808 Cymbal (voice)','Open Hat Breath (voice)','Ride Studio Wash (voice)'],
   'Tape Dub Kit':['Kick Tape Boom (voice)','808 Rimshot (voice)','Snare Roots Crack (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','Closed Hat Metal Chick (voice)','808 High Tom (voice)','Tambourine (voice)','808 Cymbal (voice)','Open Hat Dark Wash (voice)','Ride Jazz Dark (voice)'],
   'Soft Dub Kit':['Kick Felt Mallet (voice)','808 Rimshot (voice)','Snare Clappy (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','Closed Hat Crisp Hiss (voice)','808 High Tom (voice)','808 Clave (voice)','808 Cymbal (voice)','Open Hat Long Sizzle (voice)','Ride Big Wash (voice)'],
+  // House + techno kits (owner 13 Dec): simple, built on the 808 / 909 Drum Lab sounds, no echo/reverb sends
+  'Deep House Kit':['909 Kick Low Tuned (voice)','909 Rimshot (voice)','909 Snare Tight Dry (voice)','909 Clap Big (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','909 Closed Hat Loose (voice)','909 High Tom (voice)','Tambourine (voice)','909 Crash (voice)','909 Open Hat Short (voice)','909 Ride (voice)'],
+  'Classic House Kit':['909 Kick Punchy (voice)','909 Rimshot (voice)','909 Snare Snappy Max (voice)','909 Clap Bright (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','909 Closed Hat Grit (voice)','909 High Tom (voice)','Tambourine (voice)','909 Crash (voice)','909 Open Hat Grit (voice)','909 Ride (voice)'],
+  '808 House Kit':['808 Kick Short (voice)','808 Rimshot (voice)','808 Snare Snappy (voice)','808 Clap Room (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat Tight (voice)','808 High Tom (voice)','808 Cowbell (voice)','808 Cymbal (voice)','808 Open Hat Short (voice)','909 Ride (voice)'],
+  'Warehouse Techno Kit':['909 Kick Long Techno (voice)','909 Rimshot (voice)','909 Snare Tone Heavy (voice)','909 Clap Tight (voice)','909 Low Tom (voice)','909 Mid Tom (voice)','909 Closed Hat Tight (voice)','909 High Tom (voice)','808 Clave (voice)','909 Crash (voice)','909 Open Hat Long (voice)','909 Ride (voice)'],
+  'Deep Techno Kit':['808 Kick Deep Sine (voice)','808 Rimshot (voice)','808 Snare Low Tuned (voice)','808 Clap Dark (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat Metal (voice)','808 High Tom (voice)','808 Maracas (voice)','808 Cymbal (voice)','808 Open Hat Dark (voice)','909 Ride (voice)'],
   'Dub Kit':['808 Kick Long (voice)','808 Rimshot (voice)','909 Snare (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat (voice)','808 High Tom (voice)','909 Closed Hat (voice)','808 Cymbal (voice)','808 Open Hat (voice)','909 Ride (voice)'],
   'Electro Kit':['808 Kick (voice)','808 Clave (voice)','808 Snare (voice)','808 Clap (voice)','808 Low Tom (voice)','808 Mid Tom (voice)','808 Closed Hat (voice)','808 High Tom (voice)','808 Cowbell (voice)','808 Cymbal (voice)','808 Open Hat (voice)','Ride Meinl Dry (sample)'],
   'Minimal Techno Kit':['909 Kick Hard (voice)','909 Rimshot (voice)','909 Rimshot (voice)','909 Clap (voice)','808 Low Conga (voice)','808 Mid Conga (voice)','909 Closed Hat (voice)','808 High Conga (voice)','808 Clave (voice)','Crash Meinl 16 (sample)','909 Open Hat (voice)','Ride Crisp (sample)'],
@@ -3360,7 +3416,8 @@ const DV_GROUPS=()=>{ const all=[...Object.keys(DRUM_VOICE).filter(n=>!DRUM_SAMP
   return DV_TYPES.map(([g,re])=>[g,all.filter(n=>!seen.has(n)&&re.test(n)&&seen.add(n))]).filter(g=>g[1].length); };
 // kit order: the dub kits first (Drum Lab ones + Dub Kit + Steppers), the older 808/909 shuffles after, your own kits last (owner 12 Dec)
 const DUB_KITS=['Dub Kit','Roots Dub Kit','Steppers Punch Kit','Dub Techno Kit','Tape Dub Kit','Soft Dub Kit','Steppers Dub Kit'];
-const kitGroups=()=>{ const own=Object.keys(userKits), dub=DUB_KITS.filter(n=>DRUM_KITS[n]); return [['Dub kits',dub],['Old kits',Object.keys(DRUM_KITS).filter(n=>!userKits[n]&&!dub.includes(n))],['My kits',own]]; };
+const HOUSE_KITS=['Deep House Kit','Classic House Kit','808 House Kit','Warehouse Techno Kit','Deep Techno Kit'];
+const kitGroups=()=>{ const own=Object.keys(userKits), dub=DUB_KITS.filter(n=>DRUM_KITS[n]), hou=HOUSE_KITS.filter(n=>DRUM_KITS[n]); return [['Dub kits',dub],['House & techno kits',hou],['Old kits',Object.keys(DRUM_KITS).filter(n=>!userKits[n]&&!dub.includes(n)&&!hou.includes(n))],['My kits',own]]; };
 const kitList=()=>kitGroups().flatMap(g=>g[1]);
 // the Voice drums, the cymbal samples and the kits: their own groups at the END of the drum list (old drums and "(synth)" drums untouched)
 [...DV_GROUPS(),...kitGroups()].forEach(([lb,names])=>{
@@ -3616,7 +3673,7 @@ const DG_COL=['#ef7a2e','#e0463c','#e0463c','#e8579c','#4f95e0','#4f95e0','#f2b5
 var dgLastDel=null;      // the row just deleted (its UNDO sits where it was)
 var dgEl=document.getElementById('dgrid'), dgHome={p:drumRow.parentNode,next:drumRow.nextSibling}, dgExtra=new Set();      // var: the page may draw before this line runs
 const dgPc=n=>((n%12)+12)%12;
-function dgOn(){ return !!dgEl&&!PHONE&&document.body.classList.contains('drumtab')&&!!DRUM_KITS[drumSel.value]; }
+function dgOn(){ return !!dgEl&&document.body.classList.contains('drumtab')&&!!DRUM_KITS[drumSel.value]; }      // phone too (jury 13 Dec: the phone had no drum grid)
 const dgNotes=st=>st.s?(st.n||[seqMidi(st.d)]):[];
 function dgHear(i){ if(plugHit(60+i))return; if(!ctx)try{ ensureAudio(); }catch(e){} if(ctx)kitHit(drumSel.value,60+i,ctx.currentTime+.03,.9); }
 function dgPick(i){ dvw.sel=i; dgHear(i); dgDraw(); if(!dvw.mode)dvRender(); }
@@ -3627,7 +3684,7 @@ function dgToggle(i,pad,want){ dgLastDel=null; const st=seq.steps[i]; let n=dgNo
   seq.cur=i; seqDraw(); seqSave(); if(!has&&!seq.on)dgHear(pad); }
 function dgDraw(){ if(!dgEl)return;
   const on=dgOn(), was=document.body.classList.contains('dgon'); document.body.classList.toggle('dgon',on);
-  if(on!==was){      // drum mode: tempo next to PLAY (owner 12 Dec, "for now"), back in the header outside it; the keyboard folds once
+  if(on!==was&&!PHONE){      // drum mode (computer): tempo next to PLAY (owner 12 Dec, "for now"), back in the header outside it; the keyboard folds once
     const bpm=document.querySelector('.bpm'), top=document.querySelector('#seq .seqtop'), hd=document.querySelector('#synth header');
     if(bpm&&top&&hd){ if(on)top.appendChild(bpm); else hd.appendChild(bpm); }
     if(on)try{ const k=fold.D.find(x=>x.id==='keys'); if(k&&k.open){ foldSet(k,false); foldRefit(); } }catch(e){}
@@ -3637,16 +3694,25 @@ function dgDraw(){ if(!dgEl)return;
   const kit=drumSel.value, pads=kitPads(kit), used=new Set(dgExtra), pg=seq.page*16, solo=pads.some(p=>p.solo);
   seq.steps.slice(0,seq.len).forEach(st=>dgNotes(st).forEach(n=>used.add(dgPc(n)))); pads.forEach((p,i)=>{ if(p.solo)used.add(i); });      // a soloed drum always has a row: a hidden one silenced every row (12 Dec)
   const rows=[...used].sort((a,b)=>a-b), sel=clamp(dvw.sel|0,0,11);
-  let h='<div class="hd"><span class="dghint"><span class="dgexp"><b>EXPERIMENTAL</b> \u00B7 JUST FOR FUN, NOT A DRUM MACHINE</span><br>'+(dgLastDel?'<span class="undel"><button data-undel="1" title="Bring back the '+KIT_SLOTS[dgLastDel.r]+' row and its hits">\u21B6 UNDO: BRING BACK '+KIT_SLOTS[dgLastDel.r].toUpperCase()+'</button></span>':'CLICK: HIT \u203A ACCENT \u203A OFF \u00B7 SLIDE: FILL \u00B7 NUMBER: COLUMN')+'</span>';      // a deleted row's UNDO takes the hint line: nothing moves
+  let h;
+  if(PHONE){ const R=rows.includes(sel)?sel:(rows[0]??sel), hits=r=>seq.steps.slice(0,seq.len).filter(st=>dgNotes(st).some(n=>dgPc(n)===r)).length;
+    h='<div class="pchips"><span class="tag">DRUM</span>'+rows.map(r=>'<button class="nm'+(r===R?' pick':'')+'" data-p="'+r+'" style="--k:'+DG_COL[r]+'"><i></i>'+(DG_SHORT[r]||KIT_SLOTS[r]).toUpperCase()+' <em>'+hits(r)+'</em></button>').join('')+'</div><div class="ppads" style="--k:'+DG_COL[R]+'">';
+    for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{s:0}, ns=i<seq.len?dgNotes(st).map(dgPc):[], hit=ns.includes(R);
+      let cl='c'+(i>=seq.len?' off':''); if(hit){ cl+=' on'; if(st.s===2||(st.a&&st.a.includes(R)))cl+=' ac'; }
+      h+='<button class="'+cl+'" data-i="'+i+'" data-r="'+R+'"><span class="sn">'+(i+1)+'</span><span class="dots">'+[...new Set(ns)].filter(x=>x!==R).map(x=>'<i style="background:'+DG_COL[x]+'"></i>').join('')+'</span></button>'; }
+    h+='</div>'; }
+  else{
+  h='<div class="hd"><span class="dghint"><span class="dgexp"><b>EXPERIMENTAL</b> \u00B7 JUST FOR FUN, NOT A DRUM MACHINE</span><br>'+(dgLastDel?'<span class="undel"><button data-undel="1" title="Bring back the '+KIT_SLOTS[dgLastDel.r]+' row and its hits">\u21B6 UNDO: BRING BACK '+KIT_SLOTS[dgLastDel.r].toUpperCase()+'</button></span>':'CLICK: HIT \u203A ACCENT \u203A OFF \u00B7 SLIDE: FILL \u00B7 NUMBER: COLUMN')+'</span>';      // a deleted row's UNDO takes the hint line: nothing moves
   for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{}; h+='<button data-a="'+i+'" class="'+(c%4===0?'b':'')+(st.s===2?' ac':'')+(i>=seq.len?' off':'')+'" title="Step '+(i+1)+': click = accent on / off">'+(i+1)+'</button>'; }
   h+='</div>';
   rows.forEach(r=>{ const p=pads[r], mute=p.mute||(solo&&!p.solo);
-    h+='<div class="row'+(mute?' mute':'')+'" style="--k:'+DG_COL[r]+'"><button class="m x" data-del="'+r+'" title="Delete the '+KIT_SLOTS[r]+' row: its hits go (UNDO brings them back)">\u00D7</button><button class="m'+(p.mute?' on':'')+'" data-m="'+r+'" title="Mute '+KIT_SLOTS[r]+'">M</button><button class="m s'+(p.solo?' on':'')+'" data-s="'+r+'" title="Solo '+KIT_SLOTS[r]+': hear only the soloed drums">S</button><span class="snm" data-snd="'+r+'"><button class="nm'+(r===sel?' pick':'')+'" data-p="'+r+'" title="Pick '+KIT_SLOTS[r]+': hear it, shape it below"><i></i>'+KIT_SLOTS[r].toUpperCase()+'</button></span>';
+    h+='<div class="row'+(mute?' mute':'')+'" style="--k:'+DG_COL[r]+'"><button class="m x" data-del="'+r+'" title="Delete the '+KIT_SLOTS[r]+' row: its hits go (UNDO brings them back)">\u00D7</button><button class="m'+(p.mute?' on':'')+'" data-m="'+r+'" title="Mute '+KIT_SLOTS[r]+'">M</button><button class="m s'+(p.solo?' on':'')+'" data-s="'+r+'" title="Solo '+KIT_SLOTS[r]+': hear only the soloed drums">S</button><span class="snm" data-snd="'+r+'"><button class="nm'+(r===sel?' pick':'')+'" data-p="'+r+'" title="Pick '+KIT_SLOTS[r]+': hear it, shape it below"><i></i><span class="t">'+KIT_SLOTS[r].toUpperCase()+'</span><span class="ts">'+(DG_SHORT[r]||KIT_SLOTS[r]).toUpperCase()+'</span></button></span>';
     for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{s:0}, hit=i<seq.len&&dgNotes(st).some(n=>dgPc(n)===r);
       let cl='c'+(Math.floor(c/4)%2?' q':'')+(i>=seq.len?' off':''), t='';
       if(hit){ cl+=' on'; if(st.s===2||(st.a&&st.a.includes(r)))cl+=' ac'; if(st.r>1)t=(t?t+' ':'')+'×'+st.r; }
       h+='<button class="'+cl+'" data-i="'+i+'" data-r="'+r+'"><b>'+t+'</b></button>'; }
     h+='</div>'; });
+  }
   const rest=[...Array(12).keys()].filter(i=>!used.has(i));
   h+='<div class="more"><span class="adds">'+(rest.length?'<span class="tag">ADD A DRUM</span>'+rest.map(i=>'<button data-x="'+i+'" style="--k:'+DG_COL[i]+'" title="Hear it and add its row"><b>+</b>'+KIT_SLOTS[i].toUpperCase()+'</button>').join(''):'')+'</span><label>LENGTH <select data-len>'+[...seqEl.len.options].map(o=>'<option'+(+o.textContent===seq.len?' selected':'')+'>'+o.textContent+'</option>').join('')+'</select></label>'+
     '<label>SWING <input type="range" data-sw min="50" max="72" value="'+seq.swing+'"><em class="swv">'+(seq.swing>50?seq.swing+'%':'OFF')+'</em></label>'+
@@ -7600,7 +7666,7 @@ function kitSong(o,slots,chain){ const pats=slots.map(r=>kitGrid(r,o));
 const DEMOS={
   // House drums · 16 bars (owner, 27 Nov): one 16-step house bar on the 909 Kit, looped. No fills, no extras.
   'House drums · 16 bars':{preset:null,chords:false,drum:'909 Kit',
-    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:.06,vol:.45,strum:0,porta:0}),
+    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:0,vol:.45,strum:0,porta:0}),
     seq:()=>kitSong({},[{K:'x...x...x...x...',O:'..x...x...x...x.'}],[0])},
   // Bass and chords · Am F C G (owner, 27 Nov): 16 bars in A minor, Am F C G two bars each, repeated twice.
   'Bass and chords · Am F C G':{preset:null,chords:false,ownTempo:false,
@@ -7676,7 +7742,7 @@ const DEMOS={
   // FULL DRUMS: a 4-bar 4/4 house beat on the "909 + Real Cymbals Kit". A is the original beat (kick on every beat, clap on 2 and 4, open hat on every
   // offbeat, closed 16ths, rim ghosts, crash on the one, snare / clap build in bar 4) plus chance on two ghost hats a bar, a hat roll and a snare roll.
   'Full drums · house 4/4':{preset:null,chords:false,drum:'909 + Real Cymbals Kit',
-    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:.06,vol:.45,strum:0,porta:0}),
+    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:0,vol:.45,strum:0,porta:0}),
     seq:()=>kitSong({swing:54,hum:15},[
       {K:'x...x...x...x... x...x...x...x... x...x...x...x... x...x...x...x...',      // A: the beat
        C:'....x.......x... ....x.......x... ....x.......x... ....x.......x..x',
@@ -7715,7 +7781,7 @@ const DEMOS={
   // 4/4 Master House: the simple one-bar beat on the classic 909 Kit (kick on every beat, clap on 2 and 4, open hat on the offbeats); A is exactly that.
   // B adds ghost 16th hats, C a ride and a late clap, D a tom break. SONG: A A A B, A A B C, A A A B, D. No Human (exact timing, the claps reference).
   '4/4 Master House':{preset:null,chords:false,drum:'909 Kit',
-    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:.06,vol:.45,strum:0,porta:0}),
+    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:0,vol:.45,strum:0,porta:0}),
     seq:()=>kitSong({},[      // Human 0 here: this demo is the clap-timing reference (tests/drums-no-strum.js, loop-tempo.js)
       {K:'x...x...x...x...',C:'....x.......x...',O:'..x...x...x...x.',A:'x...............'},
       {K:'x...x...x...x...',C:'....x.......x...',O:'..x...x...x...x.',H:'.x.x.x.x.x.x.x.x',A:'x...............','%':'.6...6...6...6..',r:'...............2'},
@@ -7729,11 +7795,73 @@ const DEMOS={
   // Afrika Bambaataa electro: one 16-step bar on the Electro Kit (808 kick, clap on 2 and 4, clave, cowbell, closed hats on every 16th, open hats on the offbeats,
   // a crash on the 1). 122 BPM, no reverb, no echo, no Human.
   'Afrika Bambaataa · electro':{preset:null,chords:false,drum:'Electro Kit',
-    params:()=>({bpm:122,chMode:'Off',dMix:0,rMix:.06,vol:.45,strum:0,porta:0}),
+    params:()=>({bpm:122,chMode:'Off',dMix:0,rMix:0,vol:.45,strum:0,porta:0}),
     seq:()=>kitGrid({K:'x.x.....x.x.....',C:'....x.......x...',R:'..x.....x.....x.',P:'..x.....x.......',H:'x.x.x.x.x.x.x.x.',O:'..x...x...x...x.',X:'x...............'},{})},
   // the pedal splash and ping-pong echoes. Steppers Dub Kit.
+  // Kit demos for the kits that had none (owner 13 Dec): the 808 / 909 Drum Lab beats + one beat per Dub Drum Lab kit. One bar, looped, no fills (owner 13 Dec).
+  '808 beat · 808 kit':{preset:null,chords:false,drum:'808 Kit',
+    params:()=>({bpm:110,chMode:'Off',dMix:0,rMix:0,vol:0.23,strum:0,porta:0}),
+    seq:()=>kitSong({hum:0},[
+      {K:'x......xx..x....',S:'....x.......x...',C:'............x...',H:'x.x.x.x.x.x.x...',O:'..............x.',A:'x.......x.......'}
+    ],[0])},
+  '909 beat · 909 kit':{preset:null,chords:false,drum:'909 Kit',
+    params:()=>({bpm:126,chMode:'Off',dMix:0,rMix:0,vol:0.22,strum:0,porta:0}),
+    seq:()=>kitSong({hum:0},[
+      {K:'x...x...x...x...',S:'............x...',C:'....x.......x...',H:'xx.xxx.xxx.xxx.x',O:'..x...x...x...x.',A:'x...x...x...x...'}
+    ],[0])},
+  'Roots dub · one drop':{preset:null,chords:false,drum:'Roots Dub Kit',
+    params:()=>({bpm:76,chMode:'Off',dMode:'Ping-pong',div:'1/8',divR:'= L',dFb:.42,dHp:500,dTone:2600,dMix:.14,dWidth:.85,rMix:0,vol:0.3,strum:0,porta:0}),
+    seq:()=>kitSong({hum:15},[
+      {K:'........x.......',S:'........x.......',H:'x.x.x.x.x.x.x.x.',P:'...x.......x..x.',O:'..............x.',A:'........x.......'}
+    ],[0])},
+  'Steppers punch · four on the floor':{preset:null,chords:false,drum:'Steppers Punch Kit',
+    params:()=>({bpm:136,chMode:'Off',dMode:'Ping-pong',div:'1/8',divR:'= L',dFb:.42,dHp:500,dTone:2600,dMix:.14,dWidth:.85,rMix:0,vol:0.24,strum:0,porta:0}),
+    seq:()=>kitSong({hum:15},[
+      {K:'x...x...x...x...',S:'....x.......x...',H:'.x.x.x.x.x.x.x.x',O:'..x...x...x...x.',P:'...x..x....x..x.',A:'x...x...x...x...'}
+    ],[0])},
+  'Dub techno · deep kit':{preset:null,chords:false,drum:'Dub Techno Kit',
+    params:()=>({bpm:120,chMode:'Off',dMode:'Ping-pong',div:'1/8',divR:'= L',dFb:.42,dHp:500,dTone:2600,dMix:.14,dWidth:.85,rMix:0,vol:0.3,strum:0,porta:0}),
+    seq:()=>kitSong({hum:15},[
+      {K:'x...x...x...x...',S:'......x..x......',H:'.x.x.x.x.x.x.x.x',O:'..x...x...x...x.',P:'x.xxx.xxx.xxx.xx',A:'x...............'}
+    ],[0])},
+  'Tape dub · rockers':{preset:null,chords:false,drum:'Tape Dub Kit',
+    params:()=>({bpm:88,chMode:'Off',dMode:'Ping-pong',div:'1/8',divR:'= L',dFb:.42,dHp:500,dTone:2600,dMix:.14,dWidth:.85,rMix:0,vol:0.21,strum:0,porta:0}),
+    seq:()=>kitSong({hum:15},[
+      {K:'x.......x.......',S:'....x.......x...',H:'x.x.x.x.x.x.x.x.',P:'....x.......x...',O:'......x.......x.',A:'....x.......x...'}
+    ],[0])},
+  'Soft dub · half time':{preset:null,chords:false,drum:'Soft Dub Kit',
+    params:()=>({bpm:80,chMode:'Off',dMode:'Ping-pong',div:'1/8',divR:'= L',dFb:.42,dHp:500,dTone:2600,dMix:.14,dWidth:.85,rMix:0,vol:0.25,strum:0,porta:0}),
+    seq:()=>kitSong({hum:15},[
+      {K:'x.........x.....',S:'........x.......',H:'x.x.x.x.x.x.x.x.',Y:'..x...x...x...x.',P:'...x..x.....x...',A:'........x.......'}
+    ],[0])},
+  // House + techno kit demos (owner 13 Dec): one bar looped, no fills, little reverb, no echo
+  'Deep house · 909':{preset:null,chords:false,drum:'Deep House Kit',
+    params:()=>({bpm:120,chMode:'Off',dMix:0,rMix:0,vol:.25,strum:0,porta:0}),
+    seq:()=>kitSong({},[
+      {K:'x...x...x...x...',C:'....x.......x...',H:'..x...x...x...x.',P:'.x.x.x.x.x.x.x.x',A:'x...x...x...x...'}
+    ],[0])},
+  'Classic house · 909':{preset:null,chords:false,drum:'Classic House Kit',
+    params:()=>({bpm:124,chMode:'Off',dMix:0,rMix:0,vol:.25,strum:0,porta:0}),
+    seq:()=>kitSong({},[
+      {K:'x...x...x...x...',C:'....x.......x...',H:'.x.x.x.x.x.x.x.x',O:'..x...x...x...x.',A:'x...x...x...x...'}
+    ],[0])},
+  '808 house':{preset:null,chords:false,drum:'808 House Kit',
+    params:()=>({bpm:122,chMode:'Off',dMix:0,rMix:0,vol:.22,strum:0,porta:0}),
+    seq:()=>kitSong({},[
+      {K:'x...x...x...x...',C:'....x.......x...',H:'.x.x.x.x.x.x.x.x',O:'..x...x...x...x.',P:'...x......x.....',A:'x...x...x...x...'}
+    ],[0])},
+  'Warehouse techno · 909':{preset:null,chords:false,drum:'Warehouse Techno Kit',
+    params:()=>({bpm:130,chMode:'Off',dMix:0,rMix:0,vol:.25,strum:0,porta:0}),
+    seq:()=>kitSong({},[
+      {K:'x...x...x...x...',C:'....x.......x...',H:'xx.xxx.xxx.xxx.x',O:'..x...x...x...x.',A:'x...x...x...x...'}
+    ],[0])},
+  'Deep techno · 808':{preset:null,chords:false,drum:'Deep Techno Kit',
+    params:()=>({bpm:126,chMode:'Off',dMix:0,rMix:0,vol:.19,strum:0,porta:0}),
+    seq:()=>kitSong({},[
+      {K:'x...x...x...x...',R:'...x..x....x..x.',H:'..x...x...x...x.',C:'............x...',A:'x...x...x...x...'}
+    ],[0])},
   'Steppers · dub kit':{preset:null,chords:false,drum:'Steppers Dub Kit',
-    params:()=>({bpm:138,chMode:'Off',dMode:'Ping-pong',div:'1/8',divR:'= L',dFb:.42,dHp:500,dTone:2600,dMix:.14,dWidth:.85,rMix:.08,vol:.45,strum:0,porta:0}),
+    params:()=>({bpm:138,chMode:'Off',dMode:'Ping-pong',div:'1/8',divR:'= L',dFb:.42,dHp:500,dTone:2600,dMix:.14,dWidth:.85,rMix:0,vol:.45,strum:0,porta:0}),
     seq:()=>kitSong({hum:20},[
       {K:'x...x...x...x...',C:'........x.......',H:'..x...x...x...x.',P:'.x...x...x...x..',R:'...x.......x....',A:'x.......x.......','%':'.4...4...4...4..'},
       {K:'x...x...x...x...',C:'........x.......',H:'..x...x...x.....',O:'..............x.',P:'.x...x...x...x..',R:'...x.......x...x',A:'x.......x.......','%':'.4...4...4...4..',r:'...............2'},
@@ -7743,7 +7871,7 @@ const DEMOS={
   // Dub techno: hard kick on every beat, soft open hats on the offbeats, a syncopated rim that the stereo dotted-1/8 echo turns into a chord-stab-like
   // pattern, congas that only sometimes play. Minimal Techno Kit. B is two bars with the congas, C adds the clap and ride, D a hat-roll break.
   'Dub techno · minimal kit':{preset:null,chords:false,drum:'Minimal Techno Kit',
-    params:()=>({bpm:122,chMode:'Off',dMode:'Stereo',div:'Dotted 1/8',divR:'1/4',dFb:.55,dHp:600,dTone:2400,dMix:.16,dWidth:.9,rSize:2.4,rMix:.12,vol:.45,strum:0,porta:0}),
+    params:()=>({bpm:122,chMode:'Off',dMode:'Stereo',div:'Dotted 1/8',divR:'1/4',dFb:.55,dHp:600,dTone:2400,dMix:.16,dWidth:.9,rSize:2.4,rMix:0,vol:.45,strum:0,porta:0}),
     seq:()=>kitSong({hum:15},[
       {K:'x...x...x...x...',O:'..x...x...x...x.',R:'......x..x......',H:'.x.x.x.x.x.x.x.x',A:'x...............','%':'.4.6.4.6.4.6.4.6'},
       {K:'x...x...x...x... x...x...x...x...',O:'..x...x...x...x. ..x...x...x...x.',R:'......x..x...... ......x..x....x.',H:'.x...x...x...x.. .x...x...x...x..',
@@ -7765,7 +7893,7 @@ const DEMOS={
   // UK garage 2-step: shuffled (swing 62), kick on 1 and the "and" of 3 (the second bar pushes one in), snare + clap on 2 and 4, offbeat hats with
   // ghosts, tambourine and bongos that come and go. Garage Kit. C is a one-bar break, D a snare roll.
   'UK garage · 2-step':{preset:null,chords:false,drum:'Garage Kit',
-    params:()=>({bpm:132,chMode:'Off',dMode:'Ping-pong',div:'1/8 triplet',divR:'= L',dFb:.3,dHp:500,dTone:4500,dMix:.1,dWidth:.8,rMix:.07,vol:.45,strum:0,porta:0}),
+    params:()=>({bpm:132,chMode:'Off',dMode:'Ping-pong',div:'1/8 triplet',divR:'= L',dFb:.3,dHp:500,dTone:4500,dMix:.1,dWidth:.8,rMix:0,vol:.45,strum:0,porta:0}),
     seq:()=>kitSong({swing:62,hum:15},[
       {K:'x.........x..... x......x..x.....',S:'....x.......x... ....x.......x...',C:'....x.......x... ....x.......x...',
        H:'..x...x...x...x. ..x...x...x...x.',P:'...x.......x.... ...x.......x...x',A:'x...x.......x... x...x.......x...','%':'...7.......7.... ...7.......7...6'},
@@ -7870,6 +7998,7 @@ function demoLoad(name,keepTempo){      // keepTempo: picking a demo from the me
   if(d.preset){ presetSel.value=d.preset; } else presetSel.selectedIndex=-1;
   if(d.drum){ showTab('drum'); drumSel.value=d.drum; drumSet(d.drum); patchCountUpd(); dvw.pad=null; dvMode(dvFor(d.drum),true); }      // drum demos open the Drums tab on their sound, with its editor (Kit view / Drum view) open, without scrolling
   else{ if(drumVoice||drumPatch){ showTab('pre'); patchCountUpd(); } if(dvw.mode)dvMode(null); }      // a synth demo closes the drum editor
+  demoFill(); document.getElementById('demoSel').value=name;      // the tab may have changed: menu = that tab's demos
   if(d.groove){ const g=cleanGroove(d.groove); if(g){ arp.pat=g; drawSteps(); } }      // arpeggiator demos bring their own step pattern
   const sq=d.seq();      // kit demos bring slots B-D + SONG (`sl`); a demo without them clears slots a demo filled (slots you filled yourself stay, as before)
   if(sq.sl)demoSlots=true; else if(demoSlots){ demoSlots=false; slotsLoad({cur:0,list:[null,null,null,null],song:0,chain:[0,1]}); }
@@ -7877,12 +8006,19 @@ function demoLoad(name,keepTempo){      // keepTempo: picking a demo from the me
   if(wasOn){ seq.on=true; seq.startN=null; seq.lastT=-1; seq.lastN=-Infinity; seq.follow=true; seqEl.play.classList.add('on'); }
   if(d.press&&keepTempo&&ctx){ const m=d.press, el=keyEls[m-startMidi()]; try{ press('demo',m,el); setTimeout(()=>release('demo'),170); }catch(e){} }      // an arpeggiator demo has nothing to arpeggiate until a chord is played: play its first one (Hold keeps it going)
 }
+// owner 13 Dec: the Drums tab lists only drum demos, the synth tabs only synth demos. Options are rebuilt (iPhone Safari ignores hidden <option>s).
+var DEMO_SHOWN=null;
+function demoFill(){ const sel=document.getElementById('demoSel'); if(!DEMO_SHOWN||!sel)return;
+  const drum=curTab()==='drum', v=sel.value, ph=sel.querySelector('option[value=""]');
+  sel.innerHTML=''; if(ph&&drum)sel.appendChild(ph);
+  DEMO_SHOWN.filter(n=>!!DEMOS[n].drum===drum).forEach(n=>{ const o=document.createElement('option'); o.textContent=n; sel.appendChild(o); });
+  sel.value=v; }
 function demoInit(){
   const sel=document.getElementById('demoSel'); sel.innerHTML='';
   // shown in the menu; the others are kept in DEMOS (add their names here to bring them back)
   const SHOWN=['Groove 04','Demo 01','Bass 05','Dark Keys 06','Motion Lead 07','Rolling Lead 08','Xpander Chords 09','Dancefloor 10','Arpeggiato Dreams 11','Skyline 12','Tape Dub 13','Reggae Skank 14','Reggae Scream 15','Cold Arc Dub 16','Bright Chord Stabs','House drums · 16 bars','Bass and chords · Am F C G'];
   Object.keys(DEMOS).filter(n=>DEMOS[n].drum).forEach(n=>SHOWN.push(n));
-  SHOWN.forEach(n=>{ const o=document.createElement('option'); o.textContent=n; sel.appendChild(o); });
+  DEMO_SHOWN=SHOWN; demoFill();
   sel.value='Groove 04';      // opening demo: loads on a first visit (a saved session from a refresh still comes back as it was)
   demoLoad('Groove 04');
   sel.onchange=()=>{ demoLoad(sel.value,true); sel.blur(); };
