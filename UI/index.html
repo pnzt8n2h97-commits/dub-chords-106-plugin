@@ -415,7 +415,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone.mixfocus:not(.mixkeys) #mixKeys{flex:1 1 100%;height:44px}
   html.phone.mixfocus.mixkeys #mixKeys{position:absolute;right:8px;top:-32px;height:30px;padding:0 14px;border-radius:8px 8px 0 0;z-index:7}
   html.phone.mixfocus #seqGrid,html.phone.mixfocus #seq .fun,html.phone.mixfocus body>header,html.phone.mixfocus #grid{display:none!important}
-  html.phone #drumRow .wk canvas{touch-action:none}html.phone #drumRow .wk{display:block;width:100%;border:0;padding:0;margin:4px 0 6px}html.phone #drumRow .wk .wkh{display:none}html.phone #drumRow .wk .dks{display:flex;justify-content:space-around;gap:8px;width:100%}      /* KIT card: one row of knobs (owner 13 Dec) */
+  html.phone #drumRow canvas{touch-action:none}html.phone #drumRow .dks .dk{flex:0 0 25%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}html.phone #drumRow .wk .dks .dk{flex:1}html.phone #drumRow .dk .v{font:500 12px 'Helvetica Neue',Arial;color:#c9ced5;white-space:nowrap}html.phone #drumRow .dk .l{font:800 10px 'Helvetica Neue',Arial;letter-spacing:.08em;text-align:center}html.phone #drumRow .wk{display:block;width:100%;border:0;padding:0;margin:4px 0 6px}html.phone #drumRow .wk .wkh{display:none}html.phone #drumRow .wk .dks{display:flex;justify-content:space-around;gap:8px;width:100%}      /* KIT card: one row of knobs (owner 13 Dec) */
   html.phone body[data-nav="mix"] .pscopebox,html.phone body[data-nav="mix"] #pscope{display:none!important}
   html.phone body[data-nav="mix"] #seqGrid,html.phone body[data-nav="mix"] #seq .fun,html.phone body[data-nav="mix"]>header,html.phone body[data-nav="mix"] #grid,html.phone:not(.mixkeys) body[data-nav="mix"] .kbrow>:not(#mixKeys),html.phone:not(.mixkeys) body[data-nav="mix"] #kbd{display:none!important}      /* MIX tab = the mixer, keys hidden (owner 13 Dec); ▸ KEYS still opens them */
   .lmix .lvu{width:10px;height:132px;margin-top:-8px;flex:none}
@@ -3517,9 +3517,7 @@ function drumViewsSync(){ dgDraw(); if(!dvw.mode&&!dgOn())return; if(dvw.pad&&dv
 function dvKnob(parent,label,col,size,sp){
   const toN=x=>clamp(sp.log?Math.log(Math.max(x,sp.lo)/sp.lo)/Math.log(sp.hi/sp.lo):(x-sp.lo)/(sp.hi-sp.lo),0,1);
   const fromN=n=>sp.log?sp.lo*Math.pow(sp.hi/sp.lo,n):sp.lo+n*(sp.hi-sp.lo);
-  if(PHONE&&!sp.knob){ const d=document.createElement('label'); d.className='dk pfd'; d.innerHTML='<em class="v"></em><input type="range" min="0" max="1" step="0.001"><small class="l"></small>'; const [v,r,l]=d.children; l.textContent=label; parent.appendChild(d);
-    const show=()=>{ v.textContent=sp.fmt(sp.get()); }; r.value=toN(sp.get()); show();
-    r.oninput=()=>{ sp.set(fromN(+r.value)); show(); }; r.onchange=()=>{ if(sp.after)sp.after(); }; return d; }      // phone: a fader like the drum EDIT panel
+  if(PHONE)size=Math.max(size||40,54);      // phone: big knobs everywhere in the drums (owner 13 Dec: knobs beat vertical faders)
   size=size||40; const d=document.createElement('div'); d.className='dk';
   const c=document.createElement('canvas'), dpr=devicePixelRatio||1; c.width=c.height=size*dpr; c.style.width=c.style.height=size+'px';
   const v=document.createElement('div'); v.className='v'; const l=document.createElement('div'); l.className='l'; l.textContent=label;
