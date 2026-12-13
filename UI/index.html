@@ -3348,7 +3348,7 @@ kitViewBtn.onclick=()=>{ dvMode(dvw.mode==='kit'?null:'kit'); kitViewBtn.blur();
 const dvFor=name=>DRUM_KITS[name]?'kit':'drum';
 document.getElementById('seqSnd').onclick=function(){ const m=dvFor(drumSel.value); if(dvw.mode!==m){ dvw.pad=null; dvMode(m,true); }
   setTimeout(()=>{ if(PHONE)drumRow.scrollIntoView({block:'start'}); else drumRow.scrollIntoView({block:'nearest',behavior:'smooth'}); },50); this.blur(); };
-function drumViewsSync(){ dgDraw(); if(!dvw.mode)return; if(dvw.pad&&dvw.pad.kit!==drumSel.value)dvw.pad=null; dvRender(); }
+function drumViewsSync(){ dgDraw(); if(!dvw.mode&&!dgOn())return; if(dvw.pad&&dvw.pad.kit!==drumSel.value)dvw.pad=null; dvRender(); }
 // ---- a knob (drag up / down; double-click = back to the preset value). spec: get() -> value, set(value), lo, hi, log, fmt, def
 function dvKnob(parent,label,col,size,sp){
   size=size||40; const d=document.createElement('div'); d.className='dk';
