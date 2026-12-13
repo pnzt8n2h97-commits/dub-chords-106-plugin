@@ -2541,7 +2541,7 @@ function bassChords(on){
 }
 // Switching to another bank loads that bank's first patch and plays a note, so you hear where you landed. (Clicking the tab you are already on does nothing.)
 const TABS=()=>({pre:tabPre,juno:tabJuno,user:tabUser,dub:tabDub,pad:tabPad,bass:tabBass,keys:tabKeys,mot:tabMotion,drum:tabDrums});
-let drumBack=null;
+let drumBack=null, drumKeep=null;      // shortcut: drumKeep (the beat left with ◀ SYNTH) lives until the app closes, like drumBack; save it with the state if owners ask
 function tabPick(which){
   const tabs=TABS(); if(tabs[which].classList.contains('on'))return;
   if(which==='drum')drumBack={tab:curTab()||'pre',snap:JSON.stringify(snapshot())};      // ◀ SYNTH brings this sound and pattern back
@@ -2550,6 +2550,7 @@ function tabPick(which){
   if(which==='user'){ patchCountUpd(); return; }     // the USER tab only opens: nothing is loaded, so the sound you just made (a randomized patch...) is still there to be saved
   if(which==='drum'){      // DRUMS = the drum machine (owner 12 Dec): the first kit on an empty pattern (UNDO brings the old one back), kick / snare / hat rows ready
     if(!demoSel.querySelector('option[value=""]'))demoSel.insertAdjacentHTML('afterbegin','<option value="" disabled hidden>Your beat</option>'); demoSel.value='';
+    if(drumKeep){ const d=drumKeep; drumSel.value=d.kit; drumSel.onchange(); try{ loadSnapshot(JSON.parse(d.snap)); }catch(e){} dgExtra=new Set(d.extra); seqDraw(); seqSave(); patchCountUpd(); return; }      // back from ◀ SYNTH: your beat, not a new empty one (owner 12 Dec)
     const k=DRUM_KITS['Dub Kit']?'Dub Kit':Object.keys(DRUM_KITS)[0]; seq.steps.forEach(x=>{ x.s=0; x.d=0; delete x.n; }); dgExtra=new Set([0,2,6]); drumSel.value=k; drumSel.onchange(); seqDraw(); seqSave(); patchCountUpd(); return; }
   if(sel.options.length&&sel.options[0].value!==''){ sel.selectedIndex=0; sel.onchange(); }
   patchCountUpd(); if(autoPreview)auditionChord(which==='pad'?2.2:.9);
@@ -2966,7 +2967,7 @@ drumSel.onchange=()=>{ fxFlush(); const dp=DRUM_PATCH[drumSel.value];
   else{ applyParams(Object.assign({},JUNO_BASE,{chMode:'Off',dMix:0,rMix:.06,strum:0,porta:0})); drumSet(drumSel.value); } drumSel.blur(); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(drumSel.value))dvLoadSamples(); drumViewsSync(); };
 tabDrums.onclick=()=>{ tabPick('drum'); tabDrums.blur(); };
 document.getElementById('seqDrums').onclick=function(){ this.blur(); if(curTab()!=='drum')return tabPick('drum');
-  const b=drumBack; drumBack=null; showTab(b?b.tab:'pre'); if(b)try{ loadSnapshot(JSON.parse(b.snap)); }catch(e){} patchCountUpd(); };
+  drumKeep={snap:JSON.stringify(snapshot()),kit:drumSel.value,extra:[...dgExtra]}; const b=drumBack; drumBack=null; showTab(b?b.tab:'pre'); if(b)try{ loadSnapshot(JSON.parse(b.snap)); }catch(e){} patchCountUpd(); };
 // ---- DRUMS as synth patches: the drum is the synth itself (a sine DCO, its pitch gliding down, the amp envelope as the decay), so every knob shapes it.
 // Picking one loads its knobs; a hit is one synth note on the chord's root. Per drum, two things are fixed in the table, not on knobs: how far
 // the pitch starts above its settled note (sweep, semitones) and how long the note is held before it lets go (hold, s).
@@ -6214,7 +6215,7 @@ const seqNotes=x=>Array.isArray(x)&&x.length?x.slice(0,8).map(m=>clamp(Math.roun
 // Every visit opens on the opening pattern above (also in in-app browsers like Instagram's); edits are still saved for backup/sync, but not loaded at startup.
 
 seq.edit=false; seq.cur=0;
-const seqStep=x=>{ const o={s:x.s,d:x.d}; if(x.n)o.n=x.n.slice(); if(x.l>1)o.l=x.l; if(x.p!=null&&x.p<100)o.p=x.p; if(x.r>1)o.r=x.r; return o; };      // p (chance %) and r (ratchet) only when set, so older patterns, links and slots are byte-identical
+const seqStep=x=>{ const o={s:x.s,d:x.d}; if(x.n)o.n=x.n.slice(); if(x.l>1)o.l=x.l; if(x.p!=null&&x.p<100)o.p=x.p; if(x.r>1)o.r=x.r; if(x.a&&x.a.length)o.a=x.a.slice(); return o; };      // p (chance %) and r (ratchet) only when set, so older patterns, links and slots are byte-identical
 const seqCore=()=>{ const o={steps:seq.steps.map(seqStep),len:seq.len,rate:seq.rate,gate:seq.gate,swing:seq.swing,oct:seq.oct}; if(seq.hum)o.hum=seq.hum; if(seq.vo&&seq.vo!=='off')o.vo=seq.vo; return o; };      // the live pattern only
 // seqState = the live pattern + (only when slots B-D / SONG are in use) `sl`: the four slots, which one is live, the SONG order. That is what backups, user patches and SHARE links carry; a plain one-pattern state looks exactly as before.
 const seqState=()=>{ const o=seqCore(); if(seq.slots&&(seq.slot||seq.slots.some(Boolean)))o.sl={cur:seq.slot,list:seq.slots.map((x,k)=>k===seq.slot?null:x),song:seq.song?1:0,chain:seq.chain.slice()}; return o; };      // hum / vo only when set, so older patterns and share links look exactly as before
