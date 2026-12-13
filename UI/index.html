@@ -3448,6 +3448,9 @@ const dvJput=(k,o)=>{ try{ Object.keys(o).length?localStorage.setItem(k,JSON.str
 const sdSweep=dvJget(SD_KEY);      // "(synth)" drum name -> its own pitch start (semitones above the settled note), set in Drum view
 const dvEdits=dvJget(DV_EDIT_KEY);      // drum name -> its edited voice (Drum view on a drum)
 const kitEdits=dvJget(KIT_EDIT_KEY);    // kit name -> its 12 edited pads (Kit view); RESET KIT drops them
+function dvSynthy(v){ return !!v&&((v.tone&&v.tone.length)||v.metal||(v.noise&&(v.noise.length||v.noise.lvl))||v.click); }
+/* owner 13 Dec: no sample mixed under a synth drum (a stray knob in the old SAMPLE panel put Ride K Istanbul under the kick); clean what is saved */
+{ let n=0; const fix=v=>{ if(v&&v.sample&&dvSynthy(v)){ delete v.sample; n++; } }; Object.values(dvEdits).forEach(fix); Object.values(kitEdits).forEach(pads=>(pads||[]).forEach(p=>p&&fix(p.voice))); if(n){ dvJput(DV_EDIT_KEY,dvEdits); dvJput(KIT_EDIT_KEY,kitEdits); } }
 const userKits=dvJget(KIT_USER_KEY);    // SAVE AS NEW KIT: name -> 12 pads
 Object.keys(userKits).forEach(n=>{ if(!Array.isArray(userKits[n])||userKits[n].length!==12||DRUM_KITS[n])delete userKits[n]; else DRUM_KITS[n]=userKits[n].map(p=>p.drum); });
 function dvGet(name){ return dvEdits[name]||DRUM_VOICE[name]; }
@@ -3655,14 +3658,8 @@ function dvDetail(T){
   vk(ck,'PULSE',B,cp,'pulse',{lo:0,hi:1,fmt:fPct,dflt:0});
   vk(ck,'PITCH',B,cp,'phz',{lo:100,hi:4000,log:1,fmt:fHz,dflt:400});
   vk(ck,'TICK',B,cp,'tick',{lo:0,hi:1,fmt:fPct,dflt:0});
-  // SAMPLE
-  const sNew=id=>({id,lvl:.7,atk:.001,tau:1.5,hpf:0,lpf:0,rate:1});
-  const ss=dvPanel(r2,'SAMPLE',G,!v.sample), sr=dvEl('div','dosc',null,ss);
-  const sid=Object.keys(SAMPLE_NAME), ssel=dvSelect(sr,sid.map(i=>SAMPLE_NAME[i]),v.sample?SAMPLE_NAME[v.sample.id]:'','—',nm=>{ const id=sid.find(i=>SAMPLE_NAME[i]===nm), V=dvW();
-    if(V.sample)V.sample.id=id; else V.sample=sNew(id); dvSave(); dvLoadSamples(); dvRerender(); });
-  ssel.style.minWidth='150px'; ssel.style.alignSelf='center';
-  if(v.sample){ const x=dvEl('button','db nl','✕',sr); x.title='Remove the sample'; x.onclick=()=>{ dvW().sample=null; dvSave(); dvRerender(); }; }
-  { const k=dvEl('div','dks',null,sr), part=(V,mk)=>V.sample||(mk?(V.sample=sNew(sid[0])):null);
+  // SAMPLE: only for a sample drum (tune / shape its own sample); a synth drum can't get a sample mixed in (owner 13 Dec)
+  if(v.sample&&!dvSynthy(v)){ const ss=dvPanel(r2,'SAMPLE',G,false), sr=dvEl('div','dosc',null,ss), k=dvEl('div','dks',null,sr), part=V=>V.sample;
     vk(k,'TUNE',G,part,null,{lo:-24,hi:24,fmt:fSt,dflt:0,get:P=>12*Math.log2(P.rate||1),set:(P,x)=>{ P.rate=Math.pow(2,Math.round(x)/12); }});
     vk(k,'DECAY',G,part,null,{lo:.05,hi:12,log:1,fmt:fT,dflt:10,get:P=>P.tau*6.9,set:(P,x)=>{ P.tau=x/6.9; }});
     vk(k,'HPF',G,part,null,{lo:20,hi:12000,log:1,fmt:fHz,dflt:20,get:P=>P.hpf||20,set:(P,x)=>{ P.hpf=x<=21?0:x; }});
