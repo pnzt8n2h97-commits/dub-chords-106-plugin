@@ -3413,7 +3413,9 @@ function dvSelect(parent,names,cur,ph,onpick,groups){ const sel=dvEl('select',nu
   sel.value=cur&&names.concat(...(groups||[]).map(x=>x[1])).includes(cur)?cur:''; sel.onchange=()=>{ if(sel.value)onpick(sel.value); sel.blur(); }; return sel; }
 function dvStep(list,cur,d,pick){ const i=list.indexOf(cur); pick(list[((i<0?0:i+d)+list.length)%list.length]); }
 function dvRender(){ drumRow.innerHTML=''; if(dvw.mode==='drum')drumViewRender(); else if(dvw.mode==='kit')kitViewRender(); else if(dgOn())kitViewRender(true); }
-const DV_GROUPS=()=>[['106 engine (copies of the synth drums)',Object.keys(DRUM_COPY)],['Voice',DV_ALL.filter(n=>!DRUM_SAMPLE_PRESETS[n]&&!DRUM_RIDE_PRESETS[n]&&!DRUM_COPY[n])],['Rides (voice)',Object.keys(DRUM_RIDE_PRESETS)],['Cymbal & hat samples',Object.keys(DRUM_SAMPLE_PRESETS)]];
+const DV_TYPES=[['Kicks',/Kick/],['Snares',/Snare/],['Claps',/Clap/],['Rimshots',/Rimshot/],['Closed hats',/Closed Hat/],['Open & pedal hats',/Open Hat|Pedal Hat/],['Rides',/Ride/],['Crashes & cymbals',/Crash|Cymbal|Splash/],['Toms',/Tom/],['Congas & bongos',/Conga|Bongo/],['Other percussion',/./]];
+const DV_GROUPS=()=>{ const all=[...DV_ALL.filter(n=>!DRUM_SAMPLE_PRESETS[n]&&!DRUM_RIDE_PRESETS[n]&&!DRUM_COPY[n]),...Object.keys(DRUM_RIDE_PRESETS),...Object.keys(DRUM_COPY),...Object.keys(DRUM_SAMPLE_PRESETS)], seen=new Set();      // by drum type, so every snare sits together (owner 12 Dec): voice, then 106 copy, then sample
+  return DV_TYPES.map(([g,re])=>[g,all.filter(n=>!seen.has(n)&&re.test(n)&&seen.add(n))]).filter(g=>g[1].length); };
 function drumViewRender(){
   const T=dvTarget(), pad=dvw.pad;
   const top=dvTop(drumRow,'DRUM VIEW',pad?'KIT PAD · '+pad.kit.toUpperCase()+' · '+KIT_KEYS[pad.slot]+' '+KIT_SLOTS[pad.slot].toUpperCase():'ROLAND-STYLE DRUM VOICE');
