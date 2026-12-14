@@ -422,7 +422,6 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r1,html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2>label:not(:has(input[type=range])){display:none!important}html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2{display:block!important}html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2>label:has(input[type=range]){flex-direction:row!important;align-items:center!important;gap:12px!important}html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2>label:has(input[type=range]) input{flex:1}html.ptOn body.dgon #dgrid .pls{display:none!important}      /* drum page: the pattern panel folds to one SWING line; ••• > PATTERN opens A B C D SONG RATE STEPS (owner 13 Dec, Mockups/iphone-whole/mock-pattern-*) */
   .tbMenu .ptItem{background:linear-gradient(#ef7a2e,#c85a1a)!important;color:#111!important;line-height:1.25}.tbMenu .ptItem small{display:block;font-size:11px;letter-spacing:.08em}
   html.phone body[data-nav="mix"] .pscopebox,html.phone body[data-nav="mix"] #pscope{display:none!important}
-  html.phone body[data-nav="mix"].lprec .pscopebox,html.phone body[data-nav="mix"].lprec #pscope{display:block!important}      /* live waveform while recording */
   html.phone body[data-nav="mix"] .lmix .vs{height:210px}html.phone body[data-nav="mix"] .lmix .vs input{top:210px;width:210px}html.phone body[data-nav="mix"] .lmix .lvu{height:222px}      /* the mixer is longer, down to the bottom bar (owner 14 Dec) */
   html.phone body[data-nav="mix"] #seqGrid,html.phone body[data-nav="mix"] #seq .fun,html.phone body[data-nav="mix"]>header,html.phone body[data-nav="mix"] #grid,html.phone:not(.mixkeys) body[data-nav="mix"] .kbrow>:not(#mixKeys),html.phone:not(.mixkeys) body[data-nav="mix"] #kbd{display:none!important}      /* MIX tab = the mixer, keys hidden (owner 13 Dec); ▸ KEYS still opens them */
   .lmix .lvu{width:10px;height:132px;margin-top:-8px;flex:none}
@@ -5832,8 +5831,7 @@ try{ const v=+localStorage.getItem(LOOP_KEY); if(LOOP_LENS.includes(v))lp.want=v
 loopLen.value=lp.want;
 loopLen.onchange=()=>{ lp.want=+loopLen.value; try{ localStorage.setItem(LOOP_KEY,lp.want); }catch(e){} loopLen.blur(); };
 function lpSay(t){ loopStatus.textContent=t; }
-function lpUI(){ document.body.classList.toggle('lprec',lp.state==='recording'||lp.state==='tail');      // owner 14 Dec: the live waveform shows on the MIX tab while a loop records
-
+function lpUI(){
   const st=lp.state, has=lp.layers.length>0, busy=st!=='idle', first=lp.kind==='first', lay=!first;
   loopBtn.classList.toggle('armed',st==='armed'&&first); loopBtn.classList.toggle('live',st==='recording'&&first);
   loopAdd.classList.toggle('armed',st==='armed'&&lay); loopAdd.classList.toggle('live',st==='recording'&&lay);
