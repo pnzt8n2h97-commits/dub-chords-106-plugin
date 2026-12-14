@@ -5904,7 +5904,7 @@ function lpUI(){ { const g=document.querySelector('#loopMix .lghost'); if(g)g.cl
   document.getElementById('recBarBox').classList.toggle('hasLoop',has);
   loopAdd.title=lp.layers.length>=LOOP_MAX?'The loop is full: '+LOOP_MAX+' layers. Use UNDO to remove one.':'Record another layer on top of the loop, starting at the top of the loop';
   loopLen.disabled=busy||has;
-  loopPlay.disabled=busy||!has; loopPlay.innerHTML=lp.playing?'&#9632; STOP':'&#9654; PLAY';
+  loopPlay.disabled=busy||!has; loopPlay.innerHTML=lp.playing&&has?'&#9632; STOP':'&#9654; PLAY';
   if(lp.busy&&!busy)loopAdd.disabled=true;      // being stretched to a new tempo
   loopUndo.disabled=loopClear.disabled=loopWav.disabled=loopStems.disabled=busy||!has; { const lm=document.getElementById('loopMid'); if(lm)lm.disabled=busy||!lp.layers.some(l=>l.notes&&l.notes.length); }
   lpMixUI();
