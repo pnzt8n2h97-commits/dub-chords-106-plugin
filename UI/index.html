@@ -435,6 +435,11 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .lmix .lk em.set{color:var(--ac)}
   /* stacked loop waveforms (owner 5 Dec 2026, mock-up P-13-loop): one wide row per layer under the LOOP bar, same moving line as the strips */
   #recBarBox[data-mode=rec]~#lpStack{display:none!important}
+  html.phone body[data-nav="mix"] #lpStack{display:none!important}      /* the top waveform rows sat under the notch: the big waveforms live beside the strips now (owner 14 Dec) */
+  html.phone .lwide{flex:1 1 0;min-width:150px;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-start;gap:12px;padding:8px 4px 0}
+  html.phone .lwrow{display:flex;flex-direction:column;gap:4px}html.phone .lwrow.dim{opacity:.45}
+  html.phone .lwh{display:flex;align-items:center;gap:8px}html.phone .lwh b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#111;background:var(--lc)}html.phone .lwh span{font-size:11px;font-weight:800;letter-spacing:.1em;color:#d8dde0}
+  html.phone .lwrow canvas{width:100%;height:96px;background:#08090a;border-radius:8px;border:1px solid #000}
   #lpStack{flex-direction:column;gap:4px;padding:6px 10px 2px}
   .lprow{display:flex;align-items:center;gap:8px;padding:4px 6px;border:1px solid #000;border-radius:8px;background:#16191c}
   .lprow b{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#111;background:var(--lc)}
@@ -459,7 +464,6 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   }
   .lmix .lms{display:flex;gap:4px;margin:2px 0}
   .lmix .lxy{margin:4px 0 0;padding:0 8px;height:24px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#e9edf0;background:#2f373d;border:1px solid #46525a}.lmix .lxy:active,.lmix .lxy.on{background:#f2b632;color:#1a1d20;border-color:#f2b632}
-  .xypad.lay .xythrow{display:none}
   #xyPanel.lay{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%);width:min(440px,94vw)!important;max-width:94vw;max-height:94vh;max-height:94svh;text-align:center}#xyPanel.lay .xypad{width:100%;margin:2px auto 8px}#xyPanel.lay .xyrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}#xyPanel.lay .xyrow>*{margin:0}#xyPanel.lay .xymap{justify-content:center!important}#xyPanel.lay .xymap>span{flex:0 0 100%;text-align:center}#xyPanel.lay .xyread{flex:0 0 100%;text-align:center}      /* the loop pad sits in the middle of the screen on every platform (owner 14 Dec) */
   .lmix .lms button{width:30px;height:26px;padding:0;font-weight:700}
   .lmix .lms button.on{background:var(--orange);color:#1a0d05}
@@ -539,6 +543,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone:not(.ipad) .ptm .songx button{flex:1;min-height:46px;margin:0}
   html.phone:not(.ipad) .ptm input[type=range],.ptSheet input[type=range]{width:100%;accent-color:#ff6a1f;height:28px}
   html.ptOn .seqtop>#seqRnd,html.ptOn .seqtop>#seqEdit,html.ptOn .seqtop>#seqUndo,html.ptOn .seqtop>.ptMore{flex:1 1 20%;min-height:44px;margin:0;display:inline-flex;align-items:center;justify-content:center}
+  html.phone #fpatBtn{display:none!important}      /* the PATTERN button is gone from the busy top row: ••• > PATTERN opens it (owner 14 Dec) */
   html.ptOn .seqtop>#seqUndo:disabled{opacity:.35}
   html.ptOn .seqtop>#seqRnd{order:32!important}html.ptOn .seqtop>#seqEdit{order:33!important}html.ptOn .seqtop>#seqUndo{order:34!important}html.ptOn .seqtop>.ptMore{order:35!important}
   html.phone:not(.ipad) .seqtop>.ptMore{display:inline-flex}
@@ -5932,13 +5937,19 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     w.append(wc,eqg,fk,fxr,ms,val,fd,nm);
     loopMix.appendChild(w);
   });
+  if(PHONE&&lp.layers.length){      // owner 14 Dec: the empty space beside the strips shows the loop waveforms, big
+    const wd=document.createElement('div'); wd.className='lwide';
+    lp.layers.forEach((l,i)=>{ const r=document.createElement('div'); r.className='lwrow'; r.style.setProperty('--lc',LP_COL[i%LP_COL.length]); r.classList.toggle('dim',!lpAudible(l));
+      const h=document.createElement('div'); h.className='lwh'; h.innerHTML='<b>'+(i+1)+'</b><span>'+(l.tag||'LAYER')+'</span>';
+      const c=document.createElement('canvas'); l.wc3=c; r.append(h,c); wd.appendChild(r); });
+    loopMix.appendChild(wd); }
   lpStackUI();
   if(lp.layers.length)lpMeterRun();
   try{ mixFocusUpd(); }catch(e){}
 }
 function lpMeterRun(){ if(lpMeterRun.on)return; lpMeterRun.on=1; const FLOOR=-48, N=22, buf=new Float32Array(512);
   (function loop(){ const now=performance.now();
-    const ph=lpPhase(); for(const l of lp.layers){ lpWaveDraw(l.wc,l,ph); lpWaveDraw(l.wc2,l,ph); }
+    const ph=lpPhase(); for(const l of lp.layers){ lpWaveDraw(l.wc,l,ph); lpWaveDraw(l.wc2,l,ph); lpWaveDraw(l.wc3,l,ph); }
     for(const l of lp.layers){ const c=l.mc; if(!c||!c.offsetParent)continue; const st=l.vu||(l.vu={lvl:-99,pk:-99,pkT:0,clip:0});
       let p=0; if(l.met&&lp.playing){ l.met.getFloatTimeDomainData(buf); for(let i=0;i<buf.length;i++){ const v=Math.abs(buf[i]); if(v>p)p=v; } }
       const db=p>0?20*Math.log10(p):-99; st.lvl=db>st.lvl?db:Math.max(db,st.lvl-1.2);
@@ -8549,7 +8560,7 @@ function xyFromScreen(sx,sy){ const m=xy.map, hx=m.fx?1-sx:sx, vy=m.fy?1-sy:sy; 
 function xyEdge(){ const m=xy.map; return m.swap?(m.fy?'b':'t'):(m.fx?'l':'r'); }      // the THROW strip: the pad edge where the send is highest
 function xySet(x,y,fromTilt){
   x=clamp(x,0,1); y=clamp(y,0,1); const L=xyL();
-  if(L){ L.flt=Math.round((x*2-1)*100); if(L.fN)lpFltSet(L.fN,L.flt,null,true); if(!L.fx)L.fx=[0,0]; L.fx[0]=Math.round(Math.min(y/XY_THROW,1)*100); lpSendSet(L); lpPersist(); xyDraw(); return; }      // owner 14 Dec: on a mixer strip the same pad moves that layer's DJ filter + delay send (left / right of the filter = dark / thin, centre = off)
+  if(L){ L.flt=Math.round((x*2-1)*100); if(L.fN)lpFltSet(L.fN,L.flt,null,true); if(!L.fx)L.fx=[0,0]; /* DELAY THROW on a loop: held in the top strip = its send floods to 100 %, let go = back to the dial */ const thr=y>XY_THROW&&(xy.drag||fromTilt); if(thr){ if(L._tb==null)L._tb=L.fx[0]; L.fx[0]=100; } else { L._tb=null; L.fx[0]=Math.round(Math.min(y/XY_THROW,1)*100); } lpSendSet(L); lpPersist(); xyDraw(); return; }      // owner 14 Dec: on a mixer strip the same pad moves that layer's DJ filter + delay send (left / right of the filter = dark / thin, centre = off)
   const [lo,hi]=xyFcRange();
   setters.fc(Math.round(lo*Math.pow(hi/lo,x))); updCut();
   setters.dMix(Math.round(Math.min(y/XY_THROW,1)*100)/100);
@@ -8607,7 +8618,7 @@ function xyRender(){
       '<div class="xyrow xymap"><span>Layout</span><button type="button" class="sm'+(m.swap?' on':'')+'" data-a="swap" title="Swap filter and delay send between the two axes">SWAP</button>'+
       '<button type="button" class="sm'+(m.fx?' on':'')+'" data-a="fx" title="Reverse left / right">⇄</button><button type="button" class="sm'+(m.fy?' on':'')+'" data-a="fy" title="Reverse up / down">⇅</button>'+
       (m.swap||m.fx||m.fy?'<button type="button" class="sm" data-a="mapreset" title="Back to the standard layout">RESET</button>':'')+'</div>'+
-      '<p id="xyMsg" title="Drag the dot, or tilt the phone with TILT. Layout: SWAP exchanges the two axes, \u21c4 / \u21c5 reverse them; remembered on this device.">Up / down: '+lo(vN)+' \u00b7 left / right: '+lo(hN)+(LY?'':' \u00b7 '+word+' strip: throw.')+'</p>';
+      '<p id="xyMsg" title="Drag the dot, or tilt the phone with TILT. Layout: SWAP exchanges the two axes, \u21c4 / \u21c5 reverse them; remembered on this device.">Up / down: '+lo(vN)+' \u00b7 left / right: '+lo(hN)+' \u00b7 '+word+' strip: '+(LY?'hold = flood this loop with echo':'throw')+'.</p>';
   } else {
     h+='<p>Pick two sounds; the slider blends every knob between them (waveforms and modes switch at the middle). Tempo, arp, voice mode, key and chords are left alone. UNDO goes back.</p>'+
       '<div class="mrow"><b>A</b><select data-m="A">'+xyOpts(xy.mAn)+'</select></div><div class="mrow"><b>B</b><select data-m="B">'+xyOpts(xy.mBn)+'</select></div>'+
@@ -8618,10 +8629,10 @@ function xyRender(){
 }
 function xyDraw(){
   if(!xy.open||xy.tab!=='xy')return; const pad=xyEl.querySelector('#xyPad'); if(!pad)return;
-  const {x,y}=xyGet(), yy=throwing?Math.max(y*XY_THROW,(xy.drag&&xy.drag.y)||.94):y*XY_THROW;
+  const {x,y}=xyGet(), LT=xyL(), yy=(throwing||(LT&&LT._tb!=null))?Math.max(y*XY_THROW,(xy.drag&&xy.drag.y)||.94):y*XY_THROW;
   const d=pad.querySelector('.xdot'), H=pad.querySelector('.xh'), V=pad.querySelector('.xv');
   const sp=xyToScreen(x,yy); d.style.left=V.style.left=(sp.sx*100)+'%'; d.style.top=H.style.top=((1-sp.sy)*100)+'%';      // through the chosen layout (SWAP / flips)
-  pad.classList.toggle('thr',!!throwing);
+  pad.classList.toggle('thr',!!throwing||!!(LT&&LT._tb!=null));
   if(xy.drag||xy.tilt){ const now=performance.now(); if(!xy.trT||now-xy.trT>45){ xy.trT=now; const t=document.createElement('i'); t.className='xtrail'; t.style.left=d.style.left; t.style.top=d.style.top; pad.appendChild(t); setTimeout(()=>t.remove(),750); } }
   const r=xyEl.querySelector('#xyRead'); const LL=xyL(); if(LL&&r)r.textContent='filter '+(LL.flt||0)+' \u00b7 delay '+((LL.fx&&LL.fx[0])||0)+'%'; else if(r)r.textContent=Math.round(P.fc)+' Hz · send '+(+P.dMix).toFixed(2)+(throwing?' · THROW':'');
 }
@@ -8636,6 +8647,7 @@ function xyUp(e){
   if(!xy.drag||(e&&e.pointerId!==xy.drag.id))return; const d=xy.drag; xy.drag=null;
   if(throwing&&!xy.tilt)setThrow(false);
   const LU=xyL();
+  if(LU&&LU._tb!=null){ LU.fx[0]=LU._tb; LU._tb=null; lpSendSet(LU); lpPersist(); }      // let go of the THROW strip: back to the dial
   if(xy.ret&&LU&&d.L0){ LU.flt=d.L0.f; LU.fx[0]=d.L0.d; if(LU.fN)lpFltSet(LU.fN,LU.flt,null,true); lpSendSet(LU); lpPersist(); }
   else if(xy.ret){ setters.fc(d.fc); updCut(); setters.dMix(d.dMix); updDelay(); }
   xyDraw(); if(LU)lpMixUI();      // the strip's own knobs show where it ended
@@ -8880,7 +8892,8 @@ function foldView(){      // after load and after every Phone / Full view switch
     for(const S of cand){ bigSOver=S; lockWidth(); list.forEach(d=>foldSet(d,false)); foldRefit(); ['synth','effects'].forEach(id=>{ const d=fold.D.find(x=>x.id===id); d&&foldSet(d,true); }); foldRefit(); if(foldFits(fold.D.find(x=>x.id==='effects')))break; }
     list.forEach(d=>foldSet(d,false)); foldRefit();
   }
-  list.forEach(d=>{ if(d.id in fold.mem){ foldSet(d,!!fold.mem[d.id]); foldRefit(); return; } foldSet(d,true); foldRefit(); if(!d.always&&!bigFloor&&!foldFits(d)){ foldSet(d,false); foldRefit(); } });      // always: open unless the person folded it (the scope)
+  list.forEach(d=>{ if(PHONE&&d.id==='pattern'&&foldBucket()==='phone'){ foldSet(d,false); foldRefit(); return; }      // owner 14 Dec: the phone's PATTERN panel always starts folded (it lives under •••); a saved 'open' made the synth page very busy
+    if(d.id in fold.mem){ foldSet(d,!!fold.mem[d.id]); foldRefit(); return; } foldSet(d,true); foldRefit(); if(!d.always&&!bigFloor&&!foldFits(d)){ foldSet(d,false); foldRefit(); } });      // always: open unless the person folded it (the scope)
   scrollTo(0,y); window.__fold=fold.D.filter(use).map(d=>d.id+':'+(d.open?'open':'shut')).join(' ');      // only the bars of this layout, in page order
   if(PHONE)setTimeout(()=>{ try{ mixFocusUpd(); }catch(e){} },0);      // a saved loop may already be showing its mixer
 }
@@ -8994,10 +9007,10 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
     const items=[['tapBtn','Tap tempo',1],['pasteBtn','Paste link'],['clipBtn','Clip'],['fsBtn','Full screen'],['viewBtn','Full view'],['resetBtn','Reset'],['shareBtn','Share',0,1],['seqUndo','Undo',0,1],['seqRec','Rec notes',0,1],['fpatBtn','Pattern',0,1]]; if(document.documentElement.classList.contains('ptOn'))items.unshift(items.pop());      // [id, label, stay open, phone drum page only]
     const close=()=>{ menu.hidden=true; mb.setAttribute('aria-expanded','false'); };
     mb.onclick=e=>{ e.stopPropagation(); if(!menu.hidden){close();return;}
-      menu.innerHTML=''; items.forEach(([id,txt,stay,dg])=>{ const o=$(id); if(!o||(dg&&!document.body.classList.contains('dgon'))||(id==='clipBtn'&&(o.style.display==='none'||o.hidden)))return;
+      menu.innerHTML=''; items.forEach(([id,txt,stay,dg])=>{ const o=$(id); if(!o||(dg&&!PHONE)||(id==='clipBtn'&&(o.style.display==='none'||o.hidden)))return;
         if(window.__PLUGIN&&(id==='clipBtn'||id==='fsBtn'||(id==='pasteBtn'&&!document.documentElement.classList.contains('nshare'))))return;      // the app has no CLIP / full screen; PASTE LINK only with its share sheet   // CLIP only when the app has it switched on
         const b=document.createElement('button'); b.type='button'; b.className=mb.className;
-        if(id==='fpatBtn'&&document.documentElement.classList.contains('ptOn')){ const on=document.body.classList.contains('ptOpen'); b.className+=' ptItem'; b.innerHTML='PATTERN '+(on?'\u25B4':'\u25B8')+'<small>A B C D \u00B7 SONG \u00B7 RATE \u00B7 STEPS</small>'; b.onclick=()=>{ close(); document.body.classList.toggle('ptOpen'); }; menu.appendChild(b); return; }      // iPhone: opens / folds the pattern panel (owner 13 Dec)
+        if(id==='fpatBtn'&&document.documentElement.classList.contains('ptOn')){ const pf=fold.D.find(d=>d.id==='pattern'), dgp=document.body.classList.contains('dgon'), on=dgp?document.body.classList.contains('ptOpen'):!!(pf&&pf.open); b.className+=' ptItem'; b.innerHTML='PATTERN '+(on?'\u25B4':'\u25B8')+'<small>A B C D \u00B7 SONG \u00B7 RATE \u00B7 STEPS</small>'; b.onclick=()=>{ close(); if(dgp)document.body.classList.toggle('ptOpen'); else if(pf)foldTap(pf); }; menu.appendChild(b); return; }      // iPhone: opens / folds the pattern panel (owner 13 Dec)
         b.textContent=(o.textContent.trim()||txt).toUpperCase(); if(stay){ b.textContent='TAP TEMPO'; b.style.touchAction='manipulation'; b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); tapTempo(); sync(); }); b.onclick=e=>e.stopPropagation(); } else b.onclick=()=>{ close(); o.click(); }; menu.appendChild(b); });      // TAP listens on pointerdown like the real one, and the menu stays open
       menu.hidden=false; mb.setAttribute('aria-expanded','true'); };
     document.addEventListener('click',e=>{ if(!menu.hidden&&!mw.contains(e.target)&&e.target!==$('tapBtn'))close(); });      // TAP TEMPO clicks the real TAP: keep the menu open
