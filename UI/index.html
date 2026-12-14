@@ -917,6 +917,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #seqRec.arm{animation:recArm 1s steps(2,jump-none) infinite;box-shadow:0 0 0 2px var(--orange) inset}
   @keyframes recArm{50%{opacity:.45}}
   .phone #bigBtn,.phone #sizeCtl,.phone #wideBtn,.phone #junoTop,.phone #dmTop{display:none!important}
+  @media (pointer:coarse){ #bigBtn{display:none!important} }      /* touch screens (phone / iPad Full view): Big view off shrank the panel so far that its own button was ~14x5 px, no way back (owner 14 Dec); auto picks the size there */
   #sizeCtl{display:inline-flex;align-items:center;gap:4px;flex:none}
   #sizeCtl i{font-style:normal;font-size:12px;color:var(--dim);min-width:30px;text-align:center}
   html.big:not(.sf1) #bigBtn{background:#4a4f58;box-shadow:0 -2px 0 var(--orange) inset}
@@ -1562,7 +1563,7 @@ const DEVICE_PHONE=((matchMedia('(pointer: coarse)').matches||navigator.maxTouch
 const IPAD=!DEVICE_PHONE&&(/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)), UPRIGHT=matchMedia('(orientation: portrait)');
 document.documentElement.classList.toggle('ipad',IPAD);
 let PHONE=(()=>{ const q=new URLSearchParams(location.search).get('phone'); if(q==='1')return true; if(q==='0')return false; if(IPAD)return UPRIGHT.matches;
-  let v=null; try{ v=localStorage.getItem(VIEW_KEY); }catch(e){} return v==='phone'||(DEVICE_PHONE&&v!=='full'); })();   // v==='phone': the Simple view button on a computer
+  let v=null; try{ v=localStorage.getItem(VIEW_KEY); }catch(e){} return DEVICE_PHONE||v==='phone'; })();      // owner 14 Dec: a phone is ALWAYS the phone view (an old saved 'full' is ignored)   // v==='phone': the Simple view button on a computer
 document.documentElement.classList.toggle('phone',PHONE);
 // Big view: 'auto' (default) turns it on by itself when the normal panel would be shrunk too small to use (laptops); the button pins it on or off.
 let BIG_PREF='auto'; try{ localStorage.removeItem('dubChords106.big'); }catch(e){}      // the BIG VIEW choice is NOT remembered any more: a click on it lasts until the page is reloaded, so one accidental click can never trap the page in a bad layout (owner, 17 Nov)
@@ -7454,7 +7455,7 @@ function bigSet(on){ BIG_PREF=on?'1':'0'; lockWidth(); }
 let bigAutoT=0; addEventListener('resize',()=>{ if(PHONE||(BIG_PREF!=='auto'&&!midPlan()))return; clearTimeout(bigAutoT); bigAutoT=setTimeout(()=>{ try{ lockWidth(); }catch(e){} },150); });   // auto: re-decide when the window changes size
 // Juno / DeepMind view buttons in the header: the real ones sit in the SOUND bar, which starts folded on computers, so these press them and copy their lit state
 [['junoTop','junoView'],['dmTop','dmView']].forEach(([t,r])=>{ const tb=document.getElementById(t), rb=document.getElementById(r); if(!tb||!rb)return; tb.onclick=function(){ rb.click(); this.blur(); }; const sync=()=>tb.classList.toggle('on',rb.classList.contains('on')); new MutationObserver(sync).observe(rb,{attributes:true,attributeFilter:['class']}); sync(); });
-document.getElementById('bigBtn').onclick=function(){ bigSet(!BIG); this.blur(); };
+document.getElementById('bigBtn').onclick=function(){ if(BIG_PREF!=='auto'){ BIG_PREF='auto'; lockWidth(); foldView(); } else bigSet(!BIG); this.blur(); };      // owner 14 Dec: the 2nd click goes back to the layout the page opened with (forced on was a different, 125% layout with Juno view: no way back)
 document.getElementById('wideBtn').onclick=function(){ wideSet(!wideOn()); this.blur(); };
 let bigSOver=0;   // foldView picks the scale on big screens (the biggest at which SYNTH + EFFECTS fit open); 0 = the default below
 // Monitors 1700-2399 px wide in Big view (folding step 3, ported from d7a5de0, 16 Nov): scale = width / 1536 (at least 1.25 = as before, A- / A+ multiply it), panel laid out at the width that fills the window (1920 -> 1.25x; it was 1280 px wide with ~240 px dark strips each side). Laptops (< 1700) and 2400+ (bigK) unchanged.
@@ -7800,7 +7801,7 @@ if(/Electron\//.test(navigator.userAgent)){ document.getElementById('start').sty
   try{ matchMedia('(display-mode: fullscreen)').addEventListener('change',()=>fsSetup()); }catch(e){}
   addEventListener('pageshow',()=>fsSetup());
   const viewBtn=document.getElementById('viewBtn');   // phone <-> full panel; the sound you have now carries over the reload
-  { viewBtn.style.display=''; viewBtn.textContent=PHONE?'Full view':DEVICE_PHONE?'Phone view':'Simple view'; viewBtn.title=PHONE?'Back to the full synth panel':'The phone layout: folded panels, a bigger keyboard, a pinned sequencer';
+  { viewBtn.style.display=DEVICE_PHONE?'none':''; viewBtn.textContent=PHONE?'Full view':DEVICE_PHONE?'Phone view':'Simple view'; viewBtn.title=PHONE?'Back to the full synth panel':'The phone layout: folded panels, a bigger keyboard, a pinned sequencer';
     const label=()=>{ viewBtn.textContent=PHONE?'Full view':DEVICE_PHONE?'Phone view':'Simple view'; viewBtn.title=PHONE?'Back to the full synth panel':'The phone layout: folded panels, a bigger keyboard, a pinned sequencer'; };
     // Switched in place, no reload: the sound keeps playing, nothing has to be tapped again, and every setting (patch, drums, pattern, loops, Juno / DeepMind view) simply stays.
     viewBtn.onclick=()=>{ PHONE=!PHONE; try{ if(!IPAD)localStorage.setItem(VIEW_KEY,PHONE?'phone':'full'); }catch(e){}
@@ -9087,7 +9088,7 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
     const items=[['tapBtn','Tap tempo',1],['pasteBtn','Paste link'],['clipBtn','Clip'],['fsBtn','Full screen'],['viewBtn','Full view'],['resetBtn','Reset'],['shareBtn','Share',0,1],['seqUndo','Undo',0,1],['seqRec','Rec notes',0,1],['fpatBtn','Pattern',0,1]]; if(document.documentElement.classList.contains('ptOn'))items.unshift(items.pop());      // [id, label, stay open, phone drum page only]
     const close=()=>{ menu.hidden=true; mb.setAttribute('aria-expanded','false'); };
     mb.onclick=e=>{ e.stopPropagation(); if(!menu.hidden){close();return;}
-      menu.innerHTML=''; items.forEach(([id,txt,stay,dg])=>{ const o=$(id); if(!o||(dg&&!PHONE)||(id==='clipBtn'&&(o.style.display==='none'||o.hidden)))return;
+      menu.innerHTML=''; items.forEach(([id,txt,stay,dg])=>{ const o=$(id); if(!o||(dg&&!PHONE)||(id==='viewBtn'&&DEVICE_PHONE)||(id==='clipBtn'&&(o.style.display==='none'||o.hidden)))return;
         if(window.__PLUGIN&&(id==='clipBtn'||id==='fsBtn'||(id==='pasteBtn'&&!document.documentElement.classList.contains('nshare'))))return;      // the app has no CLIP / full screen; PASTE LINK only with its share sheet   // CLIP only when the app has it switched on
         const b=document.createElement('button'); b.type='button'; b.className=mb.className;
         if(id==='fpatBtn'&&document.documentElement.classList.contains('ptOn')){ const pf=fold.D.find(d=>d.id==='pattern'), dgp=document.body.classList.contains('dgon'), on=dgp?document.body.classList.contains('ptOpen'):!!(pf&&pf.open); b.className+=' ptItem'; b.innerHTML='PATTERN '+(on?'\u25B4':'\u25B8')+'<small>A B C D \u00B7 SONG \u00B7 RATE \u00B7 STEPS</small>'; b.onclick=()=>{ close(); if(dgp)document.body.classList.toggle('ptOpen'); else if(pf)foldTap(pf); }; menu.appendChild(b); return; }      // iPhone: opens / folds the pattern panel (owner 13 Dec)
