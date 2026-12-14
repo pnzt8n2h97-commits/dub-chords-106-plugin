@@ -460,6 +460,17 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
     html.phone .lmix .lk .rk{width:32px;height:32px}html.phone .lmix .lk em,html.phone .lmix .lname{display:none}html.phone .lmix .lk span{font-size:8px;letter-spacing:.06em}
     html.phone .lmix .lk.lamp::before{margin-left:12px}html.phone .lmix .lflt.lamp::before{top:1px}
   }
+  /* empty channel on the phone (owner 14 Dec) */
+  #loopMix .lghost{display:none}
+  html.phone body[data-nav="rec"] #loopMix .lghost,html.phone body[data-nav="mix"] #loopMix .lghost{display:flex;min-height:min(420px,calc(100svh - 470px));border:1px dashed #3A3F47;background:#1d2024;box-shadow:none;opacity:.9;gap:10px;padding:10px 6px}
+  #loopMix .lghost .lgn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#8B929C;border:1px solid #3A3F47}
+  #loopMix .lghost .lgw{width:90%;height:34px;border-radius:6px;background:#0d0f11;border:1px solid #2a2e35}
+  #loopMix .lghost i{display:block;width:28px;height:28px;border-radius:50%;border:3px solid #2f343b}
+  #loopMix .lghost .lgl{font-size:9px;font-weight:800;letter-spacing:.12em;color:#4d535b}
+  #loopMix .lghost .lgf{flex:1;width:8px;min-height:80px;border-radius:4px;background:#0d0f11;border:1px solid #2a2e35}
+  #loopMix .lghost .lgt::before{content:"EMPTY";font-size:10px;font-weight:800;letter-spacing:.12em;color:#5A616B}
+  #loopMix .lghost.rec{border-color:#C9483A}#loopMix .lghost.rec .lgt::before{content:"● RECORDING";color:#E0573F}#loopMix .lghost.rec .lgn{border-color:#C9483A;color:#E0573F}
+  @keyframes lgpulse{50%{opacity:.45}}#loopMix .lghost.rec .lgt{animation:lgpulse 1s infinite}
   .lmix .lms{display:flex;gap:4px;margin:2px 0}
   .lmix .lxy{margin:4px 0 0;padding:0 8px;height:24px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#e9edf0;background:#2f373d;border:1px solid #46525a}.lmix .lxy:active,.lmix .lxy.on{background:#f2b632;color:#1a1d20;border-color:#f2b632}
   #xyPanel.lay{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%);width:min(440px,94vw)!important;max-width:94vw;max-height:94vh;max-height:94svh;text-align:center}#xyPanel.lay .xypad{width:100%;margin:2px auto 8px}#xyPanel.lay .xyrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}#xyPanel.lay .xyrow>*{margin:0}#xyPanel.lay .xymap{justify-content:center!important}#xyPanel.lay .xymap>span{flex:0 0 100%;text-align:center}#xyPanel.lay .xyread{flex:0 0 100%;text-align:center}      /* the loop pad sits in the middle of the screen on every platform (owner 14 Dec) */
@@ -5885,7 +5896,7 @@ try{ const v=+localStorage.getItem(LOOP_KEY); if(LOOP_LENS.includes(v))lp.want=v
 loopLen.value=lp.want;
 loopLen.onchange=()=>{ lp.want=+loopLen.value; try{ localStorage.setItem(LOOP_KEY,lp.want); }catch(e){} loopLen.blur(); };
 function lpSay(t){ loopStatus.textContent=t; const m=/to (\d+) BPM/.exec(t); loopStatus.dataset.short=/^Press LOOP/.test(t)?'Record a loop to add layers':m?m[1]+' BPM \u00b7 stretched \u00b7 tap for info':(t.length>44?t.slice(0,42)+'\u2026 tap for info':t); }      // phone: the status is one short chip, tap = the whole text
-function lpUI(){
+function lpUI(){ { const g=document.querySelector('#loopMix .lghost'); if(g)g.classList.toggle('rec',lp.state!=='idle'); }
   const st=lp.state, has=lp.layers.length>0, busy=st!=='idle', first=lp.kind==='first', lay=!first;
   loopBtn.classList.toggle('armed',st==='armed'&&first); loopBtn.classList.toggle('live',st==='recording'&&first);
   loopAdd.classList.toggle('armed',st==='armed'&&lay); loopAdd.classList.toggle('live',st==='recording'&&lay);
@@ -5953,6 +5964,9 @@ function xyLayerNow(){ try{ return xy.open&&xy.layer!=null?xy.layer:null; }catch
 function lpMixUI(){      // a console: one vertical channel strip per layer, EQ knobs (HIGH / MID / LOW) on top, M S, level fader, name
   { const xl=xyLayerNow(); if(xl!=null&&!lp.layers[xl])xyClose(); }
   loopMix.innerHTML=''; loopMix.style.display=lp.layers.length?'flex':'none';
+  if(PHONE&&!lp.layers.length){      // owner 14 Dec: before the first loop (and while it records) the phone's REC / MIX page shows an empty channel, not a blank space
+    loopMix.style.display='flex'; const g=document.createElement('div'); g.className='lmix lghost'+(lp.state!=='idle'?' rec':'');
+    g.innerHTML='<b class="lgn">1</b><span class="lgt"></span><div class="lgw"></div><i></i><i></i><i></i><span class="lgl">FILTER</span><i></i><div class="lgf"></div>'; loopMix.appendChild(g); }
   lp.layers.forEach((l,i)=>{
     if(!l.eq)l.eq=[0,0,0];
     const w=document.createElement('div'); w.className='lmix'; w.classList.toggle('dim',!lpAudible(l));
@@ -9078,7 +9092,7 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
   nav.onclick=e=>{ const b=e.target.closest('button'); if(!b)return; const k=b.dataset.nav, dr=document.body.classList.contains('drumtab'), sd=document.getElementById('seqDrums');
     if(k==='synth'||k==='drums')delete document.body.dataset.nav; else document.body.dataset.nav=k;      // MIX / REC from the drum page fold the drum grid away: it sits in the pinned bar and covered the mixer (owner 13 Dec)
     if(k==='synth'||k==='drums'){ if((k==='drums')!==dr&&sd)sd.click(); scrollTo(0,0); }
-    else{ const r=fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); const m=document.getElementById('loopMix'), t=k==='mix'&&m&&m.offsetParent?m:document.getElementById('recBarBox'); if(k==='rec')scrollTo(0,0); else t.scrollIntoView({block:'center'}); }
+    else{ const r=fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); const m=document.getElementById('loopMix'), t=k==='mix'&&m&&m.offsetParent?m:document.getElementById('recBarBox'); if(!lp.layers.length)lpMixUI(); if(k==='rec')scrollTo(0,0); else t.scrollIntoView({block:'center'}); }
     b.blur(); }; }
 // TOUCH FADERS (owner 11 Dec): see the CSS note. One handler for every fader (synth panel + loop mixer), touch and pen only.
 { const tag=document.createElement('div'); tag.id='tfTag'; tag.innerHTML='<small></small><span></span>'; document.body.appendChild(tag);
