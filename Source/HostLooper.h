@@ -128,6 +128,72 @@ public:
         for (auto& l : owned) toGrave (std::move (l));
         owned.clear();
     }
+    // SAVE EVERYTHING (owner 14 Dec): the loop layers into / out of the page's project file. 16-bit PCM, base64, same as the web page writes.
+    // dumpLoops: message thread; meta = the page's per-layer extras (tag, solo, notes) merged in by index.
+    juce::var dumpLoops (const juce::var& meta)
+    {
+        const juce::ScopedLock sl (lock); const int n = juce::jmin (count.load(), (int) owned.size()); if (n == 0) return {};
+        auto* o = new juce::DynamicObject(); o->setProperty ("bars", bars.load()); o->setProperty ("bpm0", bpm0.load()); o->setProperty ("period", loopBeats * 60.0 / bpm0.load());
+        juce::Array<juce::var> ls;
+        for (int i = 0; i < n; ++i)
+        {
+            const Layer& l = *owned[(size_t) i]; auto* e = new juce::DynamicObject();
+            if (meta.isArray() && i < meta.size()) if (auto* m = meta[i].getDynamicObject()) for (auto& pr : m->getProperties()) e->setProperty (pr.name, pr.value);
+            e->setProperty ("sr", sr); e->setProperty ("bpm", l.obpm); e->setProperty ("vol", (double) l.vol.load()); e->setProperty ("mute", l.mute.load());
+            juce::Array<juce::var> eq, fx; for (auto& g : l.strip.eq) eq.add ((double) g.load()); fx.add ((double) l.strip.sendD.load() * 100.0); fx.add ((double) l.strip.sendR.load() * 100.0);
+            e->setProperty ("eq", eq); e->setProperty ("fx", fx); e->setProperty ("flt", (double) l.strip.flt.load());
+            for (int ch = 0; ch < 2; ++ch)
+            {
+                std::vector<int16_t> q ((size_t) l.N); for (int k = 0; k < l.N; ++k) q[(size_t) k] = (int16_t) juce::jlimit (-32768, 32767, (int) std::lround (l.d[ch][(size_t) k] * 32767.0f));
+                e->setProperty (ch ? "R" : "L", juce::Base64::toBase64 (q.data(), q.size() * sizeof (int16_t)));
+            }
+            ls.add (juce::var (e));
+        }
+        o->setProperty ("layers", ls); return juce::var (o);
+    }
+    // loadLoops: message thread, only while idle. Replaces every layer with the file's (resampled to this sample rate / loop length).
+    bool loadLoops (const juce::var& o)
+    {
+        const juce::var ls = o.getProperty ("layers", {}); if (state.load() != Idle || ! ls.isArray() || ls.size() == 0) return false;
+        const juce::ScopedLock sl (lock);
+        purge(); count.store (0); for (auto& l : owned) toGrave (std::move (l)); owned.clear();
+        const double b0 = juce::jlimit (20.0, 400.0, (double) o.getProperty ("bpm0", 120.0)); const int nb = juce::jlimit (1, 64, (int) o.getProperty ("bars", 4));
+        bpm0.store (b0); spb0 = sr * 60.0 / b0; bars.store (nb); loopBeats = nb * hostBarBeats.load(); useCycle = false;
+        int n = 0;
+        for (auto& v : *ls.getArray())
+        {
+            if (n >= kMax) break;
+            auto l = std::make_shared<Layer>();
+            l->obpm = juce::jlimit (20.0, 400.0, (double) v.getProperty ("bpm", b0)); l->ospb = sr * 60.0 / l->obpm; l->pbpm.store (l->obpm);
+            l->N = juce::jmax (16, (int) std::lround (loopBeats * l->ospb));
+            bool ok = true;
+            for (int ch = 0; ch < 2 && ok; ++ch)
+            {
+                juce::MemoryOutputStream mo; ok = juce::Base64::convertFromBase64 (mo, v.getProperty (ch ? "R" : "L", {}).toString());
+                const int m = (int) (mo.getDataSize() / sizeof (int16_t)); const auto* q = static_cast<const int16_t*> (mo.getData());
+                l->d[ch].assign ((size_t) l->N + (size_t) sr, 0.0f);
+                if (! ok || m < 2) { ok = false; break; }
+                for (int k = 0; k < l->N; ++k)      // the file's samples stretched over this loop length (same tempo and sample rate = a straight copy)
+                {
+                    const double x = (double) k * m / l->N; const int a = juce::jmin ((int) x, m - 1), b = juce::jmin (a + 1, m - 1); const double f = x - a;
+                    l->d[ch][(size_t) k] = (float) ((q[a] * (1.0 - f) + q[b] * f) / 32768.0);
+                }
+            }
+            if (! ok) continue;
+            l->vol.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("vol", 1.0))); l->mute.store ((bool) v.getProperty ("mute", false));
+            owned.push_back (l); slots[(size_t) n] = l.get(); ++n;
+        }
+        count.store (n, std::memory_order_release);
+        int i = 0;
+        for (auto& v : *ls.getArray())
+        {
+            if (i >= n) break;
+            const juce::var eq = v.getProperty ("eq", {}), fx = v.getProperty ("fx", {});
+            auto at = [] (const juce::var& a, int k) { return a.isArray() && k < a.size() ? (float) (double) a[k] : 0.0f; };
+            setStrip (i++, at (eq, 0), at (eq, 1), at (eq, 2), (float) (double) v.getProperty ("flt", 0.0), at (fx, 0) / 100.0f, at (fx, 1) / 100.0f);
+        }
+        return n > 0;
+    }
     void setLayer (int i, float v, bool m)
     {
         const juce::ScopedLock sl (lock);

@@ -5549,14 +5549,16 @@ function projectBundle(){
   if(lp.layers.length&&lp.layers.every(l=>l.obuf)) b.loops={bars:lp.bars,bpm0:lp.bpm0,period:lp.period,layers:lp.layers.map(l=>Object.assign({sr:l.obuf.sampleRate,bpm:l.obpm,vol:l.vol,mute:!!l.mute,solo:!!l.solo,eq:(l.eq||[0,0,0]).slice(),fx:(l.fx||[0,0]).slice(),tag:l.tag||'',flt:l.flt||0,notes:l.notes||[],L:PRJ_B64(PRJ_I16(l.obuf.getChannelData(0))),R:PRJ_B64(PRJ_I16(l.obuf.getChannelData(1)))},l.dobuf?{DL:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(0))),DR:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(1)))}:{}))};
   return b; }
 async function projectOpen(o){      // returns true when it took over (the page reloads)
-  const nL=o.loops&&o.loops.layers&&!window.__PLUGIN?o.loops.layers.length:0, skipped=o.loops&&o.loops.layers&&window.__PLUGIN;      // the app / plugin keeps loop audio in its engine: no loops are put back there yet
-  if(!confirm('Open this project? It replaces your pattern, drums, settings and sound'+(nL?' and puts back its '+nL+' loop layer'+(nL>1?'s':''):'')+'. '+(skipped?'Its loops are not put back in the app yet (use WAV / STEMS). ':'')+'(The page reloads.)'))return true;
+  const nL=o.loops&&o.loops.layers?o.loops.layers.length:0, J=window.__J;      // the app / plugin: its engine takes the loop layers ('loopLoad')
+  if(!J&&!confirm('Open this project? It replaces your pattern, drums, settings and sound'+(nL?' and puts back its '+nL+' loop layer'+(nL>1?'s':''):'')+'. (The page reloads.)'))return true;      // the app: the person just picked the file (its web view shows no confirm boxes)
   syncMergePatches(o.patches); persistUser(); syncWriteExtra(o.extra); sessionForget();
   try{ if(typeof o.session==='string')localStorage.setItem('dubChords106.session.v1',o.session); }catch(e){}
+  if(nL&&J){ try{ localStorage.setItem('dc106tags',JSON.stringify(o.loops.layers.map(d=>d.tag||''))); }catch(e){} J.emitEvent('loopLoad',o.loops); updNote('Opening the project…'); setTimeout(()=>location.reload(),1500); return true; }
   if(nL){ try{ const db=await lpDb(), L=o.loops, rec={v:2,bars:L.bars,bpm0:L.bpm0,period:L.period,layers:L.layers.map(d=>Object.assign({},d,{L:PRJ_F32(d.L),R:PRJ_F32(d.R)},d.DL&&d.DR?{DL:PRJ_F32(d.DL),DR:PRJ_F32(d.DR)}:{}))};
       await new Promise((ok,no)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(rec,'loop'); tx.oncomplete=ok; tx.onerror=()=>no(tx.error); }); db.close(); }catch(e){ updNote('The loops could not be put back.'); } }
   location.reload(); return true; }
 document.getElementById('userExp').onclick=function(){
+  if(window.__J){ const b=projectBundle(); b.loopMeta=lp.layers.map(l=>({tag:l.tag||'',solo:!!l.solo,notes:l.notes||[]})); window.__J.emitEvent('saveProject',{json:JSON.stringify(b)}); updNote('Choose where to save the project.'); this.blur(); return; }      // the app / plugin: it adds its engine's loops and saves with its own file picker
   try{
     const blob=new Blob([JSON.stringify(projectBundle())],{type:'application/json'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='dub-chords-project-'+dstamp()+'.json';
