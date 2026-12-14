@@ -460,16 +460,12 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
     html.phone .lmix .lk .rk{width:32px;height:32px}html.phone .lmix .lk em,html.phone .lmix .lname{display:none}html.phone .lmix .lk span{font-size:8px;letter-spacing:.06em}
     html.phone .lmix .lk.lamp::before{margin-left:12px}html.phone .lmix .lflt.lamp::before{top:1px}
   }
-  /* empty channel on the phone (owner 14 Dec) */
-  #loopMix .lghost{display:none}
-  html.phone body[data-nav="rec"] #loopMix .lghost,html.phone body[data-nav="mix"] #loopMix .lghost{display:flex;min-height:min(420px,calc(100svh - 470px));border:1px dashed #3A3F47;background:#1d2024;box-shadow:none;opacity:.9;gap:10px;padding:10px 6px}
-  #loopMix .lghost .lgn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#8B929C;border:1px solid #3A3F47}
-  #loopMix .lghost .lgw{width:90%;height:34px;border-radius:6px;background:#0d0f11;border:1px solid #2a2e35}
-  #loopMix .lghost i{display:block;width:28px;height:28px;border-radius:50%;border:3px solid #2f343b}
-  #loopMix .lghost .lgl{font-size:9px;font-weight:800;letter-spacing:.12em;color:#4d535b}
-  #loopMix .lghost .lgf{flex:1;width:8px;min-height:80px;border-radius:4px;background:#0d0f11;border:1px solid #2a2e35}
-  #loopMix .lghost .lgt::before{content:"EMPTY";font-size:10px;font-weight:800;letter-spacing:.12em;color:#5A616B}
-  #loopMix .lghost.rec{border-color:#C9483A}#loopMix .lghost.rec .lgt::before{content:"● RECORDING";color:#E0573F}#loopMix .lghost.rec .lgn{border-color:#C9483A;color:#E0573F}
+  /* empty channel on the phone (owner 14 Dec): the real strip, dimmed, untouchable, EMPTY / ● RECORDING on top */
+  #loopMix .lmix.lghost{display:none}
+  html.phone body[data-nav="rec"] #loopMix .lmix.lghost,html.phone body[data-nav="mix"] #loopMix .lmix.lghost{display:flex}
+  #loopMix .lmix.lghost{pointer-events:none;border:1px dashed #3A3F47}#loopMix .lmix.lghost>*:not(.lgt){opacity:.4}
+  #loopMix .lghost .lgt::before{content:"EMPTY";font-size:10px;font-weight:800;letter-spacing:.12em;color:#8B929C}
+  #loopMix .lghost.rec{border-color:#C9483A}#loopMix .lghost.rec .lgt::before{content:"\25CF RECORDING";color:#E0573F}
   @keyframes lgpulse{50%{opacity:.45}}#loopMix .lghost.rec .lgt{animation:lgpulse 1s infinite}
   .lmix .lms{display:flex;gap:4px;margin:2px 0}
   .lmix .lxy{margin:4px 0 0;padding:0 8px;height:24px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#e9edf0;background:#2f373d;border:1px solid #46525a}.lmix .lxy:active,.lmix .lxy.on{background:#f2b632;color:#1a1d20;border-color:#f2b632}
@@ -5964,10 +5960,9 @@ function xyLayerNow(){ try{ return xy.open&&xy.layer!=null?xy.layer:null; }catch
 function lpMixUI(){      // a console: one vertical channel strip per layer, EQ knobs (HIGH / MID / LOW) on top, M S, level fader, name
   { const xl=xyLayerNow(); if(xl!=null&&!lp.layers[xl])xyClose(); }
   loopMix.innerHTML=''; loopMix.style.display=lp.layers.length?'flex':'none';
-  if(PHONE&&!lp.layers.length){      // owner 14 Dec: before the first loop (and while it records) the phone's REC / MIX page shows an empty channel, not a blank space
-    loopMix.style.display='flex'; const g=document.createElement('div'); g.className='lmix lghost'+(lp.state!=='idle'?' rec':'');
-    g.innerHTML='<b class="lgn">1</b><span class="lgt"></span><div class="lgw"></div><i></i><i></i><i></i><span class="lgl">FILTER</span><i></i><div class="lgf"></div>'; loopMix.appendChild(g); }
-  lp.layers.forEach((l,i)=>{
+  const LGH=PHONE&&!lp.layers.length, list=LGH?[{eq:[0,0,0],fx:[0,0],flt:0,vol:1,mute:false,solo:false,tag:'LAYER',ghost:1}]:lp.layers;      // owner 14 Dec: before the first loop the phone shows a REAL strip, dimmed (EMPTY / ● RECORDING)
+  if(LGH)loopMix.style.display='flex';
+  list.forEach((l,i)=>{
     if(!l.eq)l.eq=[0,0,0];
     const w=document.createElement('div'); w.className='lmix'; w.classList.toggle('dim',!lpAudible(l));
     const eqSet=(k,v)=>{ l.eq[k]=v; if(l.eqN)lpEqSet(l.eqN,l.eq); lpPersist(); };
@@ -6002,6 +5997,7 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     LP_TAGS.forEach(t=>{ const o=document.createElement('option'); o.value=o.textContent=t; tg.appendChild(o); }); tg.value=l.tag||'SYNTH';
     tg.onchange=()=>{ l.tag=tg.value; lpPersist(); lpStackUI(); tg.blur(); }; nm.appendChild(tg);
     w.append(wc,eqg,fk,fxr,ms,val,fd,nm);
+    if(l.ghost){ w.classList.add('lghost'); w.classList.toggle('rec',lp.state!=='idle'); const t=document.createElement('span'); t.className='lgt'; w.prepend(t); }
     loopMix.appendChild(w);
   });
   lpStackUI();
@@ -6331,6 +6327,7 @@ async function lpMix(dry){
   const g=pk>0?Math.pow(10,-1/20)/pk:1; for(let i=0;i<N;i++){ L[i]*=g; R[i]*=g; }      // peak at -1 dBFS
   return encodeWav24(L,R,sr);
 }
+[loopBtn,loopAdd].forEach(b=>b.addEventListener('click',()=>{ if(PHONE&&!IPAD&&document.body.dataset.nav!=='rec'){ const r=document.querySelector('#pnav [data-nav="rec"]'); if(r)r.click(); } },true));      // owner 14 Dec: recording on the phone always shows the clean REC page
 loopBtn.addEventListener('click',e=>{ if(lp.layers.length){ e.stopImmediatePropagation(); loopAdd.click(); loopBtn.blur(); } },true);      // a loop exists: the big button is + LAYER (also in the app, whose own onclick it skips)
 loopBtn.onclick=()=>{ if(lp.state==='idle')lpStart('first'); else if(lp.kind==='first'&&lp.state!=='tail')lpCancel(); loopBtn.blur(); };
 loopAdd.onclick=()=>{ if(lp.state==='idle')lpStart('layer'); else if(lp.kind==='layer'&&lp.state!=='tail')lpCancel('Cancelled. The loop keeps playing.'); loopAdd.blur(); };
