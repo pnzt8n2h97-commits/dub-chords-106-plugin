@@ -640,6 +640,22 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone #loopWav,html.phone #loopMid,html.phone #loopStems,html.phone #loopFx{order:7!important;flex:1 1 18%!important}
   html.phone #packBtn,html.phone #loopKeep{order:8!important;flex:1 1 40%!important}
   html.phone #recBarBox[data-mode=loop] .recmid{order:9}
+  /* RECORD on the iPhone (owner 14 Dec, mock-up rec-mock2): row 1 LOOP | REC + big red LOOP + bars; row 2 PLAY UNDO + LAYER EXPORT ⋯; one-line status; EXPORT opens WAV MIDI STEMS WET SAMPLE PACK KEEP DRY, ⋯ opens CLICK CLEAR */
+  .rexp,.rmore{display:none}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] .rexp,html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmore{display:flex!important;order:7!important;flex:1 1 22%!important;min-height:48px;padding:0 4px;font-size:12px;align-items:center;justify-content:center;flex-direction:row!important;font-weight:800;letter-spacing:.04em}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] .rexp{background:linear-gradient(#2f5a45,#244a37);border-color:#3fd36a;color:#c8f5d6}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] .rexp.on,html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmore.on{outline:2px solid #f2b632}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmore{flex:0 0 40px!important;order:8!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmode{flex:0 0 108px!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopBtn{order:2!important;flex:1 1 90px!important;min-height:64px;font-size:17px;padding:0 6px}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopLen{order:3!important;flex:0 0 80px!important;padding:0 4px}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopPlay,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopUndo,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopAdd{flex:1 1 15%!important;padding:0 2px}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopPlay{order:4!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopUndo{order:5!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopAdd{order:6!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopClear,html.phone:not(.ipad) #recBarBox[data-mode=loop] #clickBtn{display:none!important;order:9!important;flex:1 1 40%!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop].mvOpen #loopClear,html.phone:not(.ipad) #recBarBox[data-mode=loop].mvOpen #clickBtn{display:flex!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopWav,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopMid,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopStems,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopFx,html.phone:not(.ipad) #recBarBox[data-mode=loop] #packBtn,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopKeep{display:none!important;order:9!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop].xpOpen #loopWav,html.phone:not(.ipad) #recBarBox[data-mode=loop].xpOpen #loopMid,html.phone:not(.ipad) #recBarBox[data-mode=loop].xpOpen #loopStems,html.phone:not(.ipad) #recBarBox[data-mode=loop].xpOpen #loopFx{display:flex!important;flex:1 1 20%!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop].xpOpen #packBtn,html.phone:not(.ipad) #recBarBox[data-mode=loop].xpOpen #loopKeep{display:flex!important;flex:1 1 40%!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] .recmid.m-loop{order:10!important;flex:1 1 100%}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopStatus:not(.full){font-size:0;text-align:center;background:#262a2f;border-radius:10px;padding:7px 10px;color:#aab3ba}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopStatus:not(.full)::before{content:attr(data-short);font:700 11px system-ui,sans-serif;letter-spacing:.03em}
   /* iPad upright (owner 11 Dec photo: empty space under the sounds column): sounds full width on top (9 banks in one row), then CHORDS left | PLAY TRICKS + SYNTH VIEW right */
   html.ipad .sndc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px}
   html.ipad .sndc>.blk:first-child{grid-column:1/-1}
@@ -1458,6 +1474,7 @@ html.ipad.phone #viewBtn{display:none!important}
     <button id="loopClear" class="m-loop recdl" disabled title="Remove the whole loop">CLEAR</button>
     <button id="loopWav" class="m-loop recdl" disabled title="Download all layers mixed together (at the mixer levels and EQ) as one WAV">WAV</button><button id="loopMid" class="m-loop recdl" disabled title="Download the notes of every layer as one MIDI loop (muted layers left out)">MIDI</button>
     <button id="loopStems" class="m-loop recdl" disabled title="Download every layer as its own WAV, in one zip, at the level it was recorded">STEMS</button><button id="loopFx" class="m-loop recdl fxwd" title="WET: WAV / STEMS as you hear them. Tap for DRY: no chorus, flanger, delay or reverb. Only layers recorded with KEEP DRY on have a dry copy; the others stay wet">WET</button><button id="loopKeep" class="m-loop recdl keepdry" aria-pressed="false" title="KEEP DRY: while on, every new layer also keeps a dry copy (no chorus, flanger, delay or reverb) for a DRY download. Off by default: it doubles the memory a layer takes">KEEP DRY</button>
+    <button id="recExpBtn" type="button" class="m-loop recdl rexp" title="EXPORT: WAV, MIDI, STEMS, WET / DRY, SAMPLE PACK, KEEP DRY">&#10515; EXPORT</button><button id="recMoreBtn" type="button" class="m-loop recdl rmore" title="More: CLICK and CLEAR" aria-label="More">&#8943;</button>
     <button id="clickBtn" class="recdl on" title="Click: a metronome you hear while you record (REC, LOOP and the sequencer's REC). The count-in before a recording always plays. The click is never in the recording.">CLICK</button>
   </div>
   <div id="lpStack" style="display:none" aria-label="Loop layers"></div>
@@ -5849,7 +5866,7 @@ const loopStatus=document.getElementById('loopStatus'), loopProg=document.queryS
 try{ const v=+localStorage.getItem(LOOP_KEY); if(LOOP_LENS.includes(v))lp.want=v; }catch(e){}
 loopLen.value=lp.want;
 loopLen.onchange=()=>{ lp.want=+loopLen.value; try{ localStorage.setItem(LOOP_KEY,lp.want); }catch(e){} loopLen.blur(); };
-function lpSay(t){ loopStatus.textContent=t; }
+function lpSay(t){ loopStatus.textContent=t; const m=/to (\d+) BPM/.exec(t); loopStatus.dataset.short=m?m[1]+' BPM \u00b7 stretched \u00b7 tap for info':(t.length>44?t.slice(0,42)+'\u2026 tap for info':t); }      // phone: the status is one short chip, tap = the whole text
 function lpUI(){
   const st=lp.state, has=lp.layers.length>0, busy=st!=='idle', first=lp.kind==='first', lay=!first;
   loopBtn.classList.toggle('armed',st==='armed'&&first); loopBtn.classList.toggle('live',st==='recording'&&first);
@@ -8791,6 +8808,10 @@ const FOLD_BIG={synth:0,effects:1,sound:2,pattern:3,record:4,keys:5};      // or
 const FOLD_PRIO={steps:[9,0],pattern:[1,2],scope:[0,9],sound:[2,1],record:[3,3],synth:[9,4],effects:[9,5],keys:[9,6]};      // [phone, computer]: the order blocks are tried in on opening
 function foldSet(d,on){ d.open=on; d.els().forEach(e=>e.classList.toggle('fz',!on)); const b=d.bar||d.btn; if(b){ b.classList.toggle('on',on); b.setAttribute('aria-expanded',on); const t=b.querySelector('.ftri'); if(t)t.textContent=on?'▾':'▸'; } }
 function foldRefit(){ try{ if(PHONE)fit(); else mainFit(); }catch(e){} try{ simpleFit(); }catch(e){} try{ if(!PHONE&&document.documentElement.classList.contains('jline'))junoFit(); }catch(e){} }      // Juno / DeepMind view: refit the one-row panel after a fold change (EFFECTS open used to leave it wrapped in two rows)
+(function(){ const bx=document.getElementById('recBarBox'), ex=document.getElementById('recExpBtn'), mo=document.getElementById('recMoreBtn'), st=document.getElementById('loopStatus'); if(!bx||!ex||!mo)return;
+  const sync=()=>{ ex.classList.toggle('on',bx.classList.contains('xpOpen')); mo.classList.toggle('on',bx.classList.contains('mvOpen')); };
+  ex.onclick=()=>{ bx.classList.toggle('xpOpen'); bx.classList.remove('mvOpen'); sync(); ex.blur(); }; mo.onclick=()=>{ bx.classList.toggle('mvOpen'); bx.classList.remove('xpOpen'); sync(); mo.blur(); };
+  if(st)st.onclick=()=>st.classList.toggle('full'); })();      // iPhone RECORD: EXPORT and ⋯ open their buttons, the status line is one line (tap = all of it) (owner 14 Dec)
 function foldMake(){
   if(fold.made)return; fold.made=true;
   const seqtop=document.querySelector('#seq .seqtop'), KEEP_P=['.tbT','.tbMore','.tbBr','.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#shareBtn','#pasteBtn','.fpat','#seqSnd','#seqDrums'], KEEP_C=['.tbT','.tbMore','.tbBr','.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#seqSlots','#pasteBtn','.fpat','#seqSnd','#seqDrums','#stepsBtn'];
