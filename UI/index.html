@@ -649,6 +649,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone:not(.ipad) #recBarBox[data-mode=loop] .rexp.on,html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmore.on{outline:2px solid #f2b632}
   html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmore{flex:0 0 40px!important;order:8!important}
   html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmode{flex:0 0 108px!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopBtn{order:2!important;flex:1 1 90px!important;min-height:64px;font-size:17px;padding:0 6px}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop]:has(.rmode[style*="none"]) #loopBtn{flex:1 1 calc(100% - 96px)!important}      /* the app has no LOOP | REC switch: the big LOOP fills row 1 beside the bars, so PLAY UNDO + LAYER EXPORT ⋯ stay together on row 2 */
   html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopLen{order:3!important;flex:0 0 80px!important;padding:0 4px}
   html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopPlay,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopUndo,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopAdd{flex:1 1 15%!important;padding:0 2px}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopPlay{order:4!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopUndo{order:5!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopAdd{order:6!important}
   html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopClear,html.phone:not(.ipad) #recBarBox[data-mode=loop] #clickBtn{display:none!important;order:9!important;flex:1 1 40%!important}
