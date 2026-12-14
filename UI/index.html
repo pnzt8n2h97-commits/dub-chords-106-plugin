@@ -1058,6 +1058,8 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #pnav{display:none}
   html.phone #pnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;background:#1c1e22;border-top:1px solid #3a3f47;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);gap:6px}
   html.phone body{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
+  html.phone .kbrow{bottom:calc(var(--kbLift,0px) + var(--navH,0px));padding-bottom:6px}
+  @media (orientation:portrait) and (max-height:700px){ html.phone:not(.ipad) .keys{height:104px} }      /* short phone screens: the keys sit above the bottom bar now, so they get shorter to keep the knobs on the first screen */
   #pnav button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 5px;border-radius:12px;font:800 11px "Helvetica Neue",Arial;letter-spacing:.14em;color:#9aa0a8;position:relative}
   #pnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2} #pnav i{width:22px;height:22px;border-radius:50%;background:#e0463c;box-shadow:0 0 0 2px #5a1d19;margin:1px}
   html.phone body[data-nav] #dgrid,html.phone body[data-nav].dgon #drumRow{display:none!important}
@@ -9149,7 +9151,7 @@ function recTop(){      // owner 14 Dec: the REC page scrolls so the red LOOP bu
 // Phone keyboard vs Safari's own bars (16 Nov fix): when Safari covers the bottom of the page (its bottom bar over the layout viewport), lift the pinned keyboard
 // by the covered part, so the keys end where the visible screen ends. visualViewport = what is visible; 0 everywhere else (home-screen app, computers, Chrome).
 { const vv=window.visualViewport, de=document.documentElement;
-  const lift=()=>{ let l=0; if(PHONE&&vv&&Math.abs((vv.scale||1)-1)<.01)l=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)); de.style.setProperty('--kbLift',l+'px'); window.__kbLift=l; };
+  const lift=()=>{ let l=0; if(PHONE&&vv&&Math.abs((vv.scale||1)-1)<.01)l=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)); const nv=document.getElementById('pnav'); de.style.setProperty('--navH',(PHONE&&nv?nv.offsetHeight:0)+'px'); de.style.setProperty('--kbLift',l+'px'); window.__kbLift=l; };      // the keys sit on top of the SYNTH/DRUMS/MIX/REC bar, not under it (owner 14 Dec)
   if(vv){ vv.addEventListener('resize',lift); vv.addEventListener('scroll',lift); } addEventListener('resize',lift); addEventListener('orientationchange',()=>setTimeout(lift,250)); lift(); }
 </script>
 <div id="betaPop"><a href="/beta" target="_blank" rel="noopener">Get the free beta plugin &rarr;</a><button type="button" aria-label="Close">&times;</button></div>
