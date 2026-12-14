@@ -146,6 +146,7 @@ void DubChordsProcessor::updateFx (double tempo)
     chorus.set (settings.i (chMode), settings[chMix], settings[chDepth], settings[chRate]);
     flanger.set (settings.i (flMode), settings[flDepth], settings[flFb], settings[flMix]);
     delay.set (delaySettings (tempo));
+    looper.setDelay (delaySettings (tempo));      // the loop mixer's delay copies the synth's
     reverb.request (settings[rSize], settings[rDamp]);
     master.setVol (settings[vol] * std::pow (10.0f, settings[boost] / 20.0f));   // Volume x Boost (app: masterGain)
     rPreT.target = settings[rPre];

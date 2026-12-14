@@ -67,6 +67,8 @@ public:
     }                                                    // audio thread: the app's own clock went back to 0
     double playingLoop (double& origin) const { origin = originPpq; return wasPlaying && count.load() > 0 ? loopBeats : 0.0; }   // audio thread: length in beats of the loop now running (0 = none)
     std::atomic<double> bpm0 { 120 };
+    std::atomic<bool> loopThrow { false };                                        // the page's loop XY THROW strip is held
+    void setDelay (const DubDelay::Settings& s) { fx.setDelay (s, loopThrow.load()); }   // audio thread, every block: the synth's dub delay settings
 
     HostLooper() : worker (*this) {}
     ~HostLooper() { abortStretch.store (true); worker.stopThread (30000); }
@@ -236,7 +238,7 @@ public:
         if (! any) return false;
         if (sends)
         {
-            auto f = std::make_unique<loopmix::SendFx>(); f->prepare (sr, B);
+            auto f = std::make_unique<loopmix::SendFx>(); f->ds = fx.ds; f->prepare (sr, B); f->setDelay (fx.ds, false);
             std::vector<float> z0 ((size_t) B, 0.0f), z1 ((size_t) B, 0.0f), z2 ((size_t) B, 0.0f), z3 ((size_t) B, 0.0f), o0 ((size_t) B), o1 ((size_t) B);
             for (int t = 0; t < 600 && f->irLength() == 0; ++t) { std::fill (z2.begin(), z2.end(), 0.0f); std::fill (z3.begin(), z3.end(), 0.0f); f->process (z0.data(), z1.data(), z2.data(), z3.data(), o0.data(), o1.data(), 64, bpm0.load()); juce::Thread::sleep (5); }      // the convolver loads its IR on a background thread
             f->reset();

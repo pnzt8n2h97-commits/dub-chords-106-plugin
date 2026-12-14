@@ -4053,6 +4053,23 @@ function bgKeepAlive(){
       ms.setActionHandler('pause',()=>{ try{ releaseAll(); ctx.suspend(); }catch(e){} ms.playbackState='paused'; }); }
   }catch(e){}
 }
+function dlySides(c,inNode,outNode){      // the dub delay's two lines (Mono / Stereo / Ping-pong / Tape), in context c: the synth's and the loop mixer's copy are built here
+  const sides=[0,1].map(()=>{
+    const inG=c.createGain(), del=c.createDelay(5), lp=c.createBiquadFilter(), hp=c.createBiquadFilter();
+    lp.type='lowpass'; hp.type='highpass'; hp.frequency.value=180;
+    const self=c.createGain(), cross=c.createGain(), out=c.createGain(), pan=c.createStereoPanner();
+    const clean=c.createGain(), sat=c.createWaveShaper(), wear=c.createBiquadFilter(), thin=c.createBiquadFilter(), tape=c.createGain(), sum=c.createGain(), wob=c.createGain();
+    if(!dlySides.curve){ const t=new Float32Array(2049); for(let i=0;i<2049;i++){ const x=i/1024-1; t[i]=Math.tanh(TAPE_DRIVE*x)/TAPE_DRIVE; } dlySides.curve=t; }      // the tape saturation curve, made once
+    sat.curve=dlySides.curve; sat.oversample='2x'; wear.type='lowpass'; wear.frequency.value=3000; wear.Q.value=-3; thin.type='highpass'; thin.frequency.value=120; thin.Q.value=-3; tape.gain.value=0; wob.gain.value=0;   // Q -3 dB = no peak, so these two never add loop gain
+    inNode.connect(inG); inG.connect(del); del.connect(lp); lp.connect(hp);
+    hp.connect(clean); clean.connect(sum); hp.connect(sat); sat.connect(wear); wear.connect(thin); thin.connect(tape); tape.connect(sum);
+    sum.connect(self); sum.connect(cross); sum.connect(out); out.connect(pan); pan.connect(outNode);
+    wob.connect(del.delayTime);                                   // wow + flutter, in seconds; 0 unless Tape
+    return {inG,del,lp,hp,self,cross,out,pan,clean,tape,wob};
+  });
+  sides.wow=TAPE_WOW.map(([hz,sec])=>{ const o=c.createOscillator(), g=c.createGain(); o.frequency.value=hz; g.gain.value=sec; o.connect(g); sides.forEach(sd=>g.connect(sd.wob)); o.start(); return o; });
+  { const [L,R]=sides; L.self.connect(L.del); R.self.connect(R.del); L.cross.connect(R.del); R.cross.connect(L.del); }
+  return sides; }
 function ensureAudio(){
   if(ctx){ if(ctx.state==='suspended')ctx.resume(); return; }
   try{ if(navigator.audioSession)navigator.audioSession.type='playback'; }catch(e){}   // iOS 17+: sound even with the silent switch on
@@ -4090,23 +4107,10 @@ function ensureAudio(){
   // Tape = Mono routing through a tape path: every pass is soft-clipped (tanh) and loses top (low-pass 3 kHz) and bottom (high-pass 120 Hz), the delay time wobbles (wow + flutter),
   // and when high Feedbk makes the echoes run away the soft clip holds them at a steady level instead of letting them grow.
   // In the other modes the tape path and the wobble are at gain 0 and the clean path at 1, so they sound exactly as before.
-  const tapeCurve=new Float32Array(2049); for(let i=0;i<2049;i++){ const x=i/1024-1; tapeCurve[i]=Math.tanh(TAPE_DRIVE*x)/TAPE_DRIVE; }
+
   n.dSend=ctx.createGain(); n.dOut=ctx.createGain();
   n.post.connect(n.dSend);
-  n.dSide=[0,1].map(()=>{
-    const inG=ctx.createGain(), del=ctx.createDelay(5), lp=ctx.createBiquadFilter(), hp=ctx.createBiquadFilter();
-    lp.type='lowpass'; hp.type='highpass'; hp.frequency.value=180;
-    const self=ctx.createGain(), cross=ctx.createGain(), out=ctx.createGain(), pan=ctx.createStereoPanner();
-    const clean=ctx.createGain(), sat=ctx.createWaveShaper(), wear=ctx.createBiquadFilter(), thin=ctx.createBiquadFilter(), tape=ctx.createGain(), sum=ctx.createGain(), wob=ctx.createGain();
-    sat.curve=tapeCurve; sat.oversample='2x'; wear.type='lowpass'; wear.frequency.value=3000; wear.Q.value=-3; thin.type='highpass'; thin.frequency.value=120; thin.Q.value=-3; tape.gain.value=0; wob.gain.value=0;   // Q -3 dB = no peak, so these two never add loop gain
-    n.dSend.connect(inG); inG.connect(del); del.connect(lp); lp.connect(hp);
-    hp.connect(clean); clean.connect(sum); hp.connect(sat); sat.connect(wear); wear.connect(thin); thin.connect(tape); tape.connect(sum);
-    sum.connect(self); sum.connect(cross); sum.connect(out); out.connect(pan); pan.connect(n.dOut);
-    wob.connect(del.delayTime);                                   // wow + flutter, in seconds; 0 unless Tape
-    return {inG,del,lp,hp,self,cross,out,pan,clean,tape,wob};
-  });
-  n.dWow=TAPE_WOW.map(([hz,sec])=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=hz; g.gain.value=sec; o.connect(g); n.dSide.forEach(sd=>g.connect(sd.wob)); o.start(); return o; });
-  { const [L,R]=n.dSide; L.self.connect(L.del); R.self.connect(R.del); L.cross.connect(R.del); R.cross.connect(L.del); }
+  n.dSide=dlySides(ctx,n.dSend,n.dOut); n.dWow=n.dSide.wow;
   n.dOut.connect(n.mDryB); n.mDryB.connect(n.master); n.dOut.connect(n.flSrcPost);
 
   n.rSend=ctx.createGain(); n.rSend.gain.value=P.rMix; n.rIn=ctx.createGain(); n.conv=ctx.createConvolver(); n.rOut=ctx.createGain(); n.rOut.gain.value=REV_OUT;
@@ -4235,15 +4239,10 @@ function fxFlush(){
 }
 // Tape delay mode: soft-clip drive (ceiling = 1/drive), output make-up after the loop (the clip makes the echoes quieter), feedback scale (1: the loop filters already peak about +2 dB at the Tone frequency, so Feedbk above ~0.8 runs away, as in the other modes, but here the soft clip holds it) and the wobble oscillators [Hz, seconds of delay-time swing]
 const TAPE_DRIVE=9, TAPE_OUT=2.2, TAPE_FB=1, TAPE_WOW=[[.43,.0022],[1.1,.0006],[6.3,.00006]];
-function updDelay(instant){
-  if(!ctx)return;
-  updFlanger();
-  const now=ctx.currentTime, tc=instant?0.001:.12, g=.02;
-  const tl=clamp(60/P.bpm*DIVS[P.div],.01,4.9);
-  const tr=clamp(60/P.bpm*DIVS[P.divR==='= L'?P.div:P.divR],.01,4.9);
-  const fb=ctx.currentTime<fxCutUntil?0:throwing?Math.max(P.dFb,.88):P.dFb, mode=P.dMode, w=P.dWidth;      // fb is 0 while fxFlush() is letting the old echoes drain
-  const [L,R]=nodes.dSide, isTape=mode==='Tape';
-  nodes.dSide.forEach(sd=>{ sd.clean.gain.setTargetAtTime(isTape?0:1,now,.02); sd.tape.gain.setTargetAtTime(isTape?1:0,now,.02); sd.wob.gain.setTargetAtTime(isTape?1:0,now,.3); });
+function dlyApply(sides,now,tc,fb){      // the dub delay's settings onto a pair of delay lines (the synth's, or the loop mixer's copy)
+  const g=.02, mode=P.dMode, w=P.dWidth, tl=clamp(60/P.bpm*DIVS[P.div],.01,4.9), tr=clamp(60/P.bpm*DIVS[P.divR==='= L'?P.div:P.divR],.01,4.9);
+  const [L,R]=sides, isTape=mode==='Tape';
+  sides.forEach(sd=>{ sd.clean.gain.setTargetAtTime(isTape?0:1,now,.02); sd.tape.gain.setTargetAtTime(isTape?1:0,now,.02); sd.wob.gain.setTargetAtTime(isTape?1:0,now,.3); });
   // slow glide on time changes = tape-style pitch wobble
   L.del.delayTime.setTargetAtTime(tl,now,tc);
   R.del.delayTime.setTargetAtTime(mode==='Ping-pong'?tl:clamp(tr+(mode==='Stereo'?(P.dSpread||0)/1000:0),.01,4.95),now,tc);   // R offset: a few ms later on the right, so equal times still sound wide
@@ -4258,8 +4257,18 @@ function updDelay(instant){
     set(L.inG,1); set(R.inG,0); set(L.self,0); set(R.self,0); set(L.cross,fb); set(R.cross,fb);
     set(L.out,.9); set(R.out,.9); L.pan.pan.setTargetAtTime(-w,now,g); R.pan.pan.setTargetAtTime(w,now,g);
   }
+  sides.forEach(sd=>{ sd.lp.frequency.setTargetAtTime(P.dTone,now,g); sd.hp.frequency.setTargetAtTime(P.dHp,now,g); });
+}
+function updDelay(instant){
+  if(!ctx)return;
+  updFlanger();
+  const now=ctx.currentTime, tc=instant?0.001:.12, g=.02;
+  const tl=clamp(60/P.bpm*DIVS[P.div],.01,4.9);
+  const tr=clamp(60/P.bpm*DIVS[P.divR==='= L'?P.div:P.divR],.01,4.9);
+  const fb=ctx.currentTime<fxCutUntil?0:throwing?Math.max(P.dFb,.88):P.dFb, mode=P.dMode, w=P.dWidth;      // fb is 0 while fxFlush() is letting the old echoes drain
+  dlyApply(nodes.dSide,now,tc,fb);
   nodes.dSend.gain.setTargetAtTime(throwing?1:P.dMix,now,g);
-  nodes.dSide.forEach(sd=>{ sd.lp.frequency.setTargetAtTime(P.dTone,now,g); sd.hp.frequency.setTargetAtTime(P.dHp,now,g); });
+  if(lp.fx&&lp.fx.side)dlyApply(lp.fx.side,now,tc,ctx.currentTime<fxCutUntil?0:(lp.thr||throwing)?Math.max(P.dFb,.88):P.dFb);      // owner 14 Dec: the loop mixer's delay is an exact copy of the synth's (same settings, live); THROW on a loop raises its feedback the same way
 }
 let irTimer;
 function queueIR(){ if(!ctx)return; clearTimeout(irTimer); irTimer=setTimeout(()=>makeIR(),200); }      // unchanged Size / Damp: nothing to rebuild (a demo load used to freeze the page ~0.3 s here)
@@ -6041,12 +6050,13 @@ function lpIR(c){ const sr=c.sampleRate, len=Math.floor(sr*2.4), b=c.createBuffe
   for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); let lpS=0; for(let i=0;i<len;i++){ const t=i/sr, env=Math.exp(-t*2.6)*(t<.012?t/.012:1); lpS+=(rnd()-lpS)*(.55-.4*Math.min(1,t/2.4)); d[i]=lpS*env; } }
   let e=0; for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++)e+=d[i]*d[i]; } const k=Math.sqrt(2*.25/e); for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++)d[i]*=k; }      // energy .25 per ear: REVERB 100 % comes back ~6 dB under the dry layer
   return b; }
-function lpFxGraph(c,out){      // the shared send effects in context c (live or offline); returns {dIn,rIn}
-  const dIn=c.createGain(), hp=c.createBiquadFilter(), dl=c.createDelay(2), fb=c.createGain(), tone=c.createBiquadFilter(), d2r=c.createGain(), rIn=c.createGain(), cv=c.createConvolver(), ret=c.createGain();
-  hp.type='highpass'; hp.frequency.value=LP_FX.hp; tone.type='lowpass'; tone.frequency.value=LP_FX.lp; dl.delayTime.value=lpDelayT(); fb.gain.value=LP_FX.fb; d2r.gain.value=LP_FX.d2r; ret.gain.value=LP_FX.ret;
-  cv.buffer=lpIR(c); dIn.connect(hp); hp.connect(dl); dl.connect(tone); tone.connect(fb); fb.connect(dl); tone.connect(ret); tone.connect(d2r); d2r.connect(rIn); rIn.connect(cv); cv.connect(ret); ret.connect(out);
-  return {dIn,rIn,dl}; }
-function lpFx(){ if(!lp.fx)lp.fx=lpFxGraph(ctx,lpOut()); lp.fx.dl.delayTime.value=lpDelayT(); return lp.fx; }
+function lpFxGraph(c,out){      // the shared send effects in context c (live or offline); returns {dIn,rIn,side}. The delay is a copy of the synth's dub delay (owner 14 Dec)
+  const dIn=c.createGain(), dOut=c.createGain(), d2r=c.createGain(), rIn=c.createGain(), cv=c.createConvolver(), ret=c.createGain();
+  d2r.gain.value=LP_FX.d2r; ret.gain.value=LP_FX.ret;
+  const side=dlySides(c,dIn,dOut); dlyApply(side,0,.001,(lp.thr||throwing)?Math.max(P.dFb,.88):P.dFb);
+  cv.buffer=lpIR(c); dOut.connect(ret); dOut.connect(d2r); d2r.connect(rIn); rIn.connect(cv); cv.connect(ret); ret.connect(out);
+  return {dIn,rIn,side}; }
+function lpFx(){ if(!lp.fx)lp.fx=lpFxGraph(ctx,lpOut()); return lp.fx; }
 function lpSendSet(l){ if(!l.sD)return; const f=l.fx||[0,0]; l.sD.gain.value=f[0]/100; l.sR.gain.value=f[1]/100; }
 // A layer's buffer always spans exactly one loop: it plays at rate = its own length / the loop period. That rate is 1 for a buffer made for the
 // current tempo, and within LOOP_NUDGE of 1 while the looper follows a small tempo change without re-stretching (see lpTempo).
@@ -8607,6 +8617,7 @@ const xy={open:false,tab:'xy',ret:false,drag:null,tilt:false,tRef:null,tPos:null
 const XY_DEF={}; [...TOPDEFS,...SECTIONS.flatMap(s=>s[2]),...ARPDEFS].filter(d=>d&&d.k).forEach(d=>{ if(!XY_DEF[d.k])XY_DEF[d.k]=d; });
 const MORPH_SKIP=new Set([...PERF,'scale','rootKey','cSize','chType','vol']);
 function xyFcRange(){ const d=XY_DEF.fc||{}; return [d.min||40,d.max||16000]; }
+function lpThrow(on){ if(!!lp.thr===on)return; lp.thr=on; if(window.__J)window.__J.emitEvent('loopThrow',{on}); else updDelay(); }      // the loop delay's THROW: feedback up while held, like the synth's
 function xyL(){ return xy.layer!=null&&lp.layers[xy.layer]||null; }      // the loop layer the pad is on (null = the synth)
 function xyGet(){ const L=xyL(); if(L)return {x:((L.flt||0)+100)/200, y:clamp(((L.fx&&L.fx[0])||0)/100,0,1)}; const [lo,hi]=xyFcRange(); return {x:clamp(Math.log(P.fc/lo)/Math.log(hi/lo),0,1), y:clamp(+P.dMix||0,0,1)}; }
 const XY_THROW=.88;      // y above this = the THROW strip
@@ -8620,7 +8631,7 @@ function xyFromScreen(sx,sy){ const m=xy.map, hx=m.fx?1-sx:sx, vy=m.fy?1-sy:sy; 
 function xyEdge(){ const m=xy.map; return m.swap?(m.fy?'b':'t'):(m.fx?'l':'r'); }      // the THROW strip: the pad edge where the send is highest
 function xySet(x,y,fromTilt){
   x=clamp(x,0,1); y=clamp(y,0,1); const L=xyL();
-  if(L){ L.flt=Math.round((x*2-1)*100); if(L.fN)lpFltSet(L.fN,L.flt,null,true); if(!L.fx)L.fx=[0,0]; /* DELAY THROW on a loop: held in the top strip = its send floods to 100 %, let go = back to the dial */ const thr=y>XY_THROW&&(xy.drag||fromTilt); if(thr){ if(L._tb==null)L._tb=L.fx[0]; L.fx[0]=100; } else { L._tb=null; L.fx[0]=Math.round(Math.min(y/XY_THROW,1)*100); } lpSendSet(L); lpPersist(); { const w=loopMix.children[xy.layer]; if(w){ const f=w.querySelector('.lflt .rk'), d=w.querySelector('.lfx .lk .rk'); if(f&&f._set)f._set(L.flt); if(d&&d._set)d._set(L.fx[0]); } } xyDraw(); return; }      // owner 14 Dec: on a mixer strip the same pad moves that layer's DJ filter + delay send (left / right of the filter = dark / thin, centre = off)
+  if(L){ L.flt=Math.round((x*2-1)*100); if(L.fN)lpFltSet(L.fN,L.flt,null,true); if(!L.fx)L.fx=[0,0]; /* DELAY THROW on a loop: held in the top strip = its send floods to 100 %, let go = back to the dial */ const thr=y>XY_THROW&&(xy.drag||fromTilt); if(thr){ if(L._tb==null)L._tb=L.fx[0]; L.fx[0]=100; } else { L._tb=null; L.fx[0]=Math.round(Math.min(y/XY_THROW,1)*100); } lpThrow(!!thr); lpSendSet(L); lpPersist(); { const w=loopMix.children[xy.layer]; if(w){ const f=w.querySelector('.lflt .rk'), d=w.querySelector('.lfx .lk .rk'); if(f&&f._set)f._set(L.flt); if(d&&d._set)d._set(L.fx[0]); } } xyDraw(); return; }      // owner 14 Dec: on a mixer strip the same pad moves that layer's DJ filter + delay send (left / right of the filter = dark / thin, centre = off)
   const [lo,hi]=xyFcRange();
   setters.fc(Math.round(lo*Math.pow(hi/lo,x))); updCut();
   setters.dMix(Math.round(Math.min(y/XY_THROW,1)*100)/100);
@@ -8707,7 +8718,7 @@ function xyUp(e){
   if(!xy.drag||(e&&e.pointerId!==xy.drag.id))return; const d=xy.drag; xy.drag=null;
   if(throwing&&!xy.tilt)setThrow(false);
   const LU=xyL();
-  if(LU&&LU._tb!=null){ LU.fx[0]=LU._tb; LU._tb=null; lpSendSet(LU); lpPersist(); }      // let go of the THROW strip: back to the dial
+  if(LU&&LU._tb!=null){ LU.fx[0]=LU._tb; LU._tb=null; lpSendSet(LU); lpPersist(); } lpThrow(false);      // let go of the THROW strip: back to the dial
   if(xy.ret&&LU&&d.L0){ LU.flt=d.L0.f; LU.fx[0]=d.L0.d; if(LU.fN)lpFltSet(LU.fN,LU.flt,null,true); lpSendSet(LU); lpPersist(); }
   else if(xy.ret){ setters.fc(d.fc); updCut(); setters.dMix(d.dMix); updDelay(); }
   xyDraw(); if(LU)lpMixUI();      // the strip's own knobs show where it ended

@@ -73,6 +73,7 @@ public:
             .withEventListener ("moCfg", [this] (juce::var v) { if (proc.appMidi) proc.appMidi->outCfg (v.getProperty ("name", {}).toString(), (int) v.getProperty ("ch", 0), (bool) v.getProperty ("clock", false), (bool) v.getProperty ("one", false)); })
             .withEventListener ("pickText", [this] (juce::var) { pickText(); })
             .withEventListener ("saveProject", [this] (juce::var v) { saveProject (v.getProperty ("json", {}).toString()); })      // SAVE EVERYTHING: the page's project + this engine's loop layers, to a file the person picks (owner 14 Dec)
+            .withEventListener ("loopThrow", [this] (juce::var v) { proc.looper.loopThrow.store ((bool) v.getProperty ("on", false)); })
             .withEventListener ("loopLoad", [this] (juce::var v) { if (proc.looper.loadLoops (v)) { pushLoop (true); pushWaves (true); } })      // opening a project: its loop layers into the engine      // the page's CHOOSE FILE (patch backup): opened and read here; iOS WebKit's own file input deadlocked / lost the file (11 Dec)
             .withEventListener ("midiOpen", [this] (juce::var) { if (proc.appMidi) proc.appMidi->open(); })      // Windows plugin: ENABLE MIDI opens the devices
             .withEventListener ("btMidi",  [] (juce::var) { juce::BluetoothMidiDevicePairingDialogue::open(); })      // iOS: Bluetooth MIDI is paired from inside the app

@@ -10,6 +10,7 @@
 #include <atomic>
 #include <cmath>
 #include <vector>
+#include "DubDelay.h"
 
 namespace loopmix
 {
@@ -121,34 +122,28 @@ inline juce::AudioBuffer<float> makeIR (double sr)
 // the shared send effects: tape delay (feeds the reverb a little) + reverb
 struct SendFx
 {
-    double sr = 48000; std::vector<float> dl[2]; int w = 0; double dT = .5;
-    Biquad hp, tone; bool loaded = false;
+    double sr = 48000; bool loaded = false;
+    DubDelay dd; DubDelay::Settings ds; std::vector<float> yL, yR;      // owner 14 Dec: the loop delay is a copy of the synth's dub delay (same settings, set every block)
     juce::dsp::Convolution conv { juce::dsp::Convolution::NonUniform { 512 } };
     std::vector<float> rv[2];
     void prepare (double sampleRate, int maxBlock)
     {
-        sr = sampleRate; for (auto& v : dl) v.assign ((size_t) (sr * 2.0) + 4, 0.0f); w = 0;
-        hp.highPass (sr, 180, 1.0); tone.lowPass (sr, 2600, 1.0); hp.reset(); tone.reset();
+        sr = sampleRate; ds.mix = 1.0f; dd.prepare (sr, ds); yL.assign ((size_t) juce::jmax (1, maxBlock), 0.0f); yR.assign ((size_t) juce::jmax (1, maxBlock), 0.0f);
         for (auto& v : rv) v.assign ((size_t) juce::jmax (1, maxBlock), 0.0f);
         conv.reset(); conv.prepare ({ sr, (juce::uint32) juce::jmax (1, maxBlock), 2 });
         conv.loadImpulseResponse (makeIR (sr), sr, juce::dsp::Convolution::Stereo::yes, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
     }
-    void reset() { for (auto& v : dl) std::fill (v.begin(), v.end(), 0.0f); hp.reset(); tone.reset(); conv.reset(); }
+    void reset() { dd.prepare (sr, ds); conv.reset(); }
+    void setDelay (const DubDelay::Settings& s, bool thr) { ds = s; ds.mix = 1.0f; if (thr) ds.fb = std::max (ds.fb, .88f); dd.set (ds); }      // the strip sends are the send; THROW: feedback up like the synth's
     int irLength() const { return conv.getCurrentIRSize(); }
-    static double delayTime (double bpm) { return juce::jmin (1.9, .75 * 60.0 / juce::jmax (20.0, bpm)); }
-    // dIn / rIn: the send buses (replaced by nothing useful); the effect returns are ADDED to L / R. n <= maxBlock.
-    void process (float* dL, float* dR, float* rL, float* rR, float* L, float* R, int n, double bpm)
+    // dIn / rIn: the send buses; the effect returns are ADDED to L / R. n <= maxBlock.
+    void process (float* dL, float* dR, float* rL, float* rR, float* L, float* R, int n, double)
     {
-        const double target = delayTime (bpm); const int sz = (int) dl[0].size();
+        dd.process (dL, dR, yL.data(), yR.data(), n);
         for (int i = 0; i < n; ++i)
         {
-            dT += (target - dT) * .0005;                                  // tempo changes slide the delay time
-            double rp = w - dT * sr; while (rp < 0) rp += sz; const int i0 = (int) rp, i1 = (i0 + 1) % sz; const float f = (float) (rp - i0);
-            const float yl = tone.run (dl[0][(size_t) i0] + (dl[0][(size_t) i1] - dl[0][(size_t) i0]) * f, 0),
-                        yr = tone.run (dl[1][(size_t) i0] + (dl[1][(size_t) i1] - dl[1][(size_t) i0]) * f, 1);
-            dl[0][(size_t) w] = hp.run (dL[i], 0) + .48f * yl; dl[1][(size_t) w] = hp.run (dR[i], 1) + .48f * yr; w = (w + 1) % sz;
-            L[i] += yl; R[i] += yr;                                       // the repeats
-            rL[i] += .25f * yl; rR[i] += .25f * yr;                       // and a quarter of them into the reverb (dub wash)
+            L[i] += yL[(size_t) i]; R[i] += yR[(size_t) i];                // the repeats
+            rL[i] += .25f * yL[(size_t) i]; rR[i] += .25f * yR[(size_t) i];   // and a quarter of them into the reverb (dub wash)
         }
         float* ch[2] = { rL, rR };
         juce::dsp::AudioBlock<float> blk (ch, 2, (size_t) n);
