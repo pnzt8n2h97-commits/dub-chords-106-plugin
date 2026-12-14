@@ -649,7 +649,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone:not(.ipad) #recBarBox[data-mode=loop] .rexp.on,html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmore.on{outline:2px solid #f2b632}
   html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmore{flex:0 0 40px!important;order:8!important}
   html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmode{flex:0 0 108px!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopBtn{order:2!important;flex:1 1 90px!important;min-height:64px;font-size:17px;padding:0 6px}
-  html.phone:not(.ipad) #recBarBox[data-mode=loop]:has(.rmode[style*="none"]) #loopBtn{flex:1 1 calc(100% - 96px)!important}      /* the app has no LOOP | REC switch: the big LOOP fills row 1 beside the bars, so PLAY UNDO + LAYER EXPORT ⋯ stay together on row 2 */
+  html.phone:not(.ipad) #recBarBox[data-mode=loop]:has(.rmode[style*="none"]) #loopBtn{flex:1 1 100%!important}      /* the app has no LOOP | REC switch: the big LOOP fills row 1 beside the bars, so PLAY UNDO + LAYER EXPORT ⋯ stay together on row 2 */
   html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopLen{order:3!important;flex:0 0 80px!important;padding:0 4px}
   html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopPlay,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopUndo,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopAdd{flex:1 1 15%!important;padding:0 2px}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopPlay{order:4!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopUndo{order:5!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopAdd{order:6!important}
   html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopClear,html.phone:not(.ipad) #recBarBox[data-mode=loop] #clickBtn{display:none!important;order:9!important;flex:1 1 40%!important}
@@ -659,6 +659,19 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone:not(.ipad) #recBarBox[data-mode=loop].xpOpen #packBtn,html.phone:not(.ipad) #recBarBox[data-mode=loop].xpOpen #loopKeep{display:flex!important;flex:1 1 40%!important}
   html.phone:not(.ipad) #recBarBox[data-mode=loop] .recmid.m-loop{order:10!important;flex:1 1 100%}
   html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopStatus:not(.full){font-size:0;text-align:center;background:#262a2f;border-radius:10px;padding:7px 10px;color:#aab3ba}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopStatus:not(.full)::before{content:attr(data-short);font:700 11px system-ui,sans-serif;letter-spacing:.03em}
+  /* senior designer pass (owner 14 Dec "looks terrible"): one button style, LOOP + bars / PLAY UNDO + LAYER thirds / EXPORT + ⋯, plain status line */
+  html.phone:not(.ipad) #recBarBox[data-mode=loop]{background:#1B1E23;border:1px solid #2C3038;border-radius:10px;padding:12px!important;gap:8px!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] .recdl,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopLen{background:#2A2E35!important;border:1px solid #3A3F47!important;border-radius:10px!important;color:#E6E8EB!important;font:700 15px system-ui,sans-serif!important;letter-spacing:.5px!important;min-height:48px!important;height:48px;box-shadow:none!important;margin:0!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopBtn{order:2!important;flex:1 1 calc(100% - 124px)!important;height:64px!important;min-height:64px!important;border-radius:10px!important;background:linear-gradient(#C9483A,#9E3326)!important;border:1px solid #7a2a20!important;color:#fff!important;font:800 22px system-ui,sans-serif!important;letter-spacing:2px!important;box-shadow:none!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopLen{order:3!important;flex:0 0 104px!important;height:48px!important;min-height:48px!important;font:600 17px system-ui,sans-serif!important;padding:0 10px!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopPlay,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopUndo,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopAdd{flex:1 1 0!important;padding:0 4px!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopPlay.on,html.phone:not(.ipad) #recBarBox[data-mode=loop].lpplaying #loopPlay{color:#3FB6A8!important;border-color:#3FB6A8!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopAdd:disabled{opacity:.35;border-style:dashed!important}html.phone:not(.ipad) #recBarBox[data-mode=loop].hasLoop #loopAdd{display:none!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopPlay,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopUndo,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopAdd{white-space:nowrap!important;flex-direction:row!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopAdd:disabled::after{display:none!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] .rexp{order:7!important;flex:1 1 calc(100% - 56px)!important;background:#2F5E3E!important;border-color:#5FBF7A!important;color:#CFF5D8!important;font-size:15px!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] .rmore{order:8!important;flex:0 0 48px!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopWav,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopMid,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopStems,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopFx,html.phone:not(.ipad) #recBarBox[data-mode=loop] #packBtn,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopKeep,html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopClear,html.phone:not(.ipad) #recBarBox[data-mode=loop] #clickBtn{font-size:14px!important}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] .recmid.m-loop{min-height:28px}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopStatus:not(.full){background:none!important;padding:2px 0!important;text-align:left!important}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopStatus:not(.full)::before{font:600 12px system-ui,sans-serif!important;color:#8B929C}
+  html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopProg{height:3px!important;background:#2A2E35!important;border:0!important;margin-top:6px}html.phone:not(.ipad) #recBarBox[data-mode=loop] #loopProg i{background:#E0703A!important}
   /* iPad upright (owner 11 Dec photo: empty space under the sounds column): sounds full width on top (9 banks in one row), then CHORDS left | PLAY TRICKS + SYNTH VIEW right */
   html.ipad .sndc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px}
   html.ipad .sndc>.blk:first-child{grid-column:1/-1}
@@ -5871,7 +5884,7 @@ const loopStatus=document.getElementById('loopStatus'), loopProg=document.queryS
 try{ const v=+localStorage.getItem(LOOP_KEY); if(LOOP_LENS.includes(v))lp.want=v; }catch(e){}
 loopLen.value=lp.want;
 loopLen.onchange=()=>{ lp.want=+loopLen.value; try{ localStorage.setItem(LOOP_KEY,lp.want); }catch(e){} loopLen.blur(); };
-function lpSay(t){ loopStatus.textContent=t; const m=/to (\d+) BPM/.exec(t); loopStatus.dataset.short=m?m[1]+' BPM \u00b7 stretched \u00b7 tap for info':(t.length>44?t.slice(0,42)+'\u2026 tap for info':t); }      // phone: the status is one short chip, tap = the whole text
+function lpSay(t){ loopStatus.textContent=t; const m=/to (\d+) BPM/.exec(t); loopStatus.dataset.short=/^Press LOOP/.test(t)?'Record a loop to add layers':m?m[1]+' BPM \u00b7 stretched \u00b7 tap for info':(t.length>44?t.slice(0,42)+'\u2026 tap for info':t); }      // phone: the status is one short chip, tap = the whole text
 function lpUI(){
   const st=lp.state, has=lp.layers.length>0, busy=st!=='idle', first=lp.kind==='first', lay=!first;
   loopBtn.classList.toggle('armed',st==='armed'&&first); loopBtn.classList.toggle('live',st==='recording'&&first);
@@ -5880,6 +5893,8 @@ function lpUI(){
   loopBtn.disabled=busy?(!first||st==='tail'):has;
   loopAdd.innerHTML=busy&&lay?(st==='tail'?'FINISHING…':'&#9632; CANCEL'):'+ LAYER';
   loopAdd.disabled=busy?(first||st==='tail'):!(has&&lp.playing&&lp.layers.length<LOOP_MAX);
+  if(has){ loopBtn.innerHTML=busy&&lay?loopAdd.innerHTML:'&#9679; + LAYER'; loopBtn.disabled=loopAdd.disabled; loopBtn.classList.toggle('armed',st==='armed'&&lay); loopBtn.classList.toggle('live',st==='recording'&&lay); }      // owner 14 Dec: once a loop exists the big red button adds a layer
+  document.getElementById('recBarBox').classList.toggle('hasLoop',has);
   loopAdd.title=lp.layers.length>=LOOP_MAX?'The loop is full: '+LOOP_MAX+' layers. Use UNDO to remove one.':'Record another layer on top of the loop, starting at the top of the loop';
   loopLen.disabled=busy||has;
   loopPlay.disabled=busy||!has; loopPlay.innerHTML=lp.playing?'&#9632; STOP':'&#9654; PLAY';
@@ -6302,6 +6317,7 @@ async function lpMix(dry){
   const g=pk>0?Math.pow(10,-1/20)/pk:1; for(let i=0;i<N;i++){ L[i]*=g; R[i]*=g; }      // peak at -1 dBFS
   return encodeWav24(L,R,sr);
 }
+loopBtn.addEventListener('click',e=>{ if(lp.layers.length){ e.stopImmediatePropagation(); loopAdd.click(); loopBtn.blur(); } },true);      // a loop exists: the big button is + LAYER (also in the app, whose own onclick it skips)
 loopBtn.onclick=()=>{ if(lp.state==='idle')lpStart('first'); else if(lp.kind==='first'&&lp.state!=='tail')lpCancel(); loopBtn.blur(); };
 loopAdd.onclick=()=>{ if(lp.state==='idle')lpStart('layer'); else if(lp.kind==='layer'&&lp.state!=='tail')lpCancel('Cancelled. The loop keeps playing.'); loopAdd.blur(); };
 loopPlay.onclick=()=>{
