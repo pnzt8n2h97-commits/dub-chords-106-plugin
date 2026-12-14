@@ -9092,7 +9092,7 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
   nav.onclick=e=>{ const b=e.target.closest('button'); if(!b)return; const k=b.dataset.nav, dr=document.body.classList.contains('drumtab'), sd=document.getElementById('seqDrums');
     if(k==='synth'||k==='drums')delete document.body.dataset.nav; else document.body.dataset.nav=k;      // MIX / REC from the drum page fold the drum grid away: it sits in the pinned bar and covered the mixer (owner 13 Dec)
     if(k==='synth'||k==='drums'){ if((k==='drums')!==dr&&sd)sd.click(); scrollTo(0,0); }
-    else{ const r=fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); const m=document.getElementById('loopMix'), t=k==='mix'&&m&&m.offsetParent?m:document.getElementById('recBarBox'); if(!lp.layers.length)lpMixUI(); if(k==='rec')scrollTo(0,0); else t.scrollIntoView({block:'center'}); }
+    else{ const r=fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); const m=document.getElementById('loopMix'), t=k==='mix'&&m&&m.offsetParent&&m.querySelector('.lmix:not(.lghost)')?m:document.getElementById('recBarBox');      /* no loop yet: show the controls, not the empty channel */ if(!lp.layers.length)lpMixUI(); if(k==='rec')scrollTo(0,0); else t.scrollIntoView({block:'center'}); }
     b.blur(); }; }
 // TOUCH FADERS (owner 11 Dec): see the CSS note. One handler for every fader (synth panel + loop mixer), touch and pen only.
 { const tag=document.createElement('div'); tag.id='tfTag'; tag.innerHTML='<small></small><span></span>'; document.body.appendChild(tag);
