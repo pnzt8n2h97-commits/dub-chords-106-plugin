@@ -1428,7 +1428,7 @@ html.ipad.phone #viewBtn{display:none!important}
         <div id="userPane" style="display:none"><select id="userSel"></select></div></div>
         <button id="patchNext" class="pbtn" title="Next patch ( → or ] )"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true" style="display:inline-block;vertical-align:-1px"><path d="M1 0v10l8-5z" fill="currentColor"/></svg></button><span id="patchCount"></span><button id="autoPrev" type="button" title="Auto preview: play a note each time you step to another patch (◀ ▶, [ ], arrows, or a new tab). Off by default.">AUTO</button></div>
         <div id="userPane2" style="display:none">
-          <div class="urow"><input id="userName" type="text" placeholder="patch name" maxlength="24"><button id="userSave">Save</button><button id="userLoad">Load</button><button id="userDel">Del</button><button id="userExp" title="Download a backup of everything: your patches, sequencer pattern and MIDI map">&#8681;</button><button id="userImp" title="Load patches from a file">&#8679;</button><input id="userFile" type="file" accept=".json,application/json" style="display:none"></div>
+          <div class="urow"><input id="userName" type="text" placeholder="patch name" maxlength="24"><button id="userSave">Save</button><button id="userLoad">Load</button><button id="userDel">Del</button><button id="userExp" title="SAVE EVERYTHING: one file with your patches, sequencer pattern, drums, MIDI map, the sound as it is now and the loop layers. Open it with the arrow next to it">&#8681;</button><button id="userImp" title="Load patches from a file">&#8679;</button><input id="userFile" type="file" accept=".json,application/json" style="display:none"></div>
           <div id="userNote"></div></div></div>
       <div><div class="lab0">Octave (Z/X)</div>
         <button id="octDn">−</button> <span id="octLbl" style="font-weight:700;font-size:13px;display:inline-block;min-width:18px;text-align:center">0</span> <button id="octUp">+</button></div>
@@ -5520,11 +5520,29 @@ userSel.onchange=()=>{ loadSelected(); userSel.blur(); };
 document.getElementById('userDel').onclick=function(){
   const n=userSel.value; if(n&&userPatches[n]){ delete userPatches[n]; persistUser(); fillUser(); userName.value=''; } this.blur();
 };
+// ---- SAVE EVERYTHING (owner 14 Dec): one dated file with patches, the pattern + drums + MIDI map, the sound as it is now AND the loop layers (16-bit, base64).
+// Opening it (⇧ or paste) puts all of it back. The app / plugin keeps its loop audio in the engine, so there the file has no loops (use WAV / STEMS).
+const PRJ_I16=a=>{ const o=new Int16Array(a.length); for(let i=0;i<a.length;i++){ const v=a[i]; o[i]=v>=1?32767:v<=-1?-32768:Math.round(v*32767); } return new Uint8Array(o.buffer); };
+const PRJ_B64=u=>{ let t=''; for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(t); };
+const PRJ_F32=t=>{ const b=atob(t), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); const s16=new Int16Array(u.buffer), f=new Float32Array(s16.length); for(let i=0;i<s16.length;i++)f[i]=s16[i]/32768; return f; };
+function projectBundle(){
+  const b=syncBundle(); b.version=3; b.kind='project'; try{ b.session=localStorage.getItem('dubChords106.session.v1'); }catch(e){}
+  if(lp.layers.length&&lp.layers.every(l=>l.obuf)) b.loops={bars:lp.bars,bpm0:lp.bpm0,period:lp.period,layers:lp.layers.map(l=>Object.assign({sr:l.obuf.sampleRate,bpm:l.obpm,vol:l.vol,mute:!!l.mute,solo:!!l.solo,eq:(l.eq||[0,0,0]).slice(),fx:(l.fx||[0,0]).slice(),tag:l.tag||'',flt:l.flt||0,notes:l.notes||[],L:PRJ_B64(PRJ_I16(l.obuf.getChannelData(0))),R:PRJ_B64(PRJ_I16(l.obuf.getChannelData(1)))},l.dobuf?{DL:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(0))),DR:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(1)))}:{}))};
+  return b; }
+async function projectOpen(o){      // returns true when it took over (the page reloads)
+  const nL=o.loops&&o.loops.layers&&!window.__PLUGIN?o.loops.layers.length:0, skipped=o.loops&&o.loops.layers&&window.__PLUGIN;      // the app / plugin keeps loop audio in its engine: no loops are put back there yet
+  if(!confirm('Open this project? It replaces your pattern, drums, settings and sound'+(nL?' and puts back its '+nL+' loop layer'+(nL>1?'s':''):'')+'. '+(skipped?'Its loops are not put back in the app yet (use WAV / STEMS). ':'')+'(The page reloads.)'))return true;
+  syncMergePatches(o.patches); persistUser(); syncWriteExtra(o.extra); sessionForget();
+  try{ if(typeof o.session==='string')localStorage.setItem('dubChords106.session.v1',o.session); }catch(e){}
+  if(nL){ try{ const db=await lpDb(), L=o.loops, rec={v:2,bars:L.bars,bpm0:L.bpm0,period:L.period,layers:L.layers.map(d=>Object.assign({},d,{L:PRJ_F32(d.L),R:PRJ_F32(d.R)},d.DL&&d.DR?{DL:PRJ_F32(d.DL),DR:PRJ_F32(d.DR)}:{}))};
+      await new Promise((ok,no)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(rec,'loop'); tx.oncomplete=ok; tx.onerror=()=>no(tx.error); }); db.close(); }catch(e){ updNote('The loops could not be put back.'); } }
+  location.reload(); return true; }
 document.getElementById('userExp').onclick=function(){
   try{
-    const blob=new Blob([JSON.stringify(syncBundle(),null,1)],{type:'application/json'});
-    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='dub-chords-backup-'+dstamp()+'.json';
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    const blob=new Blob([JSON.stringify(projectBundle())],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='dub-chords-project-'+dstamp()+'.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    updNote('Saved everything'+(lp.layers.length&&lp.layers.every(l=>l.obuf)?' with '+lp.layers.length+' loop layer'+(lp.layers.length>1?'s':''):'')+'.');
   }catch(err){ updNote('Download blocked here.'); }
   this.blur();
 };
@@ -5544,6 +5562,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden)setTimeou
 // Import from text (a backup file's contents). Used by the file picker and by the paste box.
 function importText(text){
   const o=JSON.parse(text), src=(o&&o.patches)||o; let n=0, first='';
+  if(o&&o.kind==='project'){ projectOpen(o); return 0; }
   Object.keys(src||{}).forEach(k=>{ const nm=safeName(k), c=cleanPatch(src[k]); if(nm&&c){ userPatches[nm]=c; n++; first=first||nm; } });
   persistUser(); fillUser(first);      // owner: an import looked like it did nothing until you also pressed Load, so the first imported patch loads right away
   if(first){ loadSelected(); updNote(n+' patch'+(n===1?'':'es')+' imported. Playing "'+first+'"'+(n>1?'; the others are in the USER list.':'.')); } else updNote('No patches found in that file.');
