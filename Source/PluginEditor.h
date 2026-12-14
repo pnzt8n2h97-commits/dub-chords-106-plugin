@@ -156,7 +156,7 @@ public:
         };
         exp.onClick = [this]
         {
-            chooser = std::make_unique<juce::FileChooser> ("Export patch", juce::File::getSpecialLocation (juce::File::userDesktopDirectory).getChildFile ("dub-chords-patch.json"), "*.json");
+            chooser = std::make_unique<juce::FileChooser> ("Export patch", juce::File::getSpecialLocation (juce::File::userDesktopDirectory).getChildFile ("dub-chords-patch-" + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") + ".json"), "*.json");
             chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this] (const juce::FileChooser& fc)
             {
                 auto f = fc.getResult(); if (f == juce::File()) return;
@@ -386,7 +386,7 @@ private:
     {
         auto& lo = proc.looper; const int nl = lo.numLayers();
         if (nl == 0) { status.setText ("Nothing to export yet", juce::dontSendNotification); return; }
-        const auto base = "dub-chords-loop-" + juce::String (juce::roundToInt (lo.bpm0.load())) + "bpm-" + juce::String (lo.bars.load()) + "bars";
+        const auto base = "dub-chords-loop-" + juce::String (juce::roundToInt (lo.bpm0.load())) + "bpm-" + juce::String (lo.bars.load()) + "bars-" + juce::Time::getCurrentTime().formatted ("%Y-%m-%d");
         const double rate = lo.sampleRate(); const int N = lo.layer (0)->N;
         auto desk = juce::File::getSpecialLocation (juce::File::userDesktopDirectory);
         if (! stems)

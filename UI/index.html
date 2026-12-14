@@ -5527,7 +5527,7 @@ document.getElementById('userDel').onclick=function(){
 document.getElementById('userExp').onclick=function(){
   try{
     const blob=new Blob([JSON.stringify(syncBundle(),null,1)],{type:'application/json'});
-    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='dub-chords-backup.json';
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='dub-chords-backup-'+dstamp()+'.json';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   }catch(err){ updNote('Download blocked here.'); }
   this.blur();
@@ -5802,7 +5802,7 @@ function midiBlob(ev,end){      // a one-track MIDI file from note / tempo event
 }
 function recDownload(blob,ext,tag){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download='dub-chords-'+Math.round(rec.bpm0)+'bpm-'+rec.bars+'bars'+(tag||'')+'.'+ext; document.body.appendChild(a); a.click();
+  a.download='dub-chords-'+Math.round(rec.bpm0)+'bpm-'+rec.bars+'bars-'+dstamp()+(tag||'')+'.'+ext; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000);
 }
 recBtn.onclick=()=>{ if(lp.state!=='idle'){ recSay('The looper is recording. Wait for it, or press CANCEL there.'); recBtn.blur(); return; } if(pack.busy){ recSay('A sample pack is being made. Wait for it, or press CANCEL on the pack.'); recBtn.blur(); return; } if(rec.state==='idle')recStart(); else if(rec.state!=='tail')recCancel(); recBtn.blur(); };
@@ -6246,7 +6246,8 @@ function lpClear(msg){
   lp.layers.forEach(l=>lpDropLayer(l)); lp.layers=[]; lp.playing=false; lp.tw=null; lpPersist(); lpUI(); loopProg.style.width='0';
   lpSay(msg||'Cleared. Press LOOP, then play.');
 }
-function lpName(x){ return 'dub-chords-loop-'+Math.round(lp.bpm0)+'bpm-'+lp.bars+'bars'+x; }
+function dstamp(){ const d=new Date(), z=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }      // owner 14 Dec: every file the app saves has the date in its name
+function lpName(x){ return 'dub-chords-loop-'+Math.round(lp.bpm0)+'bpm-'+lp.bars+'bars-'+dstamp()+x; }
 function lpSave(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); }
 async function lpLayerOut(l,N,dry){ return (dry&&await lpDryAt(l,N))||lpExact(l,N); }      // DRY when asked and the layer has it, else the wet layer (quietly)
 async function lpEqRender(a,b,sr,eq,flt){      // the layer through its EQ, offline. Two loops go in and the second comes out, so the filters are already running at the loop start (no click at the seam)
@@ -6290,7 +6291,7 @@ document.getElementById('loopMid').onclick=function(){ this.blur(); if(!lp.layer
   const end=lp.bars*4*REC_PPQ, us=Math.round(60e6/lp.bpm0), ev=[{t:0,o:0,b:[0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255]}], solo=lp.layers.some(l=>l.solo);
   lp.layers.forEach(l=>{ if(l.mute||(solo&&!l.solo))return; (l.notes||[]).forEach(n=>{ const t1=Math.min(end-1,Math.round(n.b0*end)); let t2=Math.min(end,Math.round(n.b1*end)); if(t2<=t1)t2=t1+1;
     ev.push({t:t1,o:2,b:[0x90,n.m,n.v]}); ev.push({t:t2,o:1,b:[0x80,n.m,0]}); }); });
-  const a=document.createElement('a'); a.href=URL.createObjectURL(midiBlob(ev,end)); a.download='dub-chords-loop-'+Math.round(lp.bpm0)+'bpm-'+lp.bars+'bars.mid'; document.body.appendChild(a); a.click();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(midiBlob(ev,end)); a.download='dub-chords-loop-'+Math.round(lp.bpm0)+'bpm-'+lp.bars+'bars-'+dstamp()+'.mid'; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); };
 loopWav.onclick=async()=>{
   loopWav.blur();
@@ -6409,7 +6410,7 @@ ${name}.sfz: an open mapping for SFZ players (Sforzando, Decent Sampler's conver
 
 These are recordings of the sounds you made in Dub Chords 106.
 `)});
-    const blob=zipStore(files), a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name+' sample pack.zip'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000);
+    const blob=zipStore(files), a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name+' sample pack '+dstamp()+'.zip'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000);
     recProg.style.width='100%'; recSay('Done: '+take.length+' samples, '+(blob.size/1048576).toFixed(1)+' MB. The zip is downloading.');
   }catch(e){
     rec.collect=false; try{ rec.tap&&rec.tap.port.postMessage(false); }catch(_){} rec.chunks=[]; recProg.style.width='0';
