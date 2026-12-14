@@ -83,7 +83,8 @@ struct StripDsp
         double tl, th; filterFreqs (st.flt.load (std::memory_order_relaxed), sr, tl, th);
         if (lpF < 0 || ! glide) { lpF = tl; hpF = th; }
         else { const double a = 1.0 - std::exp (-n / (sr * .02)); lpF = std::exp (std::log (lpF) + (std::log (tl) - std::log (lpF)) * a); hpF = std::exp (std::log (hpF) + (std::log (th) - std::log (hpF)) * a); }
-        lp.lowPass (sr, lpF, 1.0); hp.highPass (sr, hpF, 1.0);
+        const double qDb = 1.0 + 17.0 * std::pow (std::abs (st.flt.load (std::memory_order_relaxed)) / 100.0, 0.8);      // owner 14 Dec: the DJ filter screams (resonance 1 -> 18 dB as it is pushed), same as the page
+        lp.lowPass (sr, lpF, qDb); hp.highPass (sr, hpF, qDb);
         const bool fOn = lpF < 19000.0 || hpF > 12.0;
         if (! any && ! fOn) { if (! flat) { for (auto& b : eq) b.reset(); lp.reset(); hp.reset(); flat = true; } return; }
         flat = false;

@@ -5859,7 +5859,8 @@ function lpEqSet(nodes,eq){ nodes.forEach((f,i)=>f.gain.value=(eq&&eq[i])||0); }
 // Sits after the EQ and before the fader, so the DELAY / REVERB sends hear the filtered layer too. Live and in the WAV mix; stems stay as recorded.
 function lpFltNodes(c){ const lo=c.createBiquadFilter(), hi=c.createBiquadFilter(); lo.type='lowpass'; hi.type='highpass'; lo.Q.value=hi.Q.value=1; lo.connect(hi); return [lo,hi]; }
 function lpFltSet(n,v,c,glide){ v=v||0; const ny=Math.min(20000,(c||ctx).sampleRate/2), t=Math.abs(v)/100, f=[v<0?20000*Math.pow(150/20000,t):ny, v>0?20*Math.pow(6000/20,t):10];
-  n.forEach((x,i)=>{ if(glide){ x.frequency.cancelScheduledValues(ctx.currentTime); x.frequency.setTargetAtTime(f[i],ctx.currentTime,.02); } else x.frequency.value=f[i]; }); }      // glide: knob moves sweep smoothly (no clicks / spikes when it jumps, e.g. a double-tap back to 0)
+  const q=1+17*Math.pow(t,.8);      // owner 14 Dec: the DJ filter SCREAMS - resonance grows from 1 dB to 18 dB as you push it (the final limiter catches the peaks)
+  n.forEach((x,i)=>{ x.Q.value=q; if(glide){ x.frequency.cancelScheduledValues(ctx.currentTime); x.frequency.setTargetAtTime(f[i],ctx.currentTime,.02); } else x.frequency.value=f[i]; }); }      // glide: knob moves sweep smoothly (no clicks / spikes when it jumps, e.g. a double-tap back to 0)
 function lpKnob(lab,ac,get,set,o){      // small ring knob: bipolar -12..+12 dB (EQ), or o={lo:0,hi:100,unit:'%'} for a send (arc from the left stop); drag up / right, arrows, double-tap or double-click = 0
   const lo=o?o.lo:-12,hi=o?o.hi:12, uni=lo>=0, unit=o?o.unit:' dB', stp=o?1:.5, w=document.createElement('div'); w.className='lk'; w.style.setProperty('--ac',ac);
   const el=document.createElement('div'); el.className='rk'; el.tabIndex=0; el.setAttribute('role','slider'); el.setAttribute('aria-label',lab);
