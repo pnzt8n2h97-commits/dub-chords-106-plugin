@@ -416,7 +416,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone.mixfocus.mixkeys #mixKeys{position:absolute;right:8px;top:-32px;height:30px;padding:0 14px;border-radius:8px 8px 0 0;z-index:7}
   html.phone.mixfocus #seqGrid,html.phone.mixfocus #seq .fun,html.phone.mixfocus body>header,html.phone.mixfocus #grid{display:none!important}
   #drumRow .dpanel.dim,#drumRow .dosc.off{display:none!important}#drumRow .drow2{display:contents!important}#drumRow .dpanel{flex:1 1 420px;min-width:0}#drumRow .dpanel .dsec{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}#drumRow .dpanel .dsec>h2{flex:0 0 100%}#drumRow .dpanel .dsec>div{flex:0 1 auto;min-width:0}#drumRow .dbtns{flex-direction:row!important;flex-wrap:wrap}#drumRow .vb .chips{display:flex;gap:8px;flex-wrap:wrap}      /* owner 13 Dec: no empty space - used parts side by side (TONE | CLICK), wave buttons in one row, DRIVE beside the oscillator */
-  html:not(.phone) body #drumRow{display:flex;flex-wrap:wrap;gap:10px}html:not(.phone) body #drumRow>*:not(.drow2){flex:0 0 100%}html:not(.phone) #drumRow .dp{margin:0!important}html:not(.phone) #drumRow .dosc{flex-wrap:nowrap!important;align-items:center;gap:12px;padding:4px 0!important}html:not(.phone) #drumRow .dosc .tag{flex:0 0 38px;margin:0!important}html:not(.phone) #drumRow .dosc .dbtns{display:grid!important;grid-template-columns:auto auto;gap:4px;flex:0 0 auto;margin:0!important}html:not(.phone) #drumRow .dosc .dks{flex-wrap:nowrap!important;gap:0!important}html:not(.phone) #drumRow .dosc .dk{width:64px;min-width:0}html:not(.phone) #drumRow .dpanel .dsec>div:not(.dks){flex:1 1 auto}html:not(.phone) #drumRow .dpanel{align-self:flex-start}html:not(.phone) #drumRow .dpanel .dsec{padding:10px 14px!important;row-gap:2px}html:not(.phone) #drumRow .dpanel .dsec>h2{flex:0 0 auto;order:0;margin:0 22px 0 0!important;align-self:center}html:not(.phone) #drumRow .dpanel .dsec>.dks{order:1;flex:0 0 auto}html:not(.phone) #drumRow .dpanel .dsec>div:not(.dks){order:2;flex:0 0 100%}      /* owner 13 Dec: the panel's own knobs (TONE's DRIVE, CLICK's knobs) sit up on the title line; cards only as tall as they need */html.phone #drumRow .dpanel .dsec>h2{order:0}html.phone #drumRow .dpanel .dsec>.dks{order:1;flex:0 0 100%;justify-content:center!important}html.phone #drumRow .dpanel .dsec>div:not(.dks){order:2;flex:0 0 100%}      /* phone: DRIVE right under the TONE title */html.phone #drumRow canvas{touch-action:none}html.phone #drumRow .dks .dk{flex:0 0 25%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}html.phone #drumRow .wk .dks .dk{flex:1}html.phone #drumRow .dks{justify-content:center!important}html.phone #drumRow .dtitle,html.phone #drumRow .dtitle small,html.phone #drumRow .dsec h2,html.phone #drumRow .tag{text-align:center!important;display:block;width:100%;margin-left:0;margin-right:0}html.phone #drumRow .dsec h2{justify-content:center}html.phone #drumRow .dbtns,html.phone #drumRow .chips{justify-content:center!important;display:flex;flex-wrap:wrap}html.phone #drumRow .dp.dtop{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}html.phone #drumRow .dp.dtop>.dtitle,html.phone #drumRow .dp.dtop>.wk{flex:0 0 100%}      /* cards balanced: knobs, titles and buttons centred (owner 13 Dec) */
+  html:not(.phone) body #drumRow{display:flex;flex-wrap:wrap;gap:10px}html:not(.phone) body #drumRow>*:not(.drow2){flex:0 0 100%}html:not(.phone) #drumRow .dp{margin:0!important}html:not(.phone) #drumRow .dosc{flex-wrap:nowrap!important;align-items:center;gap:12px;padding:4px 0!important}html:not(.phone) #drumRow .dosc .tag{flex:0 0 38px;margin:0!important}html:not(.phone) #drumRow .dosc .dbtns{display:grid!important;grid-template-columns:auto auto;gap:4px;flex:0 0 auto;margin:0!important}html:not(.phone) #drumRow .dosc .dks{flex-wrap:nowrap!important;gap:0!important}html:not(.phone) #drumRow .dosc .dk{width:58px;min-width:0}html:not(.phone) #drumRow .dosc{gap:8px!important}html:not(.phone) #drumRow .dpanel .dsec>div:not(.dks){flex:1 1 auto}html:not(.phone) #drumRow .dpanel{align-self:stretch;display:flex}html:not(.phone) #drumRow .dpanel>.dsec{flex:1;align-content:center}html:not(.phone) #drumRow .dpanel .dsec{padding:10px 14px!important;row-gap:2px}html:not(.phone) #drumRow .dpanel .dsec>h2{flex:0 0 auto;order:0;margin:0 22px 0 0!important;align-self:center}html:not(.phone) #drumRow .dpanel .dsec>.dks{order:1;flex:0 0 auto}html:not(.phone) #drumRow .dpanel .dsec>div:not(.dks){order:2;flex:0 0 100%}      /* owner 13 Dec: the panel's own knobs (TONE's DRIVE, CLICK's knobs) sit up on the title line; cards only as tall as they need */html:not(.phone) #drumRow .dpanel .dsec:has(>div:not(.dks)){display:grid!important;grid-template-columns:minmax(0,max-content) auto;justify-content:start;column-gap:14px;row-gap:4px;align-items:center}html:not(.phone) #drumRow .dpanel .dsec:has(>div:not(.dks))>h2{grid-column:1/-1;margin:0 0 2px!important}html:not(.phone) #drumRow .dpanel .dsec:has(>div:not(.dks))>div:not(.dks){grid-column:1;grid-row:2}html:not(.phone) #drumRow .dpanel .dsec:has(>div:not(.dks))>.dks{grid-column:2;grid-row:2;align-self:stretch;align-items:center;border-left:1px solid #ffffff1a;padding-left:16px!important}      /* TONE / NOISE: title on top, oscillators left, DRIVE in its own column on the right (owner 13 Dec: make it much better) */html.phone #drumRow .dpanel .dsec>h2{order:0}html.phone #drumRow .dpanel .dsec>.dks{order:1;flex:0 0 100%;justify-content:center!important}html.phone #drumRow .dpanel .dsec>div:not(.dks){order:2;flex:0 0 100%}      /* phone: DRIVE right under the TONE title */html.phone #drumRow canvas{touch-action:none}html.phone #drumRow .dks .dk{flex:0 0 25%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}html.phone #drumRow .wk .dks .dk{flex:1}html.phone #drumRow .dks{justify-content:center!important}html.phone #drumRow .dtitle,html.phone #drumRow .dtitle small,html.phone #drumRow .dsec h2,html.phone #drumRow .tag{text-align:center!important;display:block;width:100%;margin-left:0;margin-right:0}html.phone #drumRow .dsec h2{justify-content:center}html.phone #drumRow .dbtns,html.phone #drumRow .chips{justify-content:center!important;display:flex;flex-wrap:wrap}html.phone #drumRow .dp.dtop{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}html.phone #drumRow .dp.dtop>.dtitle,html.phone #drumRow .dp.dtop>.wk{flex:0 0 100%}      /* cards balanced: knobs, titles and buttons centred (owner 13 Dec) */
   html.phone body.dgon #drumRow{gap:6px!important}html.phone body.dgon #drumRow .dp,html.phone body.dgon #drumRow .dsec{padding:8px 8px!important;margin:0!important}html.phone body.dgon #drumRow .drow2,html.phone body.dgon #drumRow .slotEd{gap:6px!important}html.phone #drumRow .dks{gap:6px 0!important;margin:0!important;padding:0!important}html.phone #drumRow .dk{gap:0!important;padding:0!important;margin:0!important}html.phone #drumRow .dk .v,html.phone #drumRow .dk .l{line-height:1.15;margin:0}html.phone #drumRow .dsec h2,html.phone #drumRow .tag,html.phone #drumRow .dtitle{margin:2px 0 4px!important;padding:0!important}html.phone #drumRow .dosc{margin:0!important;padding:4px 0 0!important}html.phone #drumRow .dbtns{margin:0 0 4px!important;gap:6px}html.phone #drumRow .chips,html.phone #drumRow .dp.dtop{justify-content:center!important;margin-top:4px!important}html.phone #drumRow .who{margin:0 0 4px!important;padding:0!important}html.phone #drumRow .wk{margin:0!important}      /* vertical phone: no empty space (owner 13 Dec) */
   html.phone #drumRow .vb,html.phone #drumRow .chips{justify-content:center!important}html.phone #drumRow .dsp{display:none!important}html.phone #drumRow .vb{width:100%;display:flex;justify-content:center!important}html.phone #drumRow .vb .chips{flex:1 1 100%;margin-left:0!important}html.phone #drumRow .vb .db{margin-left:0!important;margin-right:0!important}
   html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r1,html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2>label:not(:has(input[type=range])){display:none!important}html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2{display:block!important}html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2>label:has(input[type=range]){flex-direction:row!important;align-items:center!important;gap:12px!important}html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2>label:has(input[type=range]) input{flex:1}html.ptOn body.dgon #dgrid .pls{display:none!important}      /* drum page: the pattern panel folds to one SWING line; ••• > PATTERN opens A B C D SONG RATE STEPS (owner 13 Dec, Mockups/iphone-whole/mock-pattern-*) */
@@ -458,6 +458,9 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
     html.phone .lmix .lk.lamp::before{margin-left:12px}html.phone .lmix .lflt.lamp::before{top:1px}
   }
   .lmix .lms{display:flex;gap:4px;margin:2px 0}
+  .lmix .lxy{margin:4px 0 0;padding:0 8px;height:24px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#e9edf0;background:#2f373d;border:1px solid #46525a}.lmix .lxy:active,.lmix .lxy.on{background:#f2b632;color:#1a1d20;border-color:#f2b632}
+  .xypad.lay .xythrow{display:none}
+  #xyPanel.lay{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%);width:min(440px,94vw)!important;max-width:94vw;max-height:94vh;max-height:94svh;text-align:center}#xyPanel.lay .xypad{width:100%;margin:2px auto 8px}#xyPanel.lay .xyrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}#xyPanel.lay .xyrow>*{margin:0}#xyPanel.lay .xymap{justify-content:center!important}#xyPanel.lay .xymap>span{flex:0 0 100%;text-align:center}#xyPanel.lay .xyread{flex:0 0 100%;text-align:center}      /* the loop pad sits in the middle of the screen on every platform (owner 14 Dec) */
   .lmix .lms button{width:30px;height:26px;padding:0;font-weight:700}
   .lmix .lms button.on{background:var(--orange);color:#1a0d05}
   .lmix .lms button.so.on{background:#f2b632}
@@ -3770,7 +3773,7 @@ function dgDraw(){ if(!dgEl)return;
   let h;
   if(PHONE){ const R=rows.includes(sel)?sel:(rows[0]??sel), hits=r=>seq.steps.slice(0,seq.len).filter(st=>dgNotes(st).some(n=>dgPc(n)===r)).length;
     const nm=r=>{ const g=dgGrp(pads[r].drum), g0=DRUM_KITS[kit]&&dgGrp(DRUM_KITS[kit][r]); return g&&g0&&g[0]!==g0[0]?dgTN(g[0])||g[0].toUpperCase():(DG_SHORT[r]||KIT_SLOTS[r]).toUpperCase(); },      /* a drum turned into another type says so */ rest=[...Array(12).keys()].filter(i=>!used.has(i));
-    h='<div class="pkit"><button data-kit="-1" aria-label="Previous kit">\u25C0</button><div><small>KIT</small><b></b></div><button data-kit="1" aria-label="Next kit">\u25B6</button></div>'
+    h='<div class="pkit"><button data-kit="-1" aria-label="Previous kit"><svg width="11" height="12" viewBox="0 0 9 10" aria-hidden="true"><path d="M8 0v10L0 5z" fill="currentColor"/></svg></button><div><small>KIT</small><b></b></div><button data-kit="1" aria-label="Next kit"><svg width="11" height="12" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 0v10l8-5z" fill="currentColor"/></svg></button></div>'
      +'<div class="plab">DRUMS \u00B7 TAP ONE TO EDIT</div><div class="pchips">'+rows.map(r=>'<button class="nm'+(r===R?' pick':'')+(pads[r].mute||(solo&&!pads[r].solo)?' mute':'')+(pads[r].solo?' solo':'')+'" data-p="'+r+'" style="--k:'+DG_COL[r]+'"><i></i>'+nm(r)+' <em>'+hits(r)+'</em></button>').join('')+(rest.length?'<button class="padd'+(dgAdd?' on':'')+'" data-add="1">+ DRUM</button>':'')+'</div>'
      +(dgAdd&&rest.length?'<div class="ptiles">'+rest.map(i=>'<button data-x="'+i+'" style="--k:'+DG_COL[i]+'"><i></i>'+nm(i)+'</button>').join('')+'</div>':'')
      +'<div class="plab st">'+nm(R)+' \u00B7 STEPS<span class="pms"><button class="m'+(pads[R].mute?' on':'')+'" data-m="'+R+'">MUTE</button><button class="m s'+(pads[R].solo?' on':'')+'" data-s="'+R+'">SOLO</button></span></div><div class="ppads" style="--k:'+DG_COL[R]+'">';
@@ -3779,7 +3782,7 @@ function dgDraw(){ if(!dgEl)return;
       h+='<button class="'+cl+'" data-i="'+i+'" data-r="'+R+'"><span class="sn">'+(i+1)+'</span><span class="dots">'+[...new Set(ns)].filter(x=>x!==R).map(x=>'<i style="background:'+DG_COL[x]+'"></i>').join('')+'</span></button>'; }
     h+='</div><div class="psend"><div class="plab">'+nm(R)+' \u00B7 DUB SENDS</div>'+[['ECHO','ds'],['REVERB','rs']].map(([l,k])=>'<label class="pbox">'+l+'<em>'+Math.round((pads[R][k]||0)*100)+'%</em><input type="range" data-send="'+k+'" min="0" max="1" step="0.01" value="'+(pads[R][k]||0)+'"></label>').join('')+'</div><div class="pls"><label class="pbox">LENGTH<select data-len>'+[...seqEl.len.options].map(o=>'<option'+(+o.textContent===seq.len?' selected':'')+'>'+o.textContent+'</option>').join('')+'</select></label>'
      +'<label class="pbox sw">SWING<input type="range" data-sw min="50" max="72" value="'+seq.swing+'"><em class="swv">'+(seq.swing>50?seq.swing+'%':'OFF')+'</em></label></div>'
-     +'<div class="psnd"><div class="psh"><button data-ss="-1" aria-label="Previous sound">\u25C0</button><div class="pst"><small>'+nm(R)+' SOUND \u25BE</small><b></b></div><button data-ss="1" aria-label="Next sound">\u25B6</button><button class="ped" data-ed="1">'+(dgEd?'LESS \u25B4':'MORE \u25BE')+'</button></div>'
+     +'<div class="psnd"><div class="psh"><button data-ss="-1" aria-label="Previous sound"><svg width="11" height="12" viewBox="0 0 9 10" aria-hidden="true"><path d="M8 0v10L0 5z" fill="currentColor"/></svg></button><div class="pst"><small>'+nm(R)+' SOUND \u25BE</small><b></b></div><button data-ss="1" aria-label="Next sound"><svg width="11" height="12" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 0v10l8-5z" fill="currentColor"/></svg></button><button class="ped" data-ed="1">'+(dgEd?'LESS \u25B4':'MORE \u25BE')+'</button></div>'
      +(dgEd?'<button class="prem" data-del="'+R+'">REMOVE '+nm(R)+'</button>':'')+'</div>'
      +(dgLastDel?'<div class="pundo">'+nm(dgLastDel.r)+' removed <button data-undel="1">UNDO</button></div>':'');
     document.body.classList.toggle('dged',dgEd); dgEl.innerHTML=h;
@@ -5888,7 +5891,9 @@ function lpStackUI(){      // the stacked waveforms: number, name, the layer's w
   lp.layers.forEach((l,i)=>{ const r=document.createElement('div'); r.className='lprow'; r.classList.toggle('dim',!lpAudible(l)); r.style.setProperty('--lc',LP_COL[i%LP_COL.length]);
     const c=document.createElement('canvas'); c.title='Layer '+(i+1)+' as recorded. The white line is where the loop is now'; l.wc2=c;
     r.innerHTML='<b>'+(i+1)+'</b><span>'+(l.tag||'LAYER')+'</span>'; r.appendChild(c); lpStack.appendChild(r); }); }
+function xyLayerNow(){ try{ return xy.open&&xy.layer!=null?xy.layer:null; }catch(e){ return null; } }      // the layer the XY pad is on (xy does not exist yet while the page starts)
 function lpMixUI(){      // a console: one vertical channel strip per layer, EQ knobs (HIGH / MID / LOW) on top, M S, level fader, name
+  { const xl=xyLayerNow(); if(xl!=null&&!lp.layers[xl])xyClose(); }
   loopMix.innerHTML=''; loopMix.style.display=lp.layers.length?'flex':'none';
   lp.layers.forEach((l,i)=>{
     if(!l.eq)l.eq=[0,0,0];
@@ -5899,6 +5904,7 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
       kn.title=b.n+' '+(b.t==='peaking'?'bell':'shelf')+' at '+(b.f>=1000?b.f/1000+' kHz':b.f+' Hz')+', layer '+(i+1)+': -12 to +12 dB. Drag up / down; double-tap = 0'; eqg.appendChild(kn); return kn; });
     const fk=lpKnob('FILTER','#e9edf0',()=>l.flt||0,v=>{ l.flt=v; if(l.fN)lpFltSet(l.fN,v,null,true); lpPersist(); },{lo:-100,hi:100,unit:''});
     fk.classList.add('lflt'); fk.title='DJ FILTER, layer '+(i+1)+': middle = off, turn left = darker (low-pass), turn right = thinner (high-pass). Drag up / down; double-tap = off';
+    { const xb=document.createElement('button'); xb.type='button'; xb.className='lxy'; xb.textContent='\u2726 XY'; xb.classList.toggle('on',xyLayerNow()===i); xb.title='XY pad for layer '+(i+1)+': slide a finger to sweep this loop\'s filter and delay'; xb.onclick=e=>{ e.stopPropagation(); xyOpen('xy',i); xb.blur(); }; fk.appendChild(xb); }
     if(!l.fx)l.fx=[0,0];
     const fxr=document.createElement('div'); fxr.className='lfx';
     [['DELAY','#4fe3d6','tape echo in time with the loop'],['REVERB','#b58cf0','reverb']].forEach(([n,c,what],k)=>{
@@ -8530,7 +8536,8 @@ const xy={open:false,tab:'xy',ret:false,drag:null,tilt:false,tRef:null,tPos:null
 const XY_DEF={}; [...TOPDEFS,...SECTIONS.flatMap(s=>s[2]),...ARPDEFS].filter(d=>d&&d.k).forEach(d=>{ if(!XY_DEF[d.k])XY_DEF[d.k]=d; });
 const MORPH_SKIP=new Set([...PERF,'scale','rootKey','cSize','chType','vol']);
 function xyFcRange(){ const d=XY_DEF.fc||{}; return [d.min||40,d.max||16000]; }
-function xyGet(){ const [lo,hi]=xyFcRange(); return {x:clamp(Math.log(P.fc/lo)/Math.log(hi/lo),0,1), y:clamp(+P.dMix||0,0,1)}; }
+function xyL(){ return xy.layer!=null&&lp.layers[xy.layer]||null; }      // the loop layer the pad is on (null = the synth)
+function xyGet(){ const L=xyL(); if(L)return {x:((L.flt||0)+100)/200, y:clamp(((L.fx&&L.fx[0])||0)/100,0,1)}; const [lo,hi]=xyFcRange(); return {x:clamp(Math.log(P.fc/lo)/Math.log(hi/lo),0,1), y:clamp(+P.dMix||0,0,1)}; }
 const XY_THROW=.88;      // y above this = the THROW strip
 // Pad layout (owner, 16 Nov): SWAP = filter <-> delay send between the axes, FLIP per axis. Default (no swap, no flips) = up / down filter (up = open), left / right send (right = more).
 // Values: x = cutoff 0..1, y = send 0..1 (past XY_THROW = throw). Screen: sx 0 left .. 1 right, sy 0 bottom .. 1 top. Remembered per browser.
@@ -8541,7 +8548,9 @@ function xyToScreen(f,sd){ const m=xy.map, hx=m.swap?f:sd, vy=m.swap?sd:f; retur
 function xyFromScreen(sx,sy){ const m=xy.map, hx=m.fx?1-sx:sx, vy=m.fy?1-sy:sy; return m.swap?{x:hx,y:vy}:{x:vy,y:hx}; }
 function xyEdge(){ const m=xy.map; return m.swap?(m.fy?'b':'t'):(m.fx?'l':'r'); }      // the THROW strip: the pad edge where the send is highest
 function xySet(x,y,fromTilt){
-  x=clamp(x,0,1); y=clamp(y,0,1); const [lo,hi]=xyFcRange();
+  x=clamp(x,0,1); y=clamp(y,0,1); const L=xyL();
+  if(L){ L.flt=Math.round((x*2-1)*100); if(L.fN)lpFltSet(L.fN,L.flt,null,true); if(!L.fx)L.fx=[0,0]; L.fx[0]=Math.round(Math.min(y/XY_THROW,1)*100); lpSendSet(L); lpPersist(); xyDraw(); return; }      // owner 14 Dec: on a mixer strip the same pad moves that layer's DJ filter + delay send (left / right of the filter = dark / thin, centre = off)
+  const [lo,hi]=xyFcRange();
   setters.fc(Math.round(lo*Math.pow(hi/lo,x))); updCut();
   setters.dMix(Math.round(Math.min(y/XY_THROW,1)*100)/100);
   const th=y>XY_THROW&&(xy.drag||fromTilt); if(th!==throwing)setThrow(!!th); else updDelay();
@@ -8582,7 +8591,8 @@ function xyOpts(sel){
   return h;
 }
 function xyRender(){
-  let h='<h4>Perform <button type="button" class="gclose sm" data-a="close" title="Close (Esc)">×</button></h4><div class="gtabs"><button type="button" data-t="xy" class="'+(xy.tab==='xy'?'on':'')+'">FX</button><button type="button" data-t="play" class="'+(xy.tab==='play'?'on':'')+'">PLAY</button><button type="button" data-t="morph" class="'+(xy.tab==='morph'?'on':'')+'">MORPH</button></div>';
+  const LY=xyL(); if(LY)xy.tab='xy';
+  let h=LY?'<h4>LAYER '+(xy.layer+1)+' \u00b7 XY <button type="button" class="gclose sm" data-a="close" title="Close (Esc)">×</button></h4><div class="gtabs" style="display:none"></div>':'<h4>Perform <button type="button" class="gclose sm" data-a="close" title="Close (Esc)">×</button></h4><div class="gtabs"><button type="button" data-t="xy" class="'+(xy.tab==='xy'?'on':'')+'">FX</button><button type="button" data-t="play" class="'+(xy.tab==='play'?'on':'')+'">PLAY</button><button type="button" data-t="morph" class="'+(xy.tab==='morph'?'on':'')+'">MORPH</button></div>';
   if(xy.tab!=='play')xpLeave();
   if(xy.tab==='play'){ h+=xpHtml(); }
   else if(xy.tab==='xy'){
@@ -8590,21 +8600,21 @@ function xyRender(){
     const xl=m.fx?'<span class="xlx" style="right:auto;left:'+off('l',8)+';bottom:'+off('b',6)+'">← '+hN+'</span>':'<span class="xlx" style="right:'+off('r',8)+';bottom:'+off('b',6)+'">'+hN+' →</span>';
     const yl='<span class="xly" style="left:'+off('l',5)+';'+(m.fy?'bottom:auto;top:'+off('t',8)+';transform:none':'bottom:'+off('b',8))+'">'+vN+' →</span>';
     const word={r:'right',l:'left',t:'top',b:'bottom'}[E], lo=n=>n==='FILTER'?'filter cutoff':'delay send';
-    h+='<p class="xylead">Touch the pad and slide your finger: the sound opens, closes and echoes under it. Try it while the keys play.</p>';
-    h+='<div class="xypad" id="xyPad" data-edge="'+E+'"><div class="xyinvite">SLIDE YOUR FINGER HERE<small>'+(m.swap?'left / right = filter':'up = brighter')+' \u00b7 '+(m.swap?'up / down = echo':'right = more echo')+'</small></div><div class="xythrow">DELAY THROW</div><i class="xh"></i><i class="xv"></i><b class="xdot"></b>'+xl+yl+'</div>'+
+    h+='<p class="xylead">'+(LY?'Slide your finger: only loop '+(xy.layer+1)+' gets darker, thinner and echoes. The middle of the filter is off.':'Touch the pad and slide your finger: the sound opens, closes and echoes under it. Try it while the keys play.')+'</p>';
+    h+='<div class="xypad'+(LY?' lay':'')+'" id="xyPad" data-edge="'+E+'"><div class="xyinvite">SLIDE YOUR FINGER HERE<small>'+(LY?(m.swap?'left / right = thinner / darker':'up = thinner, down = darker')+' \u00b7 '+(m.swap?'up / down = echo':'right = more echo'):(m.swap?'left / right = filter':'up = brighter')+' \u00b7 '+(m.swap?'up / down = echo':'right = more echo'))+'</small></div><div class="xythrow">DELAY THROW</div><i class="xh"></i><i class="xv"></i><b class="xdot"></b>'+xl+yl+'</div>'+
       '<div class="xyrow"><span class="xyread" id="xyRead"></span><button type="button" class="sm'+(xy.ret?' on':'')+'" data-a="ret" title="On: the filter and delay go back to where they were when you let go">RETURN</button>'+
       '<button type="button" class="sm'+(xy.tilt?' on':'')+'" data-a="tilt" title="Tilt the phone: the dot moves the way you tilt (right = right, top away = up)">TILT</button></div>'+
       '<div class="xyrow xymap"><span>Layout</span><button type="button" class="sm'+(m.swap?' on':'')+'" data-a="swap" title="Swap filter and delay send between the two axes">SWAP</button>'+
       '<button type="button" class="sm'+(m.fx?' on':'')+'" data-a="fx" title="Reverse left / right">⇄</button><button type="button" class="sm'+(m.fy?' on':'')+'" data-a="fy" title="Reverse up / down">⇅</button>'+
       (m.swap||m.fx||m.fy?'<button type="button" class="sm" data-a="mapreset" title="Back to the standard layout">RESET</button>':'')+'</div>'+
-      '<p id="xyMsg" title="Drag the dot, or tilt the phone with TILT. Layout: SWAP exchanges the two axes, \u21c4 / \u21c5 reverse them; remembered on this device.">Up / down: '+lo(vN)+' \u00b7 left / right: '+lo(hN)+' \u00b7 '+word+' strip: throw.</p>';
+      '<p id="xyMsg" title="Drag the dot, or tilt the phone with TILT. Layout: SWAP exchanges the two axes, \u21c4 / \u21c5 reverse them; remembered on this device.">Up / down: '+lo(vN)+' \u00b7 left / right: '+lo(hN)+(LY?'':' \u00b7 '+word+' strip: throw.')+'</p>';
   } else {
     h+='<p>Pick two sounds; the slider blends every knob between them (waveforms and modes switch at the middle). Tempo, arp, voice mode, key and chords are left alone. UNDO goes back.</p>'+
       '<div class="mrow"><b>A</b><select data-m="A">'+xyOpts(xy.mAn)+'</select></div><div class="mrow"><b>B</b><select data-m="B">'+xyOpts(xy.mBn)+'</select></div>'+
       '<div class="grow mslide"><span>A</span><input type="range" id="morphAmt" min="0" max="1000" value="'+Math.round(xy.amt*1000)+'"'+(xy.mA&&xy.mB?'':' disabled')+'><span>B</span></div>'+
       '<div class="xyrow"><span class="xyread" id="morphRead">'+(xy.mA&&xy.mB?Math.round(xy.amt*100)+'% B':'Pick B to start')+'</span><button type="button" class="sm" data-a="mA">A</button><button type="button" class="sm" data-a="mMid">50/50</button><button type="button" class="sm" data-a="mB">B</button></div>';
   }
-  xyEl.innerHTML=h; xyDraw();
+  xyEl.classList.toggle('lay',!!LY); xyEl.innerHTML=h; xyDraw();
 }
 function xyDraw(){
   if(!xy.open||xy.tab!=='xy')return; const pad=xyEl.querySelector('#xyPad'); if(!pad)return;
@@ -8613,20 +8623,22 @@ function xyDraw(){
   const sp=xyToScreen(x,yy); d.style.left=V.style.left=(sp.sx*100)+'%'; d.style.top=H.style.top=((1-sp.sy)*100)+'%';      // through the chosen layout (SWAP / flips)
   pad.classList.toggle('thr',!!throwing);
   if(xy.drag||xy.tilt){ const now=performance.now(); if(!xy.trT||now-xy.trT>45){ xy.trT=now; const t=document.createElement('i'); t.className='xtrail'; t.style.left=d.style.left; t.style.top=d.style.top; pad.appendChild(t); setTimeout(()=>t.remove(),750); } }
-  const r=xyEl.querySelector('#xyRead'); if(r)r.textContent=Math.round(P.fc)+' Hz · send '+(+P.dMix).toFixed(2)+(throwing?' · THROW':'');
+  const r=xyEl.querySelector('#xyRead'); const LL=xyL(); if(LL&&r)r.textContent='filter '+(LL.flt||0)+' \u00b7 delay '+((LL.fx&&LL.fx[0])||0)+'%'; else if(r)r.textContent=Math.round(P.fc)+' Hz · send '+(+P.dMix).toFixed(2)+(throwing?' · THROW':'');
 }
 function xyPt(e,pad){ const b=pad.getBoundingClientRect(); return xyFromScreen(clamp((e.clientX-b.left)/b.width,0,1),clamp(1-(e.clientY-b.top)/b.height,0,1)); }      // pad -> value space: x = cutoff from the vertical, y = send from the horizontal (past .88 = throw)
 xyEl.addEventListener('pointerdown',e=>{
   const pad=e.target.closest('#xyPad'); if(!pad)return; e.preventDefault(); ensureAudio();
   pad.setPointerCapture&&pad.setPointerCapture(e.pointerId);
-  pad.classList.add('touched'); const q=xyPt(e,pad); xy.drag={id:e.pointerId,fc:P.fc,dMix:P.dMix,y:q.y}; xySet(q.x,q.y);
+  pad.classList.add('touched'); const q=xyPt(e,pad); const L0=xyL(); xy.drag={id:e.pointerId,fc:P.fc,dMix:P.dMix,y:q.y,L0:L0?{f:L0.flt||0,d:(L0.fx&&L0.fx[0])||0}:null}; xySet(q.x,q.y);
 });
 xyEl.addEventListener('pointermove',e=>{ if(!xy.drag||e.pointerId!==xy.drag.id)return; const pad=xyEl.querySelector('#xyPad'); if(!pad)return; const q=xyPt(e,pad); xy.drag.y=q.y; xySet(q.x,q.y); });
 function xyUp(e){
   if(!xy.drag||(e&&e.pointerId!==xy.drag.id))return; const d=xy.drag; xy.drag=null;
   if(throwing&&!xy.tilt)setThrow(false);
-  if(xy.ret){ setters.fc(d.fc); updCut(); setters.dMix(d.dMix); updDelay(); }
-  xyDraw();
+  const LU=xyL();
+  if(xy.ret&&LU&&d.L0){ LU.flt=d.L0.f; LU.fx[0]=d.L0.d; if(LU.fN)lpFltSet(LU.fN,LU.flt,null,true); lpSendSet(LU); lpPersist(); }
+  else if(xy.ret){ setters.fc(d.fc); updCut(); setters.dMix(d.dMix); updDelay(); }
+  xyDraw(); if(LU)lpMixUI();      // the strip's own knobs show where it ended
 }
 ['pointerup','pointercancel'].forEach(t=>xyEl.addEventListener(t,xyUp));
 // ---- PLAY tab (owner, 4 Dec): the pad as an instrument. Left / right = pitch (chromatic, the scale, or a chord per column), up / down = filter or echo.
@@ -8708,14 +8720,16 @@ async function xyTilt(on){
   const b=xyEl.querySelector('[data-a="tilt"]'); if(b)b.classList.toggle('on',xy.tilt);
 }
 // ---- panel open / close, buttons
-function xyOpen(tab){
-  if(xy.open&&xy.tab===tab){ xyClose(); return; }
+function xyOpen(tab,layer){
+  const ly=layer==null?null:layer;
+  if(xy.open&&xy.tab===tab&&(xy.layer==null?null:xy.layer)===ly){ xyClose(); return; }
+  const was=xy.layer; xy.layer=ly; if(was!=null||ly!=null)setTimeout(lpMixUI,0);
   xy.tab=tab; xy.open=true; if(tab==='morph'&&!xy.mA){ xy.mA=xyNow(); xy.mAn=''; }
   xyRender(); xyEl.style.display='block';
-  document.getElementById('xyBtn').classList.toggle('on',tab==='xy'); document.getElementById('morphBtn').classList.toggle('on',tab==='morph');
+  document.getElementById('xyBtn').classList.toggle('on',tab==='xy'&&ly==null); document.getElementById('morphBtn').classList.toggle('on',tab==='morph');
   const hb=document.getElementById('xyHero'); if(hb){ hb.classList.toggle('on',tab==='xy'); hb.classList.remove('new'); try{ localStorage.setItem('dubChords106.xySeen','1'); }catch(e){} }
 }
-function xyClose(){ if(!xy.open)return; xpLeave(); xy.open=false; xyEl.style.display='none'; if(xy.tilt)xyTilt(false); if(xy.drag)xyUp(); document.getElementById('xyBtn').classList.remove('on'); document.getElementById('morphBtn').classList.remove('on'); const hb=document.getElementById('xyHero'); if(hb)hb.classList.remove('on'); }
+function xyClose(){ if(!xy.open)return; const wasL=xy.layer!=null; xy.layer=null; if(wasL)setTimeout(lpMixUI,0); xpLeave(); xy.open=false; xyEl.style.display='none'; if(xy.tilt)xyTilt(false); if(xy.drag)xyUp(); document.getElementById('xyBtn').classList.remove('on'); document.getElementById('morphBtn').classList.remove('on'); const hb=document.getElementById('xyHero'); if(hb)hb.classList.remove('on'); }
 xyEl.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t)return; e.stopPropagation(); t.blur();
   if(t.dataset.t){ if(xy.tilt&&t.dataset.t!=='xy')xyTilt(false); xyOpen(t.dataset.t); return; }

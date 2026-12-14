@@ -127,7 +127,8 @@ inline Voice parseVoice (const juce::var& o)
     const auto c = o.getProperty ("click", {});
     if (c.isObject()) { auto& C = v.click; C.on = true; C.pulse = num (c, "pulse", 0); C.phz = num (c, "phz", 400); C.ptau = num (c, "ptau", .001); C.tick = num (c, "tick", 0); C.ttau = num (c, "ttau", .003); }
     const auto s = o.getProperty ("sample", {});
-    if (s.isObject()) { auto& S = v.sample; S.idx = sampleIndex (s.getProperty ("id", {}).toString());
+    const bool synthy = v.nt > 0 || v.nn > 0 || v.metal.on || v.click.on;   // owner 13 Dec: never a sample under a synth drum (old saved kits had Ride K Istanbul under the kick)
+    if (s.isObject() && ! synthy) { auto& S = v.sample; S.idx = sampleIndex (s.getProperty ("id", {}).toString());
         S.lvl = num (s, "lvl", 0); S.atk = num (s, "atk", .001); S.tau = num (s, "tau", 1.5); S.hpf = num (s, "hpf", 0); S.lpf = num (s, "lpf", 0); S.rate = num (s, "rate", 1); }
     return v;
 }
