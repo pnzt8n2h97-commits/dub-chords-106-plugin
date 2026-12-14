@@ -422,6 +422,8 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r1,html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2>label:not(:has(input[type=range])){display:none!important}html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2{display:block!important}html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2>label:has(input[type=range]){flex-direction:row!important;align-items:center!important;gap:12px!important}html.ptOn body.dgon:not(.ptOpen) .seqtop>.ptm .r2>label:has(input[type=range]) input{flex:1}html.ptOn body.dgon #dgrid .pls{display:none!important}      /* drum page: the pattern panel folds to one SWING line; ••• > PATTERN opens A B C D SONG RATE STEPS (owner 13 Dec, Mockups/iphone-whole/mock-pattern-*) */
   .tbMenu .ptItem{background:linear-gradient(#ef7a2e,#c85a1a)!important;color:#111!important;line-height:1.25}.tbMenu .ptItem small{display:block;font-size:11px;letter-spacing:.08em}
   html.phone body[data-nav="mix"] .pscopebox,html.phone body[data-nav="mix"] #pscope{display:none!important}
+  html.phone body[data-nav="mix"].lprec .pscopebox,html.phone body[data-nav="mix"].lprec #pscope{display:block!important}      /* live waveform while recording */
+  html.phone body[data-nav="mix"] .lmix .vs{height:210px}html.phone body[data-nav="mix"] .lmix .vs input{top:210px;width:210px}html.phone body[data-nav="mix"] .lmix .lvu{height:222px}      /* the mixer is longer, down to the bottom bar (owner 14 Dec) */
   html.phone body[data-nav="mix"] #seqGrid,html.phone body[data-nav="mix"] #seq .fun,html.phone body[data-nav="mix"]>header,html.phone body[data-nav="mix"] #grid,html.phone:not(.mixkeys) body[data-nav="mix"] .kbrow>:not(#mixKeys),html.phone:not(.mixkeys) body[data-nav="mix"] #kbd{display:none!important}      /* MIX tab = the mixer, keys hidden (owner 13 Dec); ▸ KEYS still opens them */
   .lmix .lvu{width:10px;height:132px;margin-top:-8px;flex:none}
   .lmix .lk{display:flex;flex-direction:column;align-items:center;line-height:1}
@@ -435,11 +437,6 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .lmix .lk em.set{color:var(--ac)}
   /* stacked loop waveforms (owner 5 Dec 2026, mock-up P-13-loop): one wide row per layer under the LOOP bar, same moving line as the strips */
   #recBarBox[data-mode=rec]~#lpStack{display:none!important}
-  html.phone body[data-nav="mix"] #lpStack{display:none!important}      /* the top waveform rows sat under the notch: the big waveforms live beside the strips now (owner 14 Dec) */
-  html.phone .lwide{flex:1 1 0;min-width:150px;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-start;gap:12px;padding:8px 4px 0}
-  html.phone .lwrow{display:flex;flex-direction:column;gap:4px}html.phone .lwrow.dim{opacity:.45}
-  html.phone .lwh{display:flex;align-items:center;gap:8px}html.phone .lwh b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#111;background:var(--lc)}html.phone .lwh span{font-size:11px;font-weight:800;letter-spacing:.1em;color:#d8dde0}
-  html.phone .lwrow canvas{width:100%;height:96px;background:#08090a;border-radius:8px;border:1px solid #000}
   #lpStack{flex-direction:column;gap:4px;padding:6px 10px 2px}
   .lprow{display:flex;align-items:center;gap:8px;padding:4px 6px;border:1px solid #000;border-radius:8px;background:#16191c}
   .lprow b{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#111;background:var(--lc)}
@@ -5835,7 +5832,8 @@ try{ const v=+localStorage.getItem(LOOP_KEY); if(LOOP_LENS.includes(v))lp.want=v
 loopLen.value=lp.want;
 loopLen.onchange=()=>{ lp.want=+loopLen.value; try{ localStorage.setItem(LOOP_KEY,lp.want); }catch(e){} loopLen.blur(); };
 function lpSay(t){ loopStatus.textContent=t; }
-function lpUI(){
+function lpUI(){ document.body.classList.toggle('lprec',lp.state==='recording'||lp.state==='tail');      // owner 14 Dec: the live waveform shows on the MIX tab while a loop records
+
   const st=lp.state, has=lp.layers.length>0, busy=st!=='idle', first=lp.kind==='first', lay=!first;
   loopBtn.classList.toggle('armed',st==='armed'&&first); loopBtn.classList.toggle('live',st==='recording'&&first);
   loopAdd.classList.toggle('armed',st==='armed'&&lay); loopAdd.classList.toggle('live',st==='recording'&&lay);
@@ -5937,19 +5935,13 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     w.append(wc,eqg,fk,fxr,ms,val,fd,nm);
     loopMix.appendChild(w);
   });
-  if(PHONE&&lp.layers.length){      // owner 14 Dec: the empty space beside the strips shows the loop waveforms, big
-    const wd=document.createElement('div'); wd.className='lwide';
-    lp.layers.forEach((l,i)=>{ const r=document.createElement('div'); r.className='lwrow'; r.style.setProperty('--lc',LP_COL[i%LP_COL.length]); r.classList.toggle('dim',!lpAudible(l));
-      const h=document.createElement('div'); h.className='lwh'; h.innerHTML='<b>'+(i+1)+'</b><span>'+(l.tag||'LAYER')+'</span>';
-      const c=document.createElement('canvas'); l.wc3=c; r.append(h,c); wd.appendChild(r); });
-    loopMix.appendChild(wd); }
   lpStackUI();
   if(lp.layers.length)lpMeterRun();
   try{ mixFocusUpd(); }catch(e){}
 }
 function lpMeterRun(){ if(lpMeterRun.on)return; lpMeterRun.on=1; const FLOOR=-48, N=22, buf=new Float32Array(512);
   (function loop(){ const now=performance.now();
-    const ph=lpPhase(); for(const l of lp.layers){ lpWaveDraw(l.wc,l,ph); lpWaveDraw(l.wc2,l,ph); lpWaveDraw(l.wc3,l,ph); }
+    const ph=lpPhase(); for(const l of lp.layers){ lpWaveDraw(l.wc,l,ph); lpWaveDraw(l.wc2,l,ph); }
     for(const l of lp.layers){ const c=l.mc; if(!c||!c.offsetParent)continue; const st=l.vu||(l.vu={lvl:-99,pk:-99,pkT:0,clip:0});
       let p=0; if(l.met&&lp.playing){ l.met.getFloatTimeDomainData(buf); for(let i=0;i<buf.length;i++){ const v=Math.abs(buf[i]); if(v>p)p=v; } }
       const db=p>0?20*Math.log10(p):-99; st.lvl=db>st.lvl?db:Math.max(db,st.lvl-1.2);
