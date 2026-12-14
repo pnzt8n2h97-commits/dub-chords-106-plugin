@@ -878,7 +878,8 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .key i{width:7px;height:7px;border-radius:50%;background:transparent;margin-bottom:3px}
   .key.in i{background:#e8672a}
   .key.act{background:linear-gradient(#ffc7b0,#f08a62)}
-  .key.black{position:absolute;top:0;height:calc(var(--kbH,160px)*.61);flex:none;background:linear-gradient(#383838,#000);z-index:2;margin:0;border-radius:0 0 4px 4px;padding-bottom:5px}
+  .kbrow .keys.kscroll{flex:1 0 100%;min-width:0}.keys.kscroll{overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch}.keys.kscroll::-webkit-scrollbar{display:none}.kscroll .kin{position:relative;display:flex;flex:none;height:100%}.kscroll .key{touch-action:pan-x}
+.key.black{position:absolute;top:0;height:calc(var(--kbH,160px)*.61);flex:none;background:linear-gradient(#383838,#000);z-index:2;margin:0;border-radius:0 0 4px 4px;padding-bottom:5px}
   .key.black b{color:#999}
   .key.black.act{background:linear-gradient(#f07a4a,#a8391a)}
   .key.lit{background:linear-gradient(#ffc7b0,#f08a62)}
@@ -3991,7 +3992,7 @@ function chordNameStacked(notes,flats){
 const KEYMAP={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,KeyP:15};
 const LETTER={};Object.keys(KEYMAP).forEach(c=>LETTER[KEYMAP[c]]=c.replace('Key',''));
 const BASE=48;     // key i plays midi BASE + 12*octShift + i  (C3..C6 at octave 0)
-const keysFor=()=>PHONE?(innerHeight>innerWidth?13:25):37;     // phone upright: one octave + top C, phone sideways: two octaves
+const keysFor=()=>PHONE?(innerHeight>innerWidth?37:25):37;     // phone upright: all 3 octaves in a strip you swipe sideways (owner 14 Dec), phone sideways: two octaves
 let NKEYS=keysFor();
 const startMidi=()=>BASE+12*octShift;
 const isBlackIdx=i=>[1,3,6,8,10].includes(i%12);
@@ -3999,13 +4000,15 @@ const kbd=document.getElementById('kbd'), keyEls=[];
 function buildKeys(){
   NKEYS=keysFor(); kbd.innerHTML=''; keyEls.length=0;
   let nWhite=0; for(let i=0;i<NKEYS;i++) if(!isBlackIdx(i)) nWhite++;
-  const wW=100/nWhite; let wi=-1;
+  const wW=100/nWhite; let wi=-1, host=kbd;
+  const scr=PHONE&&innerHeight>innerWidth; kbd.classList.toggle('kscroll',scr);
+  if(scr){ host=document.createElement('div'); host.className='kin'; host.style.width=(nWhite/8*100)+'%'; kbd.appendChild(host); }      // 8 white keys fit the screen, swipe for the rest
   for(let i=0;i<NKEYS;i++){
     const el=document.createElement('div'), black=isBlackIdx(i);
     el.className='key'+(black?' black':'');
     if(black){ el.style.left=((wi+1)*wW-wW*.3)+'%'; el.style.width=(wW*.6)+'%'; }
     else wi++;
-    keyEls.push(el); kbd.appendChild(el);
+    keyEls.push(el); host.appendChild(el);
     el.addEventListener('pointerdown',e=>{e.preventDefault();ensureAudio();
       if(seq.edit){ seqEditNote(startMidi()+i,100); el.classList.add('act'); setTimeout(()=>el.classList.remove('act'),160); return; }     // step edit: the on-screen keys (touch or mouse) write the note into the cursor step, like the computer keys
       press('ptr'+e.pointerId+'_'+i,startMidi()+i,el)});
