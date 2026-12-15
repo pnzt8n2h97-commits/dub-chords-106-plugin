@@ -415,6 +415,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .lmix .lpp{display:flex;flex:none;margin:4px auto 2px;border:1px solid #3A3F47;border-radius:6px;overflow:hidden;width:max-content}
   .lmix .lpp button{font:800 11px/22px system-ui;letter-spacing:.08em;padding:0 7px;height:auto;min-width:0;margin:0;border:0;border-radius:0;color:#6b727c;background:#22262c;box-shadow:none}
   .lmix .lpp button.on{background:#4a505a;color:#e6e8eb}
+  .lmix.lfxr .lpp button:first-child.on{background:var(--lc);color:#1b1e23}
   .lmix.pre .lpp{box-shadow:0 0 10px rgba(242,182,50,.5)}.lmix.pre .lpp button.on{background:#f2b632;color:#1b1e23}
   .lmix .lro{display:block;flex:none;margin:3px auto 5px;font:800 9px/14px system-ui;letter-spacing:.1em;color:#1b1e23;background:#f2b632;border-radius:4px;padding:0 5px;width:max-content;visibility:hidden}
   .lmix.pre.ronly .lro{visibility:visible}
@@ -6156,8 +6157,9 @@ function lpEchoStrip(){      // owner 15 Dec: ECHO and REVERB returns = the loop
     m.onclick=()=>{ mute(!getMute()); m.classList.toggle('on',getMute()); };
     const so=document.createElement('button'); so.className='so'; so.textContent='S'; so.title='Solo this return: the loops\' own sound and the other return go quiet'; so.classList.toggle('on',!!lp[sk]);
     so.onclick=()=>{ lp[sk]=!lp[sk]; so.classList.toggle('on',!!lp[sk]); lpFxAll(); }; ms.append(m,so);
-    const oo=lpSeg(['PRE','POST'],getOn&&getOn()?0:1,k=>{ setOn(k===0); [...oo.children].forEach((b,j)=>b.classList.toggle('on',j===k)); w.classList.toggle('pre',k===0); },['PRE: this return\'s sends are taken before its RETURN fader','POST (normal): its sends follow its RETURN fader and M']);
-    if(getOn)w.classList.toggle('pre',!!getOn()); else oo.classList.add('lhide');      // owner 15 Dec: symmetry, ECHO / REVERB have every row a loop strip has; COMP (no sends) keeps the row empty
+    const oo=lpSeg(['ON','OFF'],getMute()?1:0,k=>{ mute(k===1); m.classList.toggle('on',getMute()); syncOO(); },['ON: this return is playing','OFF: this return is switched off (same as M)']);      // owner 15 Dec: ON | OFF like the screenshot (was PRE | POST)
+    const syncOO=()=>[...oo.children].forEach((b,j)=>b.classList.toggle('on',j===(getMute()?1:0)));
+    m.onclick=()=>{ mute(!getMute()); m.classList.toggle('on',getMute()); syncOO(); };
     const ro=document.createElement('span'); ro.className='lro'; ro.textContent='RETURN ONLY';
     const val=document.createElement('div'); val.className='lval'; val.textContent=getRet()+'%';
     const vs=document.createElement('div'); vs.className='vs'; const sl=document.createElement('input'); sl.type='range'; sl.min=0; sl.max=125; sl.value=getRet(); sl.title='RETURN: how loud this effect comes back (double-click = 100%)';
@@ -6184,8 +6186,9 @@ function lpEchoStrip(){      // owner 15 Dec: ECHO and REVERB returns = the loop
   const kRd=lpKnob('DELAY',T,()=>lpRev().toDly,x=>lpRevSet('toDly',x),{lo:0,hi:100,unit:'%'}); kRd.title='How much of the reverb goes back into the echo';
   const kRr=lpKnob('DAMP',V,()=>lpRev().damp||0,x=>lpRevSet('damp',x),{lo:0,hi:100,unit:'%'}); kRr.title='Damping: the reverb tail gets darker as it fades (dub)';
   const rev=mkStrip('lfx-rev',V,'REVERB','RETURN','REVERB return: the loops\' own reverb. Each loop\'s REVERB knob sends into it','SPACE',[kSz,kRt,kPd],kDwR,typeBtn,[kRd,kRr],x=>lpRevSet('mute',x),()=>!!lpRev().mute,()=>lpRev().ret,x=>lpRevSet('ret',x),'REVERB','aR','soloR',()=>!!lpRev().sPre,x=>lpRevSet('sPre',x));
-  const C=LP_CC, styBtn=document.createElement('button'); styBtn.type='button'; styBtn.className='lxy'; const cLab=()=>{ const on=lpComp().on!==false; styBtn.textContent=on?'ON':'OFF'; styBtn.classList.toggle('on',on); }; styBtn.classList.add('lcon'); cLab(); styBtn.title='COMP on / off (lit = on). Off: nothing goes into it';
-  styBtn.onclick=()=>{ lpCompSet('on',lpComp().on===false); cLab(); styBtn.blur(); };      // just ON / OFF, no pad
+  const C=LP_CC, styBtn=document.createElement('button'); styBtn.type='button'; styBtn.className='lxy'; const cLab=()=>{ styBtn.textContent=(LP_COMP_STY[lpComp().sty]||LP_COMP_STY[0]).n; }; cLab(); styBtn.title='COMP style: Punchy / Smooth. Tap to change';
+  if(lpComp().on===false)lpCompSet('on',true);      // owner 15 Dec: ON | OFF moved to the strip's switch row (it mutes), so this button is a preset like PLATE / PING-PONG
+  styBtn.onclick=()=>{ lpCompSet('sty',((lpComp().sty||0)+1)%LP_COMP_STY.length); cLab(); styBtn.blur(); };
   const kDr=lpKnob('DRIVE',C,()=>lpComp().drive,x=>lpCompSet('drive',x),{lo:0,hi:100,unit:'%'}); kDr.title='DRIVE: how hard the loops hit the compressor (more = more squash, the level is made up for you)';
   const kAt=lpKnob('ATTACK',C,()=>lpComp().att,x=>lpCompSet('att',x),{lo:0,hi:100,unit:'',fmt:x=>x+' ms'}); kAt.title='ATTACK: slow (right) lets the drum hits punch through before it squashes';
   const kRl=lpKnob('RELEASE',C,()=>lpComp().rel,x=>lpCompSet('rel',x),{lo:20,hi:1000,unit:'',fmt:x=>x+' ms'}); kRl.title='RELEASE: fast (left) pumps, slow (right) glues';
