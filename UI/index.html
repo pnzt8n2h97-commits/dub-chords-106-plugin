@@ -366,6 +366,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .rmode button{border:0;border-radius:0;padding:9px 12px;background:#00000040;color:var(--dim);letter-spacing:.1em}
   .rmode button.on{background:var(--orange);color:#1a0d05}
   #recBarBox[data-mode=rec] .m-loop,#recBarBox[data-mode=loop] .m-rec{display:none!important}
+  #recBarBox .rmode,#recBarBox #recBtn{display:none!important}      /* LOOP only (owner 15 Dec) */
   #clickBtn{margin-left:auto}
   #recBarBox[data-mode=rec]~#loopMix{display:none!important}      /* PACK works in both modes (owner 11 Dec) */
   #clickBtn.on{background:var(--orange);color:#1a0d05}
@@ -5744,7 +5745,7 @@ clickBtn.onclick=()=>{ clickOn=!clickOn; clickBtn.classList.toggle('on',clickOn)
 const recBox=document.getElementById('recBarBox'), rmRec=document.getElementById('rmRec'), rmLoop=document.getElementById('rmLoop');
 function recModeSet(m,save){ recBox.dataset.mode=m; setTimeout(()=>{ try{ mixFocusUpd(!!save); }catch(e){} },0); rmRec.classList.toggle('on',m==='rec'); rmLoop.classList.toggle('on',m==='loop'); if(save){ try{ localStorage.setItem('dubChords106.recMode',m); }catch(e){} } }
 rmRec.onclick=()=>{ recModeSet('rec',1); rmRec.blur(); }; rmLoop.onclick=()=>{ recModeSet('loop',1); rmLoop.blur(); };
-{ let m='loop'; try{ if(localStorage.getItem('dubChords106.recMode')==='rec')m='rec'; }catch(e){} recModeSet(m); }      // LOOP first and by default (owner 11 Dec); REC if this browser picked it
+try{ localStorage.removeItem('dubChords106.recMode'); }catch(e){} recModeSet('loop');      // owner 15 Dec: LOOP only. The LOOP | REC switch and the take recorder are gone (the app already had it this way); a saved REC pick is forgotten
 function recClick(t,f,lv){
   const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=f;
   g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(lv||.22,t+.002); g.gain.exponentialRampToValueAtTime(.0001,t+.07);
