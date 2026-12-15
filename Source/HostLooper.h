@@ -298,6 +298,7 @@ public:
             if (st == Armed || st == Recording) toIdle (MHostStopped);
             else if (st == Tail) { fold (recIdx - recPtr.load()->N); toIdle (MDone); }
             wasPlaying = false;
+            ringOut (L, R, n, tempo);
             return;
         }
         const int cnt = count.load (std::memory_order_acquire);
@@ -418,17 +419,32 @@ public:
             if (pub && pubAt < n) one (pub, pubAt, pubBeats);
             if (canMix)
             {
-                if (anySend) fxTail = (int) (sr * 4.0); else fxTail -= n;      // the shared effects run while anything is sent and for 4 s after (the tails)
-                { const float dw = echoDw.load(); fx.ret = echoRet.load() * (dw < 0 ? 1.0f + dw : 1.0f); }      // RETURN fader x DRY / WET (left fades the echo)
-                if (fxTail > 0) fx.process (sdL.data(), sdR.data(), srL.data(), srR.data(), L, R, n, tempo);
+                if (anySend) fxTail = 1;      // something is sent: the effects run
+                if (fxTail > 0) runFx (L, R, n, tempo, anySend);
             }
             for (int j = 0; j < n; ++j)                         // many layers add up: soft ceiling above 0.9
             {
                 for (float* x : { &L[j], &R[j] }) { const float a = std::abs (*x); if (a > 0.9f) *x = std::copysign (0.9f + 0.1f * std::tanh ((a - 0.9f) * 10.0f), *x); }
             }
         }
-        else playPos.store (-1.0f);
+        else { playPos.store (-1.0f); ringOut (L, R, n, tempo); }
     }
+
+    void ringOut (float* L, float* R, int n, double tempo)      // loops stopped: the ECHO / reverb keep ringing out like the website (owner 15 Dec)
+    {
+        if (fxTail <= 0 || n > cap) return;
+        for (auto* v : { &sdL, &sdR, &srL, &srR }) std::fill (v->begin(), v->begin() + n, 0.0f);
+        runFx (L, R, n, tempo, false);
+    }
+    void runFx (float* L, float* R, int n, double tempo, bool sending)      // echo + reverb; like Logic / Ableton (and the website) they ring until they are really silent
+    {
+        { const float dw = echoDw.load(); fx.ret = echoRet.load() * (dw < 0 ? 1.0f + dw : 1.0f); }      // RETURN fader x DRY / WET (left fades the echo)
+        fx.process (sdL.data(), sdR.data(), srL.data(), srR.data(), L, R, n, tempo);
+        float pk = 0; for (int j = 0; j < n; ++j) pk = juce::jmax (pk, std::abs (fx.yL[(size_t) j]) + std::abs (fx.yR[(size_t) j]), std::abs (srL[(size_t) j]) + std::abs (srR[(size_t) j]));
+        if (sending || pk > 1.0e-5f) quiet = 0; else quiet += n;      // -100 dB
+        if (quiet > (int) (sr * 4.0)) fxTail = 0;      // 4 s of real silence (longer than the longest echo gap): switch the effects off to save CPU
+    }
+    int quiet = 0;
 
 private:
     static constexpr int kMax = 1024;
