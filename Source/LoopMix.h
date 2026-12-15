@@ -135,6 +135,7 @@ struct SendFx
     }
     void reset() { dd.prepare (sr, ds); conv.reset(); }
     void setDelay (const DubDelay::Settings& s, bool thr) { ds = s; ds.mix = 1.0f; if (thr) ds.fb = std::max (ds.fb, .88f); dd.set (ds); }      // the strip sends are the send; THROW: feedback up like the synth's
+    float ret = 1.0f;      // ECHO return level (audio thread sets it before process)
     int irLength() const { return conv.getCurrentIRSize(); }
     // dIn / rIn: the send buses; the effect returns are ADDED to L / R. n <= maxBlock.
     void process (float* dL, float* dR, float* rL, float* rR, float* L, float* R, int n, double)
@@ -142,7 +143,7 @@ struct SendFx
         dd.process (dL, dR, yL.data(), yR.data(), n);
         for (int i = 0; i < n; ++i)
         {
-            L[i] += yL[(size_t) i]; R[i] += yR[(size_t) i];                // the repeats
+            L[i] += ret * yL[(size_t) i]; R[i] += ret * yR[(size_t) i];    // the repeats, at the ECHO strip's RETURN
             rL[i] += .25f * yL[(size_t) i]; rR[i] += .25f * yR[(size_t) i];   // and a quarter of them into the reverb (dub wash)
         }
         float* ch[2] = { rL, rR };

@@ -68,7 +68,12 @@ public:
     double playingLoop (double& origin) const { origin = originPpq; return wasPlaying && count.load() > 0 ? loopBeats : 0.0; }   // audio thread: length in beats of the loop now running (0 = none)
     std::atomic<double> bpm0 { 120 };
     std::atomic<bool> loopThrow { false };                                        // the page's loop XY THROW strip is held
-    void setDelay (const DubDelay::Settings& s) { fx.setDelay (s, loopThrow.load()); }   // audio thread, every block: the synth's dub delay settings
+    std::atomic<int> echoDiv { 2 }, echoMode { 1 }; std::atomic<float> echoFb { .48f }, echoTone { 2600.0f }, echoRet { 1.0f }, echoDw { 0.0f };   // echoRet = RETURN fader, echoDw = DRY / WET knob (-1 = only loops .. +1 = only echo)   // the loops' own ECHO (page's mixer panel); defaults = the loop echo before 14 Dec
+    void setDelay (DubDelay::Settings s)       // audio thread, every block: tempo from the synth's settings, the rest is the loops' own ECHO (owner 14 Dec: separate from the synth's delay again)
+    {
+        s.div = echoDiv.load(); s.divR = 0; s.mode = echoMode.load(); s.fb = echoFb.load(); s.tone = echoTone.load(); s.hp = 180; s.spreadMs = 0; s.width = .85f;
+        fx.setDelay (s, loopThrow.load());
+    }
 
     HostLooper() : worker (*this) {}
     ~HostLooper() { abortStretch.store (true); worker.stopThread (30000); }
@@ -398,9 +403,10 @@ public:
                 mixLayer (l, tL.data(), tR.data(), n, from, beats, pps, 1.0f);
                 l->dsp.process (l->strip, sr, tL.data(), tR.data(), n);
                 const float sd = l->strip.sendD.load (std::memory_order_relaxed) * g, sv = l->strip.sendR.load (std::memory_order_relaxed) * g; float pk = 0;
+                const float dw = echoDw.load (std::memory_order_relaxed), dry = dw > 0 ? 1.0f - dw : 1.0f;      // DRY / WET: right fades the loops' own sound, their sends stay
                 for (int j = 0; j < n; ++j)
                 {
-                    const float a = tL[(size_t) j] * g, b = tR[(size_t) j] * g; L[j] += a; R[j] += b; pk = juce::jmax (pk, std::abs (a), std::abs (b));
+                    const float a = tL[(size_t) j] * g, b = tR[(size_t) j] * g; L[j] += a * dry; R[j] += b * dry; pk = juce::jmax (pk, std::abs (a), std::abs (b));
                     if (sd > 0) { sdL[(size_t) j] += tL[(size_t) j] * sd; sdR[(size_t) j] += tR[(size_t) j] * sd; }
                     if (sv > 0) { srL[(size_t) j] += tL[(size_t) j] * sv; srR[(size_t) j] += tR[(size_t) j] * sv; }
                 }
@@ -413,6 +419,7 @@ public:
             if (canMix)
             {
                 if (anySend) fxTail = (int) (sr * 4.0); else fxTail -= n;      // the shared effects run while anything is sent and for 4 s after (the tails)
+                { const float dw = echoDw.load(); fx.ret = echoRet.load() * (dw < 0 ? 1.0f + dw : 1.0f); }      // RETURN fader x DRY / WET (left fades the echo)
                 if (fxTail > 0) fx.process (sdL.data(), sdR.data(), srL.data(), srR.data(), L, R, n, tempo);
             }
             for (int j = 0; j < n; ++j)                         // many layers add up: soft ceiling above 0.9

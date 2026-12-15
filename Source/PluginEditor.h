@@ -74,6 +74,13 @@ public:
             .withEventListener ("pickText", [this] (juce::var) { pickText(); })
             .withEventListener ("saveProject", [this] (juce::var v) { saveProject (v.getProperty ("json", {}).toString()); })      // SAVE EVERYTHING: the page's project + this engine's loop layers, to a file the person picks (owner 14 Dec)
             .withEventListener ("loopThrow", [this] (juce::var v) { proc.looper.loopThrow.store ((bool) v.getProperty ("on", false)); })
+            .withEventListener ("loopEcho", [this] (juce::var v)      // the mixer's ECHO panel: the loops' own delay
+            {
+                auto& L = proc.looper;
+                L.echoDiv.store (juce::jlimit (0, 5, (int) v.getProperty ("div", 2))); L.echoMode.store (juce::jlimit (0, 3, (int) v.getProperty ("mode", 0)));
+                L.echoFb.store (juce::jlimit (0.0f, .95f, (float) (double) v.getProperty ("fb", .48))); L.echoTone.store (juce::jlimit (300.0f, 8000.0f, (float) (double) v.getProperty ("tone", 2600.0)));
+                L.echoRet.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("ret", 1.0))); L.echoDw.store (juce::jlimit (-1.0f, 1.0f, (float) (double) v.getProperty ("dw", 0.0)));
+            })
             .withEventListener ("loopLoad", [this] (juce::var v) { if (proc.looper.loadLoops (v)) { pushLoop (true); pushWaves (true); } })      // opening a project: its loop layers into the engine      // the page's CHOOSE FILE (patch backup): opened and read here; iOS WebKit's own file input deadlocked / lost the file (11 Dec)
             .withEventListener ("midiOpen", [this] (juce::var) { if (proc.appMidi) proc.appMidi->open(); })      // Windows plugin: ENABLE MIDI opens the devices
             .withEventListener ("btMidi",  [] (juce::var) { juce::BluetoothMidiDevicePairingDialogue::open(); })      // iOS: Bluetooth MIDI is paired from inside the app
