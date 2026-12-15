@@ -133,6 +133,7 @@ struct SendFx
     std::vector<float> rv[2];
     juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> pre { 8192 };      // the reverb's PRE-DELAY
     std::vector<float> pvL, pvR; int lastN = 0;      // last block of the reverb return, fed back into the echo (REVERB -> DELAY send)
+    float eOut = 1.0f, rOut = 1.0f;      // solo masks: a return not soloed is silent at the output (its feed into the other stays)
     float d2r = .25f, r2d = 0.0f, rret = 1.0f, preMs = 0.0f;      // echo -> reverb, reverb -> echo, REVERB return level, pre-delay
     std::atomic<float> epk { 0.0f }, rpk { 0.0f };      // return meters (peaks since the last read)
     void setRev (int type, float size, float tone, float damp) { conv.loadImpulseResponse (makeIR (sr, type, size, tone, damp), sr, juce::dsp::Convolution::Stereo::yes, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no); }
@@ -157,7 +158,7 @@ struct SendFx
         for (int i = 0; i < n; ++i)
         {
             const float a = ret * yL[(size_t) i], b = ret * yR[(size_t) i];
-            L[i] += a; R[i] += b; e = juce::jmax (e, std::abs (a), std::abs (b));      // the repeats, at the ECHO strip's RETURN
+            L[i] += eOut * a; R[i] += eOut * b; e = juce::jmax (e, std::abs (a), std::abs (b));      // the repeats, at the ECHO strip's RETURN
             rL[i] += d2r * a; rR[i] += d2r * b;      // and some of them into the reverb (dub wash)
         }
         if (e > epk.load (std::memory_order_relaxed)) epk.store (e, std::memory_order_relaxed);
@@ -166,7 +167,7 @@ struct SendFx
         pre.setDelay ((float) (preMs * .001 * sr)); pre.process (juce::dsp::ProcessContextReplacing<float> (blk));
         conv.process (juce::dsp::ProcessContextReplacing<float> (blk));
         float r = 0;
-        for (int i = 0; i < n; ++i) { const float a = rret * rL[i], b = rret * rR[i]; L[i] += a; R[i] += b; pvL[(size_t) i] = a; pvR[(size_t) i] = b; r = juce::jmax (r, std::abs (a), std::abs (b)); }
+        for (int i = 0; i < n; ++i) { const float a = rret * rL[i], b = rret * rR[i]; L[i] += rOut * a; R[i] += rOut * b; pvL[(size_t) i] = a; pvR[(size_t) i] = b; r = juce::jmax (r, std::abs (a), std::abs (b)); }
         lastN = n; if (r > rpk.load (std::memory_order_relaxed)) rpk.store (r, std::memory_order_relaxed);
     }
 };
