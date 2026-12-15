@@ -1084,6 +1084,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #pnav{display:none}
   html.phone #pnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;background:#1c1e22;border-top:1px solid #3a3f47;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);gap:6px}
   html.phone body{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
+  html.phone,html.phone body{overscroll-behavior-y:none;background:#15161a}      /* owner 15 Dec: no bounce past the end of the page (the app showed black under the mixer) */
   html.phone .kbrow{bottom:calc(var(--kbLift,0px) + var(--navH,0px));padding-bottom:6px}
   @media (orientation:portrait) and (max-height:700px){ html.phone:not(.ipad) .keys{height:104px} }      /* short phone screens: the keys sit above the bottom bar now, so they get shorter to keep the knobs on the first screen */
   #pnav button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 5px;border-radius:12px;font:800 11px "Helvetica Neue",Arial;letter-spacing:.14em;color:#9aa0a8;position:relative}
