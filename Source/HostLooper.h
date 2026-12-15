@@ -72,7 +72,7 @@ public:
     std::atomic<float> echoToRev { .25f }, revSize { .5f }, revTone { .5f }, revRet { 1.0f }, revToDly { 0.0f }, revPre { 0.0f }; std::atomic<int> revType { 0 }; std::atomic<bool> fxSolo { false };      // the loops' own REVERB return (page's REVERB strip) + echo -> reverb, S on a return
     void takeFxPeaks (float& e, float& r) { e = fx.epk.exchange (0.0f); r = fx.rpk.exchange (0.0f); }      // the return meters
     void setReverb (int type, float size, float tone, float damp) { if (type == curType && std::abs (size - curSize) < .001f && std::abs (tone - curTone) < .001f && std::abs (damp - curDamp) < .001f) return; curType = type; curSize = size; curTone = tone; curDamp = damp; fx.setRev (type, size, tone, damp); }      // message thread: a new impulse
-    int curType = 0; float curSize = .5f, curTone = .5f, curDamp = 0.0f; std::atomic<float> echoWidth { .85f };   // echoRet = RETURN fader, echoDw = DRY / WET knob (-1 = only loops .. +1 = only echo)   // the loops' own ECHO (page's mixer panel); defaults = the loop echo before 14 Dec
+    int curType = 0; float curSize = .5f, curTone = .5f, curDamp = 0.0f; std::atomic<float> echoWidth { .85f }, revDw { 0.0f };   // echoRet = RETURN fader, echoDw = DRY / WET knob (-1 = only loops .. +1 = only echo)   // the loops' own ECHO (page's mixer panel); defaults = the loop echo before 14 Dec
     void setDelay (DubDelay::Settings s)       // audio thread, every block: tempo from the synth's settings, the rest is the loops' own ECHO (owner 14 Dec: separate from the synth's delay again)
     {
         s.div = echoDiv.load(); s.divR = 0; s.mode = echoMode.load(); s.fb = echoFb.load(); s.tone = echoTone.load(); s.hp = 180; s.spreadMs = 0; s.width = echoWidth.load();
@@ -408,7 +408,7 @@ public:
                 mixLayer (l, tL.data(), tR.data(), n, from, beats, pps, 1.0f);
                 l->dsp.process (l->strip, sr, tL.data(), tR.data(), n);
                 const float sd = l->strip.sendD.load (std::memory_order_relaxed) * g, sv = l->strip.sendR.load (std::memory_order_relaxed) * g; float pk = 0;
-                const float dw = echoDw.load (std::memory_order_relaxed), dry = fxSolo.load (std::memory_order_relaxed) ? 0.0f : dw > 0 ? 1.0f - dw : 1.0f;      // DRY / WET: right fades the loops' own sound, their sends stay
+                const float dw = echoDw.load (std::memory_order_relaxed), dry = fxSolo.load (std::memory_order_relaxed) ? 0.0f : 1.0f - juce::jmax (0.0f, dw, revDw.load (std::memory_order_relaxed));      // DRY / WET: right fades the loops' own sound, their sends stay
                 for (int j = 0; j < n; ++j)
                 {
                     const float a = tL[(size_t) j] * g, b = tR[(size_t) j] * g; L[j] += a * dry; R[j] += b * dry; pk = juce::jmax (pk, std::abs (a), std::abs (b));
@@ -443,7 +443,7 @@ public:
     void runFx (float* L, float* R, int n, double tempo, bool sending)      // echo + reverb; like Logic / Ableton (and the website) they ring until they are really silent
     {
         { const float dw = echoDw.load(); fx.ret = echoRet.load() * (dw < 0 ? 1.0f + dw : 1.0f); }      // RETURN fader x DRY / WET (left fades the echo)
-        fx.d2r = echoToRev.load(); fx.r2d = revToDly.load() * .5f; fx.rret = revRet.load(); fx.preMs = revPre.load();
+        fx.d2r = echoToRev.load(); fx.r2d = revToDly.load() * .5f; { const float rd = revDw.load(); fx.rret = revRet.load() * (rd < 0 ? 1.0f + rd : 1.0f); } fx.preMs = revPre.load();
         fx.process (sdL.data(), sdR.data(), srL.data(), srR.data(), L, R, n, tempo);
         float pk = 0; for (int j = 0; j < n; ++j) pk = juce::jmax (pk, std::abs (fx.yL[(size_t) j]) + std::abs (fx.yR[(size_t) j]), std::abs (srL[(size_t) j]) + std::abs (srR[(size_t) j]));
         if (sending || pk > 1.0e-5f) quiet = 0; else quiet += n;      // -100 dB

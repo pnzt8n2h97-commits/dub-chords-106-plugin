@@ -6071,21 +6071,21 @@ function lpIR(c){ const rv=lpRev(), dmp=(rv.damp||0)/100, ty=LP_RV_TYPES[rv.type
   let e=0; for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++)e+=d[i]*d[i]; } const k=Math.sqrt(2*.25/e); for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++)d[i]*=k; }      // energy .25 per ear: REVERB 100 % comes back ~6 dB under the dry layer
   return b; }
 const LP_REV_KEY='dubChords106.loopRev.v1';
-function lpRev(){ if(!lp.rev){ let o=null; try{ o=JSON.parse(localStorage.getItem(LP_REV_KEY)); }catch(e){} lp.rev=Object.assign({type:0,size:50,tone:50,pre:0,ret:100,toDly:0,damp:0,mute:false},o||{}); } return lp.rev; }
+function lpRev(){ if(!lp.rev){ let o=null; try{ o=JSON.parse(localStorage.getItem(LP_REV_KEY)); }catch(e){} lp.rev=Object.assign({type:0,size:50,tone:50,pre:0,ret:100,toDly:0,damp:0,dw:0,mute:false},o||{}); } return lp.rev; }
 // LOOP ECHO (owner 14 Dec): the mixer's own delay, separate from the synth's again (a new synth delay no longer changes old loops), with its own TIME / MODE / FEEDBACK / TONE in a small panel
 const LP_ECHO_KEY='dubChords106.loopEcho.v1', LP_ECHO_DIVS=['1/2','1/4','Dotted 1/8','1/8','1/8 triplet','1/16'], LP_ECHO_MODES=['Mono','Stereo','Ping-pong','Tape'];      // the app engine's delay knows exactly these (index = its number)
 function lpEcho(){ if(!lp.echo){ let o=null; try{ o=JSON.parse(localStorage.getItem(LP_ECHO_KEY)); }catch(e){} lp.echo=Object.assign({div:'Dotted 1/8',mode:'Stereo',fb:48,tone:2600,dw:0,ret:100,toRev:25,width:85,mute:false},o||{}); } return lp.echo; }      // defaults = the loop echo before 14 Dec, but in stereo (owner 15 Dec)
 function lpEchoS(){ const e=lpEcho(), bpm=lp.period>0?(lp.bars||4)*4*60/lp.period:(P.bpm||90); return {mode:e.mode,w:(e.width==null?85:e.width)/100,bpm,div:e.div,divR:'= L',tone:e.tone,hp:LP_FX.hp,spread:0}; }
 function lpEchoFb(){ const f=lpEcho().fb/100; return ctx&&ctx.currentTime<fxCutUntil?0:lp.thr?Math.max(f,.88):f; }
-function lpDryGain(){ if(lp.fxSolo)return 0; const d=(lp.echo&&lp.echo.dw||0)/100; return d>0?1-d:1; }      // the loops' own sound: DRY / WET right fades it, S on a return = hear only the effects
-const lpEchoGain=()=>{ const e=lpEcho(), d=e.dw/100; return e.mute?0:e.ret/100*(d<0?1+d:1); }, lpRevGain=()=>{ const v=lpRev(); return v.mute?0:v.ret/100; };
+function lpDryGain(){ if(lp.fxSolo)return 0; const d=Math.max(lp.echo&&lp.echo.dw||0,lp.rev&&lp.rev.dw||0,0)/100; return 1-d; }      // the loops' own sound follows whichever DRY / WET knob is turned furthest right      // the loops' own sound: DRY / WET right fades it, S on a return = hear only the effects
+const lpEchoGain=()=>{ const e=lpEcho(), d=e.dw/100; return e.mute?0:e.ret/100*(d<0?1+d:1); }, lpRevGain=()=>{ const v=lpRev(), d=(v.dw||0)/100; return v.mute?0:v.ret/100*(d<0?1+d:1); };
 function lpEchoApply(tc){ const e=lpEcho();
   if(window.__J){ window.__J.emitEvent('loopEcho',{div:LP_ECHO_DIVS.indexOf(e.div),mode:LP_ECHO_MODES.indexOf(e.mode),fb:e.fb/100,tone:e.tone,dw:e.dw/100,ret:e.mute?0:e.ret/100,toRev:e.toRev/100,width:(e.width==null?85:e.width)/100,solo:lp.fxSolo?1:0}); return; }      // the app / plugin: its engine plays the loops
   if(ctx&&lp.fx&&lp.fx.side){ dlyApply(lp.fx.side,ctx.currentTime,tc==null?.12:tc,lpEchoFb(),lpEchoS()); lp.fx.eG.gain.setTargetAtTime(lpEchoGain(),ctx.currentTime,.02); lp.fx.d2r.gain.setTargetAtTime(e.toRev/100,ctx.currentTime,.02); lpDry().gain.setTargetAtTime(lpDryGain(),ctx.currentTime,.02); } }      // DRY / WET: left fades the echo out, right fades the loops out (they still feed the echo)
 let lpRevTimer=0;
 function lpRevApply(rebuild){ const v=lpRev();
-  if(window.__J){ window.__J.emitEvent('loopRev',{type:v.type,size:v.size/100,tone:v.tone/100,pre:v.pre,ret:v.mute?0:v.ret/100,toDly:v.toDly/100,damp:(v.damp||0)/100}); return; }
-  if(ctx&&lp.fx&&lp.fx.cv){ lp.fx.rG.gain.setTargetAtTime(lpRevGain(),ctx.currentTime,.02); lp.fx.r2d.gain.setTargetAtTime(v.toDly/100*.5,ctx.currentTime,.02); lp.fx.pd.delayTime.setTargetAtTime(v.pre/1000,ctx.currentTime,.02);
+  if(window.__J){ window.__J.emitEvent('loopRev',{type:v.type,size:v.size/100,tone:v.tone/100,pre:v.pre,ret:v.mute?0:v.ret/100,toDly:v.toDly/100,damp:(v.damp||0)/100,dw:(v.dw||0)/100}); return; }
+  if(ctx&&lp.fx&&lp.fx.cv){ lp.fx.rG.gain.setTargetAtTime(lpRevGain(),ctx.currentTime,.02); lp.fx.r2d.gain.setTargetAtTime(v.toDly/100*.5,ctx.currentTime,.02); lp.fx.pd.delayTime.setTargetAtTime(v.pre/1000,ctx.currentTime,.02); lpDry().gain.setTargetAtTime(lpDryGain(),ctx.currentTime,.02);
     if(rebuild){ clearTimeout(lpRevTimer); lpRevTimer=setTimeout(()=>{ if(lp.fx&&lp.fx.cv)lp.fx.cv.buffer=lpIR(ctx); },160); } } }      // a new type / size / tone = a new impulse (a short wait while a knob is dragged)
 if(window.__J)setTimeout(()=>lpEchoApply(),800);      // the app / plugin: hand the saved ECHO to the engine once the bridge is up
 function lpEchoSet(k,v){ lpEcho()[k]=v; try{ localStorage.setItem(LP_ECHO_KEY,JSON.stringify(lp.echo)); }catch(e){} lpEchoApply(); }
@@ -6119,14 +6119,15 @@ function lpEchoStrip(){      // owner 15 Dec: ECHO and REVERB returns = the loop
   const kDw=lpKnob('DRY · WET','#e9edf0',()=>lpEcho().dw,x=>lpEchoSet('dw',x),{lo:-100,hi:100,unit:'',fmt:x=>x?(x>0?'WET ':'DRY ')+Math.abs(x):'BOTH'}); kDw.title='DRY / WET: middle = both. Left = fade the echo out. Right = fade the loops out (they keep feeding the echo)';
   const kEd=lpKnob('WIDTH',T,()=>lpEcho().width==null?85:lpEcho().width,x=>lpEchoSet('width',x),{lo:0,hi:100,unit:'%'}), kEr=lpKnob('REVERB',V,()=>lpEcho().toRev,x=>lpEchoSet('toRev',x),{lo:0,hi:100,unit:'%'}); kEr.title='How much of the echo goes into the reverb (dub wash)'; kEd.title='Stereo width of the echo repeats (0 = centre, 100 = wide)';
   const echo=mkStrip('lfx-echo',T,'ECHO','RETURN','ECHO return: the loops\' own dub echo. Each loop\'s DELAY knob sends into it','TAPE',[kTime,kFb,kTn],kDw,modeBtn,[kEd,kEr],x=>lpEchoSet('mute',x),()=>!!lpEcho().mute,()=>lpEcho().ret,x=>lpEchoSet('ret',x),'ECHO','aE');
-  const spacer=document.createElement('button'); spacer.type='button'; spacer.className='lxy'; spacer.textContent='·'; spacer.style.visibility='hidden';
+  const typeBtn=document.createElement('button'); typeBtn.type='button'; typeBtn.className='lxy'; typeBtn.textContent=LP_RV_TYPES[lpRev().type].n; typeBtn.title='Reverb type: Plate, Spring, Hall, Room, Cathedral. Tap to change';
+  typeBtn.onclick=()=>{ const n=(lpRev().type+1)%LP_RV_TYPES.length; lpRevSet('type',n); typeBtn.textContent=LP_RV_TYPES[n].n; };
   const kSz=lpKnob('SIZE',V,()=>lpRev().size,x=>lpRevSet('size',x),{lo:0,hi:100,unit:'%'}); kSz.title='Room size: how long the reverb rings';
   const kRt=lpKnob('TONE',V,()=>lpRev().tone,x=>lpRevSet('tone',x),{lo:0,hi:100,unit:'%'}); kRt.title='Reverb colour from dark to bright';
   const kPd=lpKnob('PRE-DLY',V,()=>lpRev().pre,x=>lpRevSet('pre',x),{lo:0,hi:100,unit:'',fmt:x=>x+' ms'}); kPd.title='Pre-delay: a gap before the reverb starts';
-  const kTy=lpKnob('TYPE',V,()=>lpRev().type,x=>lpRevSet('type',x),{lo:0,hi:LP_RV_TYPES.length-1,unit:'',fmt:x=>LP_RV_TYPES[x].n}); kTy.title='Reverb type: Plate, Spring, Hall, Room, Cathedral';
+  const kDwR=lpKnob('DRY \u00b7 WET','#e9edf0',()=>lpRev().dw||0,x=>lpRevSet('dw',x),{lo:-100,hi:100,unit:'',fmt:x=>x?(x>0?'WET ':'DRY ')+Math.abs(x):'BOTH'}); kDwR.title='DRY / WET: middle = both. Left = fade the reverb out. Right = fade the loops out (they keep feeding the reverb)';
   const kRd=lpKnob('DELAY',T,()=>lpRev().toDly,x=>lpRevSet('toDly',x),{lo:0,hi:100,unit:'%'}); kRd.title='How much of the reverb goes back into the echo';
   const kRr=lpKnob('DAMP',V,()=>lpRev().damp||0,x=>lpRevSet('damp',x),{lo:0,hi:100,unit:'%'}); kRr.title='Damping: the reverb tail gets darker as it fades (dub)';
-  const rev=mkStrip('lfx-rev',V,'REVERB','RETURN','REVERB return: the loops\' own reverb. Each loop\'s REVERB knob sends into it','SPACE',[kSz,kRt,kPd],kTy,spacer,[kRd,kRr],x=>lpRevSet('mute',x),()=>!!lpRev().mute,()=>lpRev().ret,x=>lpRevSet('ret',x),'REVERB','aR');
+  const rev=mkStrip('lfx-rev',V,'REVERB','RETURN','REVERB return: the loops\' own reverb. Each loop\'s REVERB knob sends into it','SPACE',[kSz,kRt,kPd],kDwR,typeBtn,[kRd,kRr],x=>lpRevSet('mute',x),()=>!!lpRev().mute,()=>lpRev().ret,x=>lpRevSet('ret',x),'REVERB','aR');
   const fr=document.createDocumentFragment(); fr.append(echo,rev); return fr; }
 function lpFxGraph(c,out){      // the shared send effects in context c (live or offline); returns {dIn,rIn,side,...}. The delay is a copy of the synth's dub delay (owner 14 Dec)
   const dIn=c.createGain(), dOut=c.createGain(), d2r=c.createGain(), rIn=c.createGain(), pd=c.createDelay(.5), cv=c.createConvolver(), rG=c.createGain(), r2d=c.createGain(), eG=c.createGain(), aE=c.createAnalyser(), aR=c.createAnalyser();

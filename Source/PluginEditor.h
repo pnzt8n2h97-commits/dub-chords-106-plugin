@@ -85,7 +85,7 @@ public:
             .withEventListener ("loopRev", [this] (juce::var v)      // the mixer's REVERB return: TYPE, SIZE, TONE, PRE-DLY, RETURN, REVERB -> DELAY
             {
                 auto& L = proc.looper;
-                L.revRet.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("ret", 1.0))); L.revToDly.store (juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("toDly", 0.0))); L.revPre.store (juce::jlimit (0.0f, 100.0f, (float) (double) v.getProperty ("pre", 0.0)));
+                L.revRet.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("ret", 1.0))); L.revDw.store (juce::jlimit (-1.0f, 1.0f, (float) (double) v.getProperty ("dw", 0.0))); L.revToDly.store (juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("toDly", 0.0))); L.revPre.store (juce::jlimit (0.0f, 100.0f, (float) (double) v.getProperty ("pre", 0.0)));
                 L.setReverb (juce::jlimit (0, 4, (int) v.getProperty ("type", 0)), juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("size", .5)), juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("tone", .5)), juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("damp", 0.0)));
             })
             .withEventListener ("loopLoad", [this] (juce::var v) { if (proc.looper.loadLoops (v)) { pushLoop (true); pushWaves (true); } })      // opening a project: its loop layers into the engine      // the page's CHOOSE FILE (patch backup): opened and read here; iOS WebKit's own file input deadlocked / lost the file (11 Dec)
