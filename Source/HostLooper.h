@@ -70,7 +70,10 @@ public:
     std::atomic<bool> loopThrow { false };                                        // the page's loop XY THROW strip is held
     std::atomic<int> echoDiv { 2 }, echoMode { 1 }; std::atomic<float> echoFb { .48f }, echoTone { 2600.0f }, echoRet { 1.0f }, echoDw { 0.0f };
     std::atomic<float> echoToRev { .25f }, revSize { .5f }, revTone { .5f }, revRet { 1.0f }, revToDly { 0.0f }, revPre { 0.0f }; std::atomic<int> revType { 0 }; std::atomic<bool> echoSolo { false }, revSolo { false }, anySolo { false };      // the loops' own REVERB return (page's REVERB strip) + echo -> reverb, S on a return
-    void takeFxPeaks (float& e, float& r) { e = fx.epk.exchange (0.0f); r = fx.rpk.exchange (0.0f); }      // the return meters
+    void takeFxPeaks (float& e, float& r, float& c) { e = fx.epk.exchange (0.0f); r = fx.rpk.exchange (0.0f); c = fx.cpk.exchange (0.0f); }      // the return meters
+    // owner 15 Dec, like Logic: every return has a FILTER and its own PRE | POST; the COMP (New York) return; set by the page ('loopEcho' / 'loopRev' / 'loopComp')
+    std::atomic<float> echoFlt { 0.0f }, revFlt { 0.0f }, compFlt { 0.0f }, compThr { -31.2f }, compRatio { 8.0f }, compKnee { 0.0f }, compAtt { .01f }, compRel { .15f }, compMk { 2.9f }, compRet { .5f }, compToDly { 0.0f }, compToRev { 0.0f };
+    std::atomic<bool> echoSPre { false }, revSPre { false }, compSPre { false }, echoMute { false }, revMute { false }, compMute { false }, compOn { true }, compSolo { false };
     void setReverb (int type, float size, float tone, float damp) { if (type == curType && std::abs (size - curSize) < .001f && std::abs (tone - curTone) < .001f && std::abs (damp - curDamp) < .001f) return; curType = type; curSize = size; curTone = tone; curDamp = damp; fx.setRev (type, size, tone, damp); }      // message thread: a new impulse
     int curType = 0; float curSize = .5f, curTone = .5f, curDamp = 0.0f; std::atomic<float> echoWidth { .85f }, revDw { 0.0f };   // echoRet = RETURN fader, echoDw = DRY / WET knob (-1 = only loops .. +1 = only echo)   // the loops' own ECHO (page's mixer panel); defaults = the loop echo before 14 Dec
     void setDelay (DubDelay::Settings s)       // audio thread, every block: tempo from the synth's settings, the rest is the loops' own ECHO (owner 14 Dec: separate from the synth's delay again)
@@ -85,7 +88,7 @@ public:
     void prepare (double sampleRate, int maxBlock = 4096)
     {
         sr = sampleRate; if (! worker.isThreadRunning()) worker.startThread();
-        cap = juce::jmax (512, maxBlock); for (auto* v : { &tL, &tR, &sdL, &sdR, &srL, &srR }) v->assign ((size_t) cap, 0.0f);
+        cap = juce::jmax (512, maxBlock); for (auto* v : { &tL, &tR, &sdL, &sdR, &srL, &srR, &scL, &scR }) v->assign ((size_t) cap, 0.0f);
         fx.prepare (sr, cap); fxTail = 0;
     }
 
@@ -151,7 +154,7 @@ public:
             const Layer& l = *owned[(size_t) i]; auto* e = new juce::DynamicObject();
             if (meta.isArray() && i < meta.size()) if (auto* m = meta[i].getDynamicObject()) for (auto& pr : m->getProperties()) e->setProperty (pr.name, pr.value);
             e->setProperty ("sr", sr); e->setProperty ("bpm", l.obpm); e->setProperty ("vol", (double) l.vol.load()); e->setProperty ("mute", l.mute.load());
-            juce::Array<juce::var> eq, fx; for (auto& g : l.strip.eq) eq.add ((double) g.load()); fx.add ((double) l.strip.sendD.load() * 100.0); fx.add ((double) l.strip.sendR.load() * 100.0);
+            juce::Array<juce::var> eq, fx; for (auto& g : l.strip.eq) eq.add ((double) g.load()); fx.add ((double) l.strip.sendD.load() * 100.0); fx.add ((double) l.strip.sendR.load() * 100.0); fx.add ((double) l.strip.sendC.load() * 100.0); e->setProperty ("pre", l.strip.pre.load());
             e->setProperty ("eq", eq); e->setProperty ("fx", fx); e->setProperty ("flt", (double) l.strip.flt.load());
             for (int ch = 0; ch < 2; ++ch)
             {
@@ -201,7 +204,7 @@ public:
             if (i >= n) break;
             const juce::var eq = v.getProperty ("eq", {}), fx = v.getProperty ("fx", {});
             auto at = [] (const juce::var& a, int k) { return a.isArray() && k < a.size() ? (float) (double) a[k] : 0.0f; };
-            setStrip (i++, at (eq, 0), at (eq, 1), at (eq, 2), (float) (double) v.getProperty ("flt", 0.0), at (fx, 0) / 100.0f, at (fx, 1) / 100.0f);
+            setStrip (i++, at (eq, 0), at (eq, 1), at (eq, 2), (float) (double) v.getProperty ("flt", 0.0), at (fx, 0) / 100.0f, at (fx, 1) / 100.0f, at (fx, 2) / 100.0f, (bool) v.getProperty ("pre", false));
         }
         return n > 0;
     }
@@ -211,13 +214,13 @@ public:
         if (i >= 0 && i < count.load() && i < (int) owned.size()) { owned[(size_t) i]->vol.store (juce::jlimit (0.0f, 1.25f, v)); owned[(size_t) i]->mute.store (m); }
     }
     // the mixer strip of layer i (EQ dB LOW / MID / HIGH, FILTER -100..100, sends 0..1)
-    void setStrip (int i, float lo, float mid, float hi, float flt, float sd, float sv)
+    void setStrip (int i, float lo, float mid, float hi, float flt, float sd, float sv, float sc = 0.0f, bool pre = false)
     {
         const juce::ScopedLock sl (lock);
         if (i < 0 || i >= (int) owned.size()) return;
         auto& st = owned[(size_t) i]->strip;
         st.eq[0].store (juce::jlimit (-12.0f, 12.0f, lo)); st.eq[1].store (juce::jlimit (-12.0f, 12.0f, mid)); st.eq[2].store (juce::jlimit (-12.0f, 12.0f, hi));
-        st.flt.store (juce::jlimit (-100.0f, 100.0f, flt)); st.sendD.store (juce::jlimit (0.0f, 1.0f, sd)); st.sendR.store (juce::jlimit (0.0f, 1.0f, sv));
+        st.flt.store (juce::jlimit (-100.0f, 100.0f, flt)); st.sendD.store (juce::jlimit (0.0f, 1.0f, sd)); st.sendR.store (juce::jlimit (0.0f, 1.0f, sv)); st.sendC.store (juce::jlimit (0.0f, 1.0f, sc)); st.pre.store (pre);
     }
     // the strip meter: the biggest peak (after the fader) since the last call
     float takePeak (int i) { const juce::ScopedLock sl (lock); return i >= 0 && i < count.load() && i < (int) owned.size() ? owned[(size_t) i]->strip.peak.exchange (0.0f) : 0.0f; }
@@ -230,34 +233,34 @@ public:
         { const juce::ScopedLock sl (lock); for (int i = 0; i < count.load() && i < (int) owned.size(); ++i) snap.push_back (owned[(size_t) i]); }
         if (snap.empty()) return false;
         const int N = snap[0]->N; const int B = 2048; L.assign ((size_t) N, 0.0f); R.assign ((size_t) N, 0.0f);
-        std::vector<float> DL ((size_t) N, 0.0f), DR ((size_t) N, 0.0f), RL ((size_t) N, 0.0f), RR ((size_t) N, 0.0f), a ((size_t) 2 * N), b ((size_t) 2 * N);
+        std::vector<float> DL ((size_t) N, 0.0f), DR ((size_t) N, 0.0f), RL ((size_t) N, 0.0f), RR ((size_t) N, 0.0f), CL ((size_t) N, 0.0f), CR ((size_t) N, 0.0f), a ((size_t) 2 * N), b ((size_t) 2 * N);
         bool any = false, sends = false;
         for (auto& l : snap)
         {
             if (l->mute.load()) continue; any = true; const float v = l->vol.load();
             for (int i = 0; i < 2 * N; ++i) { const int k = (i % N) < l->N ? i % N : 0; a[(size_t) i] = l->d[0][(size_t) k]; b[(size_t) i] = l->d[1][(size_t) k]; }
             loopmix::StripDsp d; for (int o = 0; o < 2 * N; o += B) d.process (l->strip, sr, a.data() + o, b.data() + o, juce::jmin (B, 2 * N - o), false);
-            const float sd = l->strip.sendD.load() * v, sv = l->strip.sendR.load() * v; sends = sends || sd > 0 || sv > 0;
+            const float sg = l->strip.pre.load() ? 1.0f : v, sd = l->strip.sendD.load() * sg, sv = l->strip.sendR.load() * sg, sc = l->strip.sendC.load() * sg; sends = sends || sd > 0 || sv > 0 || sc > 0;      // PRE sends ignore the fader
             for (int i = 0; i < N; ++i)
             {
                 const float x = a[(size_t) (N + i)], y = b[(size_t) (N + i)];
-                L[(size_t) i] += x * v; R[(size_t) i] += y * v; DL[(size_t) i] += x * sd; DR[(size_t) i] += y * sd; RL[(size_t) i] += x * sv; RR[(size_t) i] += y * sv;
+                L[(size_t) i] += x * v; R[(size_t) i] += y * v; DL[(size_t) i] += x * sd; DR[(size_t) i] += y * sd; RL[(size_t) i] += x * sv; RR[(size_t) i] += y * sv; CL[(size_t) i] += x * sc; CR[(size_t) i] += y * sc;
             }
         }
         if (! any) return false;
         if (sends)
         {
-            auto f = std::make_unique<loopmix::SendFx>(); f->ds = fx.ds; f->prepare (sr, B); f->setDelay (fx.ds, false);
-            std::vector<float> z0 ((size_t) B, 0.0f), z1 ((size_t) B, 0.0f), z2 ((size_t) B, 0.0f), z3 ((size_t) B, 0.0f), o0 ((size_t) B), o1 ((size_t) B);
-            for (int t = 0; t < 600 && f->irLength() == 0; ++t) { std::fill (z2.begin(), z2.end(), 0.0f); std::fill (z3.begin(), z3.end(), 0.0f); f->process (z0.data(), z1.data(), z2.data(), z3.data(), o0.data(), o1.data(), 64, bpm0.load()); juce::Thread::sleep (5); }      // the convolver loads its IR on a background thread
+            auto f = std::make_unique<loopmix::SendFx>(); f->ds = fx.ds; f->prepare (sr, B); f->setDelay (fx.ds, false); setFxParams (*f);
+            std::vector<float> c0 ((size_t) B, 0.0f), c1 ((size_t) B, 0.0f), cl ((size_t) B), cr ((size_t) B), z0 ((size_t) B, 0.0f), z1 ((size_t) B, 0.0f), z2 ((size_t) B, 0.0f), z3 ((size_t) B, 0.0f), o0 ((size_t) B), o1 ((size_t) B);
+            for (int t = 0; t < 600 && f->irLength() == 0; ++t) { std::fill (z2.begin(), z2.end(), 0.0f); std::fill (z3.begin(), z3.end(), 0.0f); std::fill (c0.begin(), c0.end(), 0.0f); std::fill (c1.begin(), c1.end(), 0.0f); f->process (z0.data(), z1.data(), z2.data(), z3.data(), c0.data(), c1.data(), o0.data(), o1.data(), 64, bpm0.load()); juce::Thread::sleep (5); }      // the convolver loads its IR on a background thread
             f->reset();
             std::vector<float> dl ((size_t) B), dr ((size_t) B), rl ((size_t) B), rr ((size_t) B), ol ((size_t) B), orr ((size_t) B);
             for (int pass = 0; pass < 3; ++pass)
                 for (int o = 0; o < N; o += B)
                 {
                     const int m = juce::jmin (B, N - o);
-                    for (int i = 0; i < m; ++i) { dl[(size_t) i] = DL[(size_t) (o + i)]; dr[(size_t) i] = DR[(size_t) (o + i)]; rl[(size_t) i] = RL[(size_t) (o + i)]; rr[(size_t) i] = RR[(size_t) (o + i)]; ol[(size_t) i] = orr[(size_t) i] = 0.0f; }
-                    f->process (dl.data(), dr.data(), rl.data(), rr.data(), ol.data(), orr.data(), m, bpm0.load());
+                    for (int i = 0; i < m; ++i) { dl[(size_t) i] = DL[(size_t) (o + i)]; dr[(size_t) i] = DR[(size_t) (o + i)]; rl[(size_t) i] = RL[(size_t) (o + i)]; rr[(size_t) i] = RR[(size_t) (o + i)]; cl[(size_t) i] = CL[(size_t) (o + i)]; cr[(size_t) i] = CR[(size_t) (o + i)]; ol[(size_t) i] = orr[(size_t) i] = 0.0f; }
+                    f->process (dl.data(), dr.data(), rl.data(), rr.data(), cl.data(), cr.data(), ol.data(), orr.data(), m, bpm0.load());
                     if (pass == 2) for (int i = 0; i < m; ++i) { L[(size_t) (o + i)] += ol[(size_t) i]; R[(size_t) (o + i)] += orr[(size_t) i]; }
                 }
         }
@@ -398,7 +401,7 @@ public:
             if (waitStart) { const double d = (originPpq - ppq0) / pps; if (d >= n) m0 = n; else { m0 = juce::jmax (0, (int) std::ceil (d - 1e-6)); waitStart = false; } }
             double p0 = std::fmod (ppq0 + m0 * pps - originPpq, loopBeats); if (p0 < 0) p0 += loopBeats;      // beats into the loop at sample m0
             const bool canMix = n <= cap; bool anySend = false;
-            if (canMix) for (auto* v : { &sdL, &sdR, &srL, &srR }) std::fill (v->begin(), v->begin() + n, 0.0f);
+            if (canMix) for (auto* v : { &sdL, &sdR, &srL, &srR, &scL, &scR }) std::fill (v->begin(), v->begin() + n, 0.0f);
             auto one = [&] (Layer* l, int from, double beats)      // one layer: its buffer -> EQ + FILTER -> fader -> out, and into the sends
             {
                 if (l->mute.load()) return;
@@ -407,16 +410,17 @@ public:
                 std::fill (tL.begin(), tL.begin() + n, 0.0f); std::fill (tR.begin(), tR.begin() + n, 0.0f);
                 mixLayer (l, tL.data(), tR.data(), n, from, beats, pps, 1.0f);
                 l->dsp.process (l->strip, sr, tL.data(), tR.data(), n);
-                const float sd = l->strip.sendD.load (std::memory_order_relaxed) * g, sv = l->strip.sendR.load (std::memory_order_relaxed) * g; float pk = 0;
-                const float dw = echoDw.load (std::memory_order_relaxed), dry = anySolo.load (std::memory_order_relaxed) ? 0.0f : 1.0f - juce::jmax (0.0f, dw, revDw.load (std::memory_order_relaxed));      // DRY / WET: right fades the loops' own sound, their sends stay
+                const float sg = l->strip.pre.load (std::memory_order_relaxed) ? 1.0f : g, sd = l->strip.sendD.load (std::memory_order_relaxed) * sg, sv = l->strip.sendR.load (std::memory_order_relaxed) * sg, sc = l->strip.sendC.load (std::memory_order_relaxed) * sg; float pk = 0;      // PRE: the sends ignore the fader
+                const float dry = anySolo.load (std::memory_order_relaxed) ? 0.0f : 1.0f;      // owner 15 Dec: no DRY / WET, the returns are 100 % wet; a soloed return = only the effects      // DRY / WET: right fades the loops' own sound, their sends stay
                 for (int j = 0; j < n; ++j)
                 {
                     const float a = tL[(size_t) j] * g, b = tR[(size_t) j] * g; L[j] += a * dry; R[j] += b * dry; pk = juce::jmax (pk, std::abs (a), std::abs (b));
                     if (sd > 0) { sdL[(size_t) j] += tL[(size_t) j] * sd; sdR[(size_t) j] += tR[(size_t) j] * sd; }
                     if (sv > 0) { srL[(size_t) j] += tL[(size_t) j] * sv; srR[(size_t) j] += tR[(size_t) j] * sv; }
+                    if (sc > 0) { scL[(size_t) j] += tL[(size_t) j] * sc; scR[(size_t) j] += tR[(size_t) j] * sc; }
                 }
                 if (pk > l->strip.peak.load (std::memory_order_relaxed)) l->strip.peak.store (pk, std::memory_order_relaxed);
-                anySend = anySend || sd > 0 || sv > 0;
+                anySend = anySend || sd > 0 || sv > 0 || sc > 0;
             };
             playPos.store (m0 < n ? (float) (p0 / loopBeats) : -1.0f);
             if (m0 < n) for (int k = 0; k < cnt; ++k) one (slots[(size_t) k], m0, p0);
@@ -437,20 +441,28 @@ public:
     void ringOut (float* L, float* R, int n, double tempo)      // loops stopped: the ECHO / reverb keep ringing out like the website (owner 15 Dec)
     {
         if (fxTail <= 0 || n > cap) return;
-        for (auto* v : { &sdL, &sdR, &srL, &srR }) std::fill (v->begin(), v->begin() + n, 0.0f);
+        for (auto* v : { &sdL, &sdR, &srL, &srR, &scL, &scR }) std::fill (v->begin(), v->begin() + n, 0.0f);
         runFx (L, R, n, tempo, false);
     }
     void runFx (float* L, float* R, int n, double tempo, bool sending)      // echo + reverb; like Logic / Ableton (and the website) they ring until they are really silent
     {
-        { const float dw = echoDw.load(); fx.ret = echoRet.load() * (dw < 0 ? 1.0f + dw : 1.0f); }      // RETURN fader x DRY / WET (left fades the echo)
+        fx.ret = echoRet.load();      // RETURN fader x DRY / WET (left fades the echo)
         { const bool as = anySolo.load(); fx.eOut = as && ! echoSolo.load() ? 0.0f : 1.0f; fx.rOut = as && ! revSolo.load() ? 0.0f : 1.0f; }
-        fx.d2r = echoToRev.load(); fx.r2d = revToDly.load() * .5f; { const float rd = revDw.load(); fx.rret = revRet.load() * (rd < 0 ? 1.0f + rd : 1.0f); } fx.preMs = revPre.load();
-        fx.process (sdL.data(), sdR.data(), srL.data(), srR.data(), L, R, n, tempo);
-        float pk = 0; for (int j = 0; j < n; ++j) pk = juce::jmax (pk, std::abs (fx.yL[(size_t) j]) + std::abs (fx.yR[(size_t) j]), std::abs (srL[(size_t) j]) + std::abs (srR[(size_t) j]));
+        fx.d2r = echoToRev.load(); fx.r2d = revToDly.load() * .5f; fx.rret = revRet.load(); fx.preMs = revPre.load();
+        setFxParams (fx);
+        fx.process (sdL.data(), sdR.data(), srL.data(), srR.data(), scL.data(), scR.data(), L, R, n, tempo);
+        float pk = 0; for (int j = 0; j < n; ++j) pk = juce::jmax (pk, std::abs (fx.yL[(size_t) j]) + std::abs (fx.yR[(size_t) j]), std::abs (srL[(size_t) j]) + std::abs (srR[(size_t) j]), std::abs (scL[(size_t) j]) + std::abs (scR[(size_t) j]));
         if (sending || pk > 1.0e-5f) quiet = 0; else quiet += n;      // -100 dB
         if (quiet > (int) (sr * 4.0)) fxTail = 0;      // 4 s of real silence (longer than the longest echo gap): switch the effects off to save CPU
     }
     int quiet = 0;
+    void setFxParams (loopmix::SendFx& f)      // the returns' FILTER / PRE / COMP settings into an effects set (live, or the WAV export's own copy)
+    {
+        f.eFlt = echoFlt.load(); f.rFlt = revFlt.load(); f.cFlt = compFlt.load(); f.ePre = echoSPre.load(); f.rPre = revSPre.load(); f.cPre = compSPre.load();
+        f.eMute = echoMute.load(); f.rMute = revMute.load(); f.cMute = compMute.load(); f.cOn = compOn.load();
+        f.cThr = compThr.load(); f.cRatio = compRatio.load(); f.cKnee = compKnee.load(); f.cAtt = compAtt.load(); f.cRel = compRel.load(); f.cMk = compMk.load();
+        f.cRet = compRet.load(); f.c2d = compToDly.load(); f.c2r = compToRev.load(); { const bool as = anySolo.load(); f.cOut = as && ! compSolo.load() ? 0.0f : 1.0f; }
+    }
 
 private:
     static constexpr int kMax = 1024;
@@ -501,7 +513,7 @@ private:
     void say (Msg m) { msg.store (m); msgSeq.fetch_add (1); }
     void toGrave (std::shared_ptr<void> l) { const juce::ScopedLock sl (lock); grave.emplace_back (std::move (l), juce::Time::getMillisecondCounterHiRes()); }
 
-    loopmix::SendFx fx; int cap = 4096, fxTail = 0; std::vector<float> tL, tR, sdL, sdR, srL, srR;   // mixer: shared sends + scratch (audio thread)
+    loopmix::SendFx fx; int cap = 4096, fxTail = 0; std::vector<float> tL, tR, sdL, sdR, srL, srR, scL, scR;   // mixer: shared sends + scratch (audio thread)
     double patOrg = 0, patBeats = 0;
     std::atomic<bool> autoStopped { false };
     double sr = 48000, spb0 = 24000, loopBeats = 16, originPpq = 0;   // samples per beat at the first recording, loop length in beats, loop start (host PPQ)

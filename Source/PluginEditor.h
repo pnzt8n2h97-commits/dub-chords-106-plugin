@@ -81,12 +81,23 @@ public:
                 L.echoFb.store (juce::jlimit (0.0f, .95f, (float) (double) v.getProperty ("fb", .48))); L.echoTone.store (juce::jlimit (300.0f, 8000.0f, (float) (double) v.getProperty ("tone", 2600.0)));
                 L.echoRet.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("ret", 1.0))); L.echoDw.store (juce::jlimit (-1.0f, 1.0f, (float) (double) v.getProperty ("dw", 0.0)));
                 L.echoToRev.store (juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("toRev", .25))); L.echoWidth.store (juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("width", .85))); L.echoSolo.store ((int) v.getProperty ("solo", 0) != 0); L.anySolo.store ((int) v.getProperty ("anySolo", 0) != 0);
+                L.echoFlt.store (juce::jlimit (-100.0f, 100.0f, (float) (double) v.getProperty ("flt", 0.0))); L.echoSPre.store ((int) v.getProperty ("sPre", 0) != 0); L.echoMute.store ((int) v.getProperty ("mute", 0) != 0);
             })
             .withEventListener ("loopRev", [this] (juce::var v)      // the mixer's REVERB return: TYPE, SIZE, TONE, PRE-DLY, RETURN, REVERB -> DELAY
             {
                 auto& L = proc.looper;
                 L.revRet.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("ret", 1.0))); L.revSolo.store ((int) v.getProperty ("solo", 0) != 0); L.anySolo.store ((int) v.getProperty ("anySolo", 0) != 0); L.revDw.store (juce::jlimit (-1.0f, 1.0f, (float) (double) v.getProperty ("dw", 0.0))); L.revToDly.store (juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("toDly", 0.0))); L.revPre.store (juce::jlimit (0.0f, 100.0f, (float) (double) v.getProperty ("pre", 0.0)));
+                L.revFlt.store (juce::jlimit (-100.0f, 100.0f, (float) (double) v.getProperty ("flt", 0.0))); L.revSPre.store ((int) v.getProperty ("sPre", 0) != 0); L.revMute.store ((int) v.getProperty ("mute", 0) != 0);
                 L.setReverb (juce::jlimit (0, 4, (int) v.getProperty ("type", 0)), juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("size", .5)), juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("tone", .5)), juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("damp", 0.0)));
+            })
+            .withEventListener ("loopComp", [this] (juce::var v)      // the mixer's COMP return (owner 15 Dec): New York compression, its ON, FILTER, sends, PRE | POST
+            {
+                auto& L = proc.looper; auto f = [&v] (const char* k, double d) { return (float) (double) v.getProperty (k, d); };
+                L.compThr.store (juce::jlimit (-60.0f, 0.0f, f ("thr", -31.2))); L.compRatio.store (juce::jlimit (1.0f, 20.0f, f ("ratio", 8))); L.compKnee.store (juce::jlimit (0.0f, 40.0f, f ("knee", 0)));
+                L.compAtt.store (juce::jlimit (.0005f, 1.0f, f ("att", .01))); L.compRel.store (juce::jlimit (.02f, 1.0f, f ("rel", .15))); L.compMk.store (juce::jlimit (1.0f, 6.0f, f ("mk", 1)));
+                L.compFlt.store (juce::jlimit (-100.0f, 100.0f, f ("flt", 0))); L.compToDly.store (juce::jlimit (0.0f, 1.0f, f ("toDly", 0))); L.compToRev.store (juce::jlimit (0.0f, 1.0f, f ("toRev", 0)));
+                L.compRet.store (juce::jlimit (0.0f, 1.25f, f ("ret", .5))); L.compOn.store ((int) v.getProperty ("on", 1) != 0); L.compMute.store ((int) v.getProperty ("mute", 0) != 0); L.compSPre.store ((int) v.getProperty ("sPre", 0) != 0);
+                L.compSolo.store ((int) v.getProperty ("solo", 0) != 0); L.anySolo.store ((int) v.getProperty ("anySolo", 0) != 0);
             })
             .withEventListener ("loopLoad", [this] (juce::var v) { if (proc.looper.loadLoops (v)) { pushLoop (true); pushWaves (true); } })      // opening a project: its loop layers into the engine      // the page's CHOOSE FILE (patch backup): opened and read here; iOS WebKit's own file input deadlocked / lost the file (11 Dec)
             .withEventListener ("midiOpen", [this] (juce::var) { if (proc.appMidi) proc.appMidi->open(); })      // Windows plugin: ENABLE MIDI opens the devices
@@ -118,7 +129,7 @@ public:
                 const juce::var eq = v.getProperty ("eq", {}), fx = v.getProperty ("fx", {});      // mixer strip (21 Nov): EQ dB LOW / MID / HIGH, FILTER, DELAY / REVERB %
                 auto at = [] (const juce::var& a, int k) { return a.isArray() && k < a.size() ? (float) (double) a[k] : 0.0f; };
                 if (eq.isArray() || fx.isArray() || v.hasProperty ("flt"))
-                    proc.looper.setStrip (i, at (eq, 0), at (eq, 1), at (eq, 2), (float) (double) v.getProperty ("flt", 0.0), at (fx, 0) / 100.0f, at (fx, 1) / 100.0f);
+                    proc.looper.setStrip (i, at (eq, 0), at (eq, 1), at (eq, 2), (float) (double) v.getProperty ("flt", 0.0), at (fx, 0) / 100.0f, at (fx, 1) / 100.0f, at (fx, 2) / 100.0f, (bool) v.getProperty ("pre", false));
             })
             .withEventListener ("loopExport", [this] (juce::var v) { exportLoop (v.getProperty ("mode", "wav").toString() == "stems"); })
             .withEventListener ("winH", [this] (juce::var v)      // keyboard and / or STEPS folded: the window shrinks to the synth (you see more of the DAW); unfolded: the height you had comes back
@@ -372,7 +383,7 @@ private:
         for (int i = 0; i < n; ++i) if (auto* ly = lo.layerIfAny (i))
         {
             auto* e = new juce::DynamicObject(); e->setProperty ("vol", (double) ly->vol.load()); e->setProperty ("mute", ly->mute.load());
-            juce::Array<juce::var> eq, fx; for (auto& g : ly->strip.eq) eq.add ((double) g.load()); fx.add ((double) ly->strip.sendD.load() * 100.0); fx.add ((double) ly->strip.sendR.load() * 100.0);
+            juce::Array<juce::var> eq, fx; for (auto& g : ly->strip.eq) eq.add ((double) g.load()); fx.add ((double) ly->strip.sendD.load() * 100.0); fx.add ((double) ly->strip.sendR.load() * 100.0); fx.add ((double) ly->strip.sendC.load() * 100.0); e->setProperty ("pre", ly->strip.pre.load());
             e->setProperty ("eq", eq); e->setProperty ("fx", fx); e->setProperty ("flt", (double) ly->strip.flt.load());      // the page shows the strips as the plugin has them (after the editor reopens)
             ls.add (juce::var (e));
         }
@@ -499,7 +510,7 @@ private:
         }
         pushLoop (false); pushWaves (false); proc.looper.purge();      // waves after 'loop': the page makes the layers there
         { const int nl = proc.looper.count.load();      // strip meters (21 Nov): each layer's peak after its fader since the last tick
-          if (nl > 0) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); float fe = 0, fr = 0; proc.looper.takeFxPeaks (fe, fr); juce::Array<juce::var> fxp; fxp.add ((double) fe); fxp.add ((double) fr); o->setProperty ("fx", fxp); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
+          if (nl > 0) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); float fe = 0, fr = 0, fc = 0; proc.looper.takeFxPeaks (fe, fr, fc); juce::Array<juce::var> fxp; fxp.add ((double) fe); fxp.add ((double) fr); fxp.add ((double) fc); o->setProperty ("fx", fxp); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
         { const int sr2 = proc.takeSeqRec(); if (sr2 >= 0) { auto* o = new juce::DynamicObject(); o->setProperty ("go", sr2 == 1); web->emitEventIfBrowserIsVisible ("seqrec", juce::var (o)); } }

@@ -286,6 +286,19 @@ int main()
             printf ("mixer sends: made %d  click %.2f  echo (DELAY 100) %.3f  dry there %.4f  between %.4f  reverb tail %.4f  WAV-mix echo %.3f  %s\n", made, click, echo, dry, between, rvTail, mEcho, ok ? "PASS" : "FAIL");
             allMix = allMix && ok;
         }
+        {   // COMP (owner 15 Dec): the layer's COMP button feeds the New York return; ON off = silent; PRE with the fader at 0 still feeds it; in the WAV mix too
+            HostLooper h; h.prepare (SR, 4096); double pq = 0;
+            const bool made = makeLayer (h, pq, [] (double bb) { const double t = bb * 0.5; return (float) (0.3 * std::sin (2 * MathConstants<double>::pi * 220 * t)); });
+            auto lvl = [] (const std::vector<float>& y) { double e = 0; for (auto v : y) e += (double) v * v; return std::sqrt (e / juce::jmax ((size_t) 1, y.size())); };
+            h.setLayer (0, 0.0f, false); h.setStrip (0, 0, 0, 0, 0, 0, 0, 1.0f, false); play (h, pq, 0.3); const double post0 = lvl (play (h, pq, 1.0));      // POST, fader 0: nothing
+            h.setStrip (0, 0, 0, 0, 0, 0, 0, 1.0f, true); play (h, pq, 0.3); const double pre0 = lvl (play (h, pq, 1.0));      // PRE, fader 0: only the COMP return
+            h.compOn.store (false); play (h, pq, 0.3); const double off = lvl (play (h, pq, 1.0)); h.compOn.store (true);
+            h.compRet.store (0.0f); play (h, pq, 0.3); const double ret0 = lvl (play (h, pq, 1.0)); h.compRet.store (.5f);
+            std::vector<float> mL, mR; const bool r = h.renderMix (mL, mR); const double mix = lvl (mL);
+            const bool ok = made && post0 < 1e-4 && pre0 > .02 && off < 1e-4 && ret0 < 1e-4 && r && mix > .5 * pre0;
+            printf ("mixer COMP: made %d  POST fader 0 %.5f  PRE fader 0 %.4f  OFF %.5f  RETURN 0 %.5f  WAV mix %.4f  %s\n", made, post0, pre0, off, ret0, mix, ok ? "PASS" : "FAIL");
+            allMix = allMix && ok;
+        }
     }
     bool appOk;
     {   // the app on its own (owner 4 Dec): an empty looper never runs the clock; LOOP records without a host's PLAY and runs the clock for the take

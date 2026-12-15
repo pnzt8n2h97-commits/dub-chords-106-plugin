@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>if(location.protocol==='http:'&&location.hostname==='100.101.232.55')location.replace('https://100.101.232.55:8818'+location.pathname+location.search);</script><!-- owner's phone test over Tailscale: LOOP needs a secure page (AudioWorklet), so the plain-http test address hops to the https copy -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -411,6 +412,19 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   /* 21 Nov (owner): phone, loop mixer on screen = the step pads and the four big knobs fold away too (see mixFocusUpd) */
   /* 21 Nov (owner): phone mixer focus folds the KEYBOARD too; a KEYS bar brings it back (then a KEYS tab above it folds it again) */
   .lfxr .lfxh{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;text-align:center}.lfxr .lfxh b{font-size:13px;letter-spacing:.18em}.lfxr .lfxh small{font-size:9px;letter-spacing:.14em;color:#aeb8b8}html.phone .lfxr .lfxh small{display:none}
+  .lmix .lpp{display:flex;flex:none;margin:4px auto 2px;border:1px solid #3A3F47;border-radius:6px;overflow:hidden;width:max-content}
+  .lmix .lpp button{font:800 11px/22px system-ui;letter-spacing:.08em;padding:0 7px;height:auto;min-width:0;margin:0;border:0;border-radius:0;color:#6b727c;background:#22262c;box-shadow:none}
+  .lmix .lpp button.on{background:#4a505a;color:#e6e8eb}
+  .lmix.pre .lpp{box-shadow:0 0 10px rgba(242,182,50,.5)}.lmix.pre .lpp button.on{background:#f2b632;color:#1b1e23}
+  .lmix .lro{display:block;flex:none;margin:3px auto 5px;font:800 9px/14px system-ui;letter-spacing:.1em;color:#1b1e23;background:#f2b632;border-radius:4px;padding:0 5px;width:max-content;visibility:hidden}
+  .lmix.pre.ronly .lro{visibility:visible}
+  .lmix .lbw{display:flex;gap:4px;justify-content:center}.lmix .lbw .lxy{padding:0 6px}html.phone .lmix .lbw{gap:2px}html.phone .lmix .lbw .lxy{padding:0 4px;font-size:9px;letter-spacing:.06em}
+  .lmix .lxy.lcmp.on{background:#ff7fae;border-color:#ff7fae;color:#1a1d20;box-shadow:0 0 8px #ff7fae88}
+  .lmix .lxy.lcon.on{background:var(--lc);border-color:var(--lc);color:#1a1d20;box-shadow:0 0 10px var(--lc)}
+  .lmix .lhide,.lmix .lhide *{visibility:hidden!important;pointer-events:none!important}      /* a row this strip does not have: kept as empty space so every row lines up */
+  html:not(.phone) .lmix{width:132px}
+  .lmix .lfx .lk.lamp::before{margin-left:11px;top:-2px}      /* three sends: the lamp stays inside its own knob's space */
+  html.phone .lmix .lfx{gap:0}html.phone .lmix .lfx .lk{flex:1 1 0;min-width:0}html.phone .lmix .lfx .lk .rk{width:28px;height:28px}html.phone .lmix .lfx .lk span{font-size:7.5px;letter-spacing:0}html.phone .lmix .lfx .lk.lamp::before{margin-left:9px}
   .lfxr .lgrey{opacity:.25;pointer-events:none}.lfxr .lname .lrn{font-size:11px;font-weight:800;letter-spacing:.14em;padding:3px 12px;border-radius:10px;background:#ffffff14}      /* owner 15 Dec: ECHO + REVERB returns = the loop strip layout */
   .lmix.lret{--lc:#4fe3d6;border-color:#4fe3d655}
   .lret .lrh{display:flex;flex-direction:column;align-items:center;justify-content:center;height:34px;border-radius:6px;background:#4fe3d614;color:#4fe3d6;line-height:1.1}.lret .lrh b{font-size:12px;letter-spacing:.2em}.lret .lrh small{font-size:8px;letter-spacing:.16em;color:#8fbdb8}
@@ -459,13 +473,13 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .lmix .leq>b{font-size:9.5px;letter-spacing:.2em;color:#f2b632;font-weight:800}
   @media (orientation:landscape) and (max-height:500px){      /* sideways phone (mock-up 4 Dec): EQ in a row, FILTER | DELAY REVERB, big M S, fader on the right; no values or names */
     html.phone #loopMix{gap:6px;padding:6px}
-    html.phone .lmix{flex:1 0 180px;width:auto;display:grid;grid-template-columns:1fr 2fr 40px;grid-template-areas:"wf wf wf" "eq eq val" "fl fx fd" "ms ms fd";align-items:center;justify-items:center;gap:0 2px;padding:5px}
+    html.phone .lmix{flex:1 0 180px;width:auto;display:grid;grid-template-columns:1fr 2fr 40px;grid-template-areas:"wf wf wf" "eq eq val" "fl fx fd" "pp pp fd" "ms ms fd";align-items:center;justify-items:center;gap:0 2px;padding:5px}
     html.phone .lmix .lwf{grid-area:wf;height:22px}
     html.phone .lmix .leq{grid-area:eq;display:grid;grid-template-columns:repeat(3,1fr);width:100%}html.phone .lmix .leq>b{grid-column:1/4;justify-self:center}
     html.phone .lmix .lflt{grid-area:fl;width:auto;margin:0;padding:0;border:0}
     html.phone .lmix .lfx{grid-area:fx;margin:0;padding:0;border:0}
     html.phone .lmix .lms{grid-area:ms;gap:12px;margin:6px 0 0}html.phone .lmix .lms button{width:42px;height:32px}
-    html.phone .lmix .lval{grid-area:val;align-self:start}
+    html.phone .lmix .lval{grid-area:val;align-self:start}html.phone .lmix .lpp{grid-area:pp}html.phone .lmix .lro{display:none}
     html.phone .lmix .lfad{grid-area:fd;gap:3px}html.phone .lmix .vs{height:96px}html.phone .lmix .vs input{top:96px;width:96px}html.phone .lmix .lvu{height:104px}
     html.phone .lmix .lk .rk{width:32px;height:32px}html.phone .lmix .lk em,html.phone .lmix .lname{display:none}html.phone .lmix .lk span{font-size:8px;letter-spacing:.06em}
     html.phone .lmix .lk.lamp::before{margin-left:12px}html.phone .lmix .lflt.lamp::before{top:1px}
@@ -486,6 +500,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .lmix .lval{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:2px}
   .lmix .vs{height:120px;margin:4px 0!important}
   .lmix .vs input{top:120px;width:120px}
+  html:not(.phone) .lmix .vs{height:210px}html:not(.phone) .lmix .vs input{top:210px;width:210px}html:not(.phone) .lmix .lvu{height:222px}      /* owner 15 Dec: desktop loop faders as tall as the iPhone MIX ones */
   .lmix .ltag{font:inherit;font-size:10px;font-weight:700;letter-spacing:.1em;color:#dfe7ea;background:transparent;border:0;padding:2px 0;max-width:80px;text-transform:uppercase;-webkit-appearance:none;appearance:none;text-align:center}
   .lmix .lname{font-size:10px;font-weight:700;letter-spacing:.12em;color:#dfe7ea;text-transform:uppercase;white-space:nowrap}
   .lmix .lname::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--lc,var(--orange));box-shadow:0 0 6px var(--lc,var(--orange));vertical-align:0}
@@ -5593,7 +5608,7 @@ const PRJ_B64=u=>{ let t=''; for(let i=0;i<u.length;i+=0x8000)t+=String.fromChar
 const PRJ_F32=t=>{ const b=atob(t), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); const s16=new Int16Array(u.buffer), f=new Float32Array(s16.length); for(let i=0;i<s16.length;i++)f[i]=s16[i]/32768; return f; };
 function projectBundle(){
   const b=syncBundle(); b.version=3; b.kind='project'; try{ b.session=localStorage.getItem('dubChords106.session.v1'); }catch(e){}
-  if(lp.layers.length&&lp.layers.every(l=>l.obuf)) b.loops={bars:lp.bars,bpm0:lp.bpm0,period:lp.period,layers:lp.layers.map(l=>Object.assign({sr:l.obuf.sampleRate,bpm:l.obpm,vol:l.vol,mute:!!l.mute,solo:!!l.solo,eq:(l.eq||[0,0,0]).slice(),fx:(l.fx||[0,0]).slice(),tag:l.tag||'',flt:l.flt||0,notes:l.notes||[],L:PRJ_B64(PRJ_I16(l.obuf.getChannelData(0))),R:PRJ_B64(PRJ_I16(l.obuf.getChannelData(1)))},l.dobuf?{DL:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(0))),DR:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(1)))}:{}))};
+  if(lp.layers.length&&lp.layers.every(l=>l.obuf)) b.loops={bars:lp.bars,bpm0:lp.bpm0,period:lp.period,layers:lp.layers.map(l=>Object.assign({sr:l.obuf.sampleRate,bpm:l.obpm,vol:l.vol,mute:!!l.mute,solo:!!l.solo,eq:(l.eq||[0,0,0]).slice(),fx:(l.fx||[0,0,0]).slice(),pre:!!l.pre,tag:l.tag||'',flt:l.flt||0,notes:l.notes||[],L:PRJ_B64(PRJ_I16(l.obuf.getChannelData(0))),R:PRJ_B64(PRJ_I16(l.obuf.getChannelData(1)))},l.dobuf?{DL:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(0))),DR:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(1)))}:{}))};
   return b; }
 async function projectOpen(o){      // returns true when it took over (the page reloads)
   const nL=o.loops&&o.loops.layers?o.loops.layers.length:0, J=window.__J;      // the app / plugin: its engine takes the loop layers ('loopLoad')
@@ -5937,7 +5952,7 @@ function lpUI(){ { const g=document.querySelector('#loopMix .lghost'); if(g)g.cl
 }
 // A layer is heard if it is not muted, and when any layer is soloed only the soloed layers are heard.
 function lpAudible(l){ const anySolo=lp.layers.some(x=>x.solo); return anySolo?!!l.solo&&!l.mute:!l.mute; }
-function lpApplyGain(l){ if(l.gain)l.gain.gain.value=lpAudible(l)?l.vol:0; }
+function lpApplyGain(l){ if(l.gain)l.gain.gain.value=lpAudible(l)?l.vol:0; if(l.pg)l.pg.gain.value=lpAudible(l)?1:0; }      // pg: the PRE-fader send tap still follows mute / solo
 function lpRefreshGains(){ lp.layers.forEach(lpApplyGain); }
 // Per-layer 3-band EQ (dB, +-12): LOW shelf, MID bell, HIGH shelf. Live and in the WAV mix; a stem stays as recorded, like its level.
 const LP_EQ=[{n:'LOW',t:'lowshelf',f:100},{n:'MID',t:'peaking',f:900,q:.7},{n:'HIGH',t:'highshelf',f:5000}];
@@ -5986,7 +6001,7 @@ function xyLayerNow(){ try{ return xy.open&&xy.layer!=null?xy.layer:null; }catch
 function lpMixUI(){      // a console: one vertical channel strip per layer, EQ knobs (HIGH / MID / LOW) on top, M S, level fader, name
   { const xl=xyLayerNow(); if(xl!=null&&!lp.layers[xl])xyClose(); }
   loopMix.innerHTML=''; loopMix.style.display=lp.layers.length?'flex':'none';
-  const LGH=PHONE&&!lp.layers.length, list=LGH?[{eq:[0,0,0],fx:[0,0],flt:0,vol:1,mute:false,solo:false,tag:'LAYER',ghost:1}]:lp.layers;      // owner 14 Dec: before the first loop the phone shows a REAL strip, dimmed (EMPTY / ● RECORDING)
+  const LGH=PHONE&&!lp.layers.length, list=LGH?[{eq:[0,0,0],fx:[0,0,0],flt:0,vol:1,mute:false,solo:false,tag:'LAYER',ghost:1}]:lp.layers;      // owner 14 Dec: before the first loop the phone shows a REAL strip, dimmed (EMPTY / ● RECORDING)
   if(LGH)loopMix.style.display='flex';
   list.forEach((l,i)=>{
     if(!l.eq)l.eq=[0,0,0];
@@ -5997,8 +6012,11 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
       kn.title=b.n+' '+(b.t==='peaking'?'bell':'shelf')+' at '+(b.f>=1000?b.f/1000+' kHz':b.f+' Hz')+', layer '+(i+1)+': -12 to +12 dB. Drag up / down; double-tap = 0'; eqg.appendChild(kn); return kn; });
     const fk=lpKnob('FILTER','#e9edf0',()=>l.flt||0,v=>{ l.flt=v; if(l.fN)lpFltSet(l.fN,v,null,true); lpPersist(); },{lo:-100,hi:100,unit:''});
     fk.classList.add('lflt'); fk.title='DJ FILTER, layer '+(i+1)+': middle = off, turn left = darker (low-pass), turn right = thinner (high-pass). Drag up / down; double-tap = off';
-    { const xb=document.createElement('button'); xb.type='button'; xb.className='lxy'; xb.textContent='\u2726 XY'; xb.classList.toggle('on',xyLayerNow()===i); xb.title='XY pad for layer '+(i+1)+': slide a finger to sweep this loop\'s filter and delay'; xb.onclick=e=>{ e.stopPropagation(); xyOpen('xy',i); xb.blur(); }; fk.appendChild(xb); }
-    if(!l.fx)l.fx=[0,0];
+    { const xb=document.createElement('button'); xb.type='button'; xb.className='lxy'; xb.textContent='\u2726 XY'; xb.classList.toggle('on',xyLayerNow()===i); xb.title='XY pad for layer '+(i+1)+': slide a finger to sweep this loop\'s filter and delay'; xb.onclick=e=>{ e.stopPropagation(); xyOpen('xy',i); xb.blur(); };
+      const cb=document.createElement('button'); cb.type='button'; cb.className='lxy lcmp'; cb.textContent='COMP'; cb.classList.toggle('on',(l.fx[2]||0)>0); cb.title='COMP on / off for layer '+(i+1)+': lit = this loop also goes into the COMP (New York) return';
+      cb.onclick=e=>{ e.stopPropagation(); l.fx[2]=(l.fx[2]||0)>0?0:100; cb.classList.toggle('on',l.fx[2]>0); lpSendSet(l); lpPersist(); cb.blur(); };      // owner 15 Dec: a small button like XY (no pad); always 2 knobs (DELAY, REVERB)
+      const bw=document.createElement('div'); bw.className='lbw'; bw.append(xb,cb); fk.appendChild(bw); }
+    if(!l.fx)l.fx=[0,0,0]; if(l.fx.length<3)l.fx[2]=0;
     const fxr=document.createElement('div'); fxr.className='lfx';
     [['DELAY','#4fe3d6','tape echo in time with the loop'],['REVERB','#b58cf0','reverb']].forEach(([n,c,what],k)=>{
       const kn=lpKnob(n,c,()=>l.fx[k],v=>{ l.fx[k]=v; lpSendSet(l); lpPersist(); },{lo:0,hi:100,unit:'%'});
@@ -6011,10 +6029,13 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     const so=document.createElement('button'); so.className='so'; so.textContent='S'; so.title='Solo layer '+(i+1)+' (hear only the soloed layers)'; so.classList.toggle('on',!!l.solo);
     so.onclick=()=>{ l.solo=!l.solo; lpMixUI(); lpRefreshGains(); lpPersist(); };
     ms.append(m,so);
+    const pp=lpSeg(['PRE','POST'],l.pre?0:1,k=>{ l.pre=k===0; lpSendSet(l); lpPersist(); lpMixUI(); },['PRE fader: the sends ignore this fader. Pull the fader down to hear only the echo, reverb and comp of layer '+(i+1),'POST fader (normal): the sends follow this fader, mute and solo']);
+    w.classList.toggle('pre',!!l.pre); w.classList.toggle('ronly',!!l.pre&&!l.vol);
+    const ro=document.createElement('span'); ro.className='lro'; ro.textContent='RETURN ONLY'; ro.title='PRE with the fader down: you hear only this layer\'s echo, reverb and comp';
     const val=document.createElement('div'); val.className='lval'; val.textContent=Math.round(l.vol*100)+'%';
     const vs=document.createElement('div'); vs.className='vs';
     const sl=document.createElement('input'); sl.type='range'; sl.min=0; sl.max=125; sl.value=Math.round(l.vol*100); sl.title='Layer '+(i+1)+' level (double-click = 100%)';
-    sl.oninput=()=>{ l.vol=sl.value/100; val.textContent=sl.value+'%'; lpApplyGain(l); lpPersist(); };
+    sl.oninput=()=>{ l.vol=sl.value/100; val.textContent=sl.value+'%'; w.classList.toggle('ronly',!!l.pre&&!l.vol); lpApplyGain(l); lpPersist(); };
     sl.ondblclick=()=>{ sl.value=100; sl.oninput(); };
     vs.appendChild(sl);
     const fd=document.createElement('div'); fd.className='lfad'; const mc=document.createElement('canvas'); mc.className='lvu'; mc.title='Level of layer '+(i+1)+' (after its fader). Red lamp on top = it clipped: pull the fader down'; l.mc=mc; fd.append(vs,mc);
@@ -6022,7 +6043,7 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     const tg=document.createElement('select'); tg.className='ltag'; tg.title='What is on this strip (guessed while it recorded). Tap to change'; tg.setAttribute('aria-label','Instrument on strip '+(i+1));
     LP_TAGS.forEach(t=>{ const o=document.createElement('option'); o.value=o.textContent=t; tg.appendChild(o); }); tg.value=l.tag||'SYNTH';
     tg.onchange=()=>{ l.tag=tg.value; lpPersist(); lpStackUI(); tg.blur(); }; nm.appendChild(tg);
-    w.append(wc,eqg,fk,fxr,ms,val,fd,nm);
+    w.append(wc,eqg,fk,fxr,pp,ms,val,ro,fd,nm);
     if(l.ghost){ w.classList.add('lghost'); w.classList.toggle('rec',lp.state!=='idle'); const t=document.createElement('span'); t.className='lgt'; w.prepend(t); }
     loopMix.appendChild(w);
   });
@@ -6072,31 +6093,48 @@ function lpIR(c){ const rv=lpRev(), dmp=(rv.damp||0)/100, ty=LP_RV_TYPES[rv.type
   let e=0; for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++)e+=d[i]*d[i]; } const k=Math.sqrt(2*.25/e); for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++)d[i]*=k; }      // energy .25 per ear: REVERB 100 % comes back ~6 dB under the dry layer
   return b; }
 const LP_REV_KEY='dubChords106.loopRev.v1';
-function lpRev(){ if(!lp.rev){ let o=null; try{ o=JSON.parse(localStorage.getItem(LP_REV_KEY)); }catch(e){} lp.rev=Object.assign({type:0,size:50,tone:50,pre:0,ret:100,toDly:0,damp:0,dw:0,mute:false},o||{}); } return lp.rev; }
+function lpRev(){ if(!lp.rev){ let o=null; try{ o=JSON.parse(localStorage.getItem(LP_REV_KEY)); }catch(e){} lp.rev=Object.assign({type:0,size:50,tone:50,pre:0,ret:100,toDly:0,damp:0,mute:false,flt:0,on:true,toComp:0},o||{}); } return lp.rev; }
 // LOOP ECHO (owner 14 Dec): the mixer's own delay, separate from the synth's again (a new synth delay no longer changes old loops), with its own TIME / MODE / FEEDBACK / TONE in a small panel
 const LP_ECHO_KEY='dubChords106.loopEcho.v1', LP_ECHO_DIVS=['1/2','1/4','Dotted 1/8','1/8','1/8 triplet','1/16'], LP_ECHO_MODES=['Mono','Stereo','Ping-pong','Tape'];      // the app engine's delay knows exactly these (index = its number)
-function lpEcho(){ if(!lp.echo){ let o=null; try{ o=JSON.parse(localStorage.getItem(LP_ECHO_KEY)); }catch(e){} lp.echo=Object.assign({div:'Dotted 1/8',mode:'Stereo',fb:48,tone:2600,dw:0,ret:100,toRev:25,width:85,mute:false},o||{}); } return lp.echo; }      // defaults = the loop echo before 14 Dec, but in stereo (owner 15 Dec)
+function lpEcho(){ if(!lp.echo){ let o=null; try{ o=JSON.parse(localStorage.getItem(LP_ECHO_KEY)); }catch(e){} lp.echo=Object.assign({div:'Dotted 1/8',mode:'Stereo',fb:48,tone:2600,ret:100,toRev:25,width:85,mute:false,flt:0,on:true,toComp:0},o||{}); } return lp.echo; }      // defaults = the loop echo before 14 Dec, but in stereo (owner 15 Dec)
 function lpEchoS(){ const e=lpEcho(), bpm=lp.period>0?(lp.bars||4)*4*60/lp.period:(P.bpm||90); return {mode:e.mode,w:(e.width==null?85:e.width)/100,bpm,div:e.div,divR:'= L',tone:e.tone,hp:LP_FX.hp,spread:0}; }
 function lpEchoFb(){ const f=lpEcho().fb/100; return ctx&&ctx.currentTime<fxCutUntil?0:lp.thr?Math.max(f,.88):f; }
-const lpSoloAny=()=>!!(lp.soloE||lp.soloR), lpSoloOut=w=>lpSoloAny()&&!lp['solo'+w]?0:1;      // each return has its own S: any solo silences the loops' own sound and the returns not soloed (their feeds into each other stay)
-function lpDryGain(){ if(lpSoloAny())return 0; const d=Math.max(lp.echo&&lp.echo.dw||0,lp.rev&&lp.rev.dw||0,0)/100; return 1-d; }      // the loops' own sound follows whichever DRY / WET knob is turned furthest right      // the loops' own sound: DRY / WET right fades it, S on a return = hear only the effects
-const lpEchoGain=()=>{ const e=lpEcho(), d=e.dw/100; return e.mute?0:e.ret/100*(d<0?1+d:1); }, lpRevGain=()=>{ const v=lpRev(), d=(v.dw||0)/100; return v.mute?0:v.ret/100*(d<0?1+d:1); };
+const lpSoloAny=()=>!!(lp.soloE||lp.soloR||lp.soloC), lpSoloOut=w=>lpSoloAny()&&!lp['solo'+w]?0:1;      // each return has its own S: any solo silences the loops' own sound and the returns not soloed (their feeds into each other stay)
+function lpDryGain(){ return lpSoloAny()?0:1; }      // owner 15 Dec, like Logic: returns are 100 % wet, no DRY / WET; S on a return = hear only the effects      // the loops' own sound follows whichever DRY / WET knob is turned furthest right      // the loops' own sound: DRY / WET right fades it, S on a return = hear only the effects
+const lpEchoGain=()=>{ const e=lpEcho(); return e.mute?0:e.ret/100; }, lpRevGain=()=>{ const v=lpRev(); return v.mute?0:v.ret/100; }, lpCompGain=()=>{ const p=lpComp(); return p.mute?0:p.ret/100; };
+// COMP return (owner 15 Dec, "we are showing off"): New York / parallel compression. Each loop's COMP knob sends into ONE heavy compressor; its RETURN fader blends the squashed copy in under the loops
+const LP_COMP_KEY='dubChords106.loopComp.v1', LP_CC='#ff7fae', LP_COMP_STY=[{n:'PUNCHY',k:0},{n:'SMOOTH',k:24}];
+function lpComp(){ if(!lp.comp){ let o=null; try{ o=JSON.parse(localStorage.getItem(LP_COMP_KEY)); }catch(e){} lp.comp=Object.assign({drive:60,att:10,rel:150,ratio:8,sty:0,flt:0,toDly:0,toRev:0,ret:50,mute:false,on:true,sPre:false},o||{}); } return lp.comp; }      // owner 15 Dec: the COMP strip has its own settings (DRIVE, ATTACK, RELEASE, FILTER, sends); each loop only has a COMP button
+function lpCompP(){ const p=lpComp(), thr=-6-.42*p.drive, r=Math.max(1,p.ratio); return {thr,r,knee:(LP_COMP_STY[p.sty]||LP_COMP_STY[0]).k,att:Math.max(.0005,p.att/1000),rel:Math.max(.02,p.rel/1000),mk:Math.min(6,Math.pow(10,-thr*(1-1/r)*.45/20))}; }      // DRIVE = threshold -6..-48 dB; auto make-up gain ~45 % of what the compressor takes off (the app engine uses the same numbers)
+function lpSeg(names,on,pick,tips){ const g=document.createElement('div'); g.className='lpp'; names.forEach((t,k)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.classList.toggle('on',k===on); if(tips)b.title=tips[k]; b.onclick=e=>{ e.stopPropagation(); pick(k); b.blur(); }; g.appendChild(b); }); return g; }      // a 2-way switch: PRE | POST on loops, ON | OFF on returns (same row, same size)
+function lpFxParams(g,c,tc){      // every live / offline return setting in one place (tc: glide time, live only)
+  const e=lpEcho(), v=lpRev(), p=lpComp(), q=lpCompP(), t=c.currentTime, S=(a,x)=>{ if(tc)a.setTargetAtTime(x,t,tc); else a.value=x; };
+  S(g.eOn.gain,1); S(g.rOn.gain,1); S(g.cOn.gain,p.on===false?0:1);      // COMP OFF = nothing goes in (owner 15 Dec: only COMP switches on / off, like the XY button)
+  S(g.eG.gain,lpEchoGain()); S(g.rG.gain,lpRevGain()); S(g.cG.gain,lpCompGain()); S(g.eO.gain,lpSoloOut('E')); S(g.rO.gain,lpSoloOut('R')); S(g.cO.gain,lpSoloOut('C'));
+  S(g.d2r.gain,e.toRev/100); S(g.e2c.gain,0); S(g.r2d.gain,v.toDly/100*.5); S(g.r2c.gain,0); S(g.eTp.gain,e.sPre&&!e.mute?1:0); S(g.eTq.gain,e.sPre?0:1); S(g.rTp.gain,v.sPre&&!v.mute?1:0); S(g.rTq.gain,v.sPre?0:1); S(g.c2d.gain,(p.toDly||0)/100); S(g.c2r.gain,(p.toRev||0)/100); S(g.cTp.gain,p.sPre&&!p.mute?1:0); S(g.cTq.gain,p.sPre?0:1); S(g.pd.delayTime,v.pre/1000);      // a return's own PRE | POST: its sends before / after its RETURN fader
+  S(g.cmp.threshold,q.thr); S(g.cmp.ratio,Math.min(20,q.r)); S(g.cmp.knee,q.knee); S(g.cmp.attack,q.att); S(g.cmp.release,q.rel); S(g.cMk.gain,q.mk);
+  const gl=!!tc&&c===ctx; lpFltSet(g.eF,e.flt||0,c,gl); lpFltSet(g.rF,v.flt||0,c,gl); lpFltSet(g.cF,p.flt||0,c,gl); }
 function lpEchoApply(tc){ const e=lpEcho();
-  if(window.__J){ window.__J.emitEvent('loopEcho',{div:LP_ECHO_DIVS.indexOf(e.div),mode:LP_ECHO_MODES.indexOf(e.mode),fb:e.fb/100,tone:e.tone,dw:e.dw/100,ret:e.mute?0:e.ret/100,toRev:e.toRev/100,width:(e.width==null?85:e.width)/100,solo:lp.soloE?1:0,anySolo:lpSoloAny()?1:0}); return; }      // the app / plugin: its engine plays the loops
-  if(ctx&&lp.fx&&lp.fx.side){ dlyApply(lp.fx.side,ctx.currentTime,tc==null?.12:tc,lpEchoFb(),lpEchoS()); lp.fx.eG.gain.setTargetAtTime(lpEchoGain(),ctx.currentTime,.02); lp.fx.eO.gain.setTargetAtTime(lpSoloOut('E'),ctx.currentTime,.02); lp.fx.rO.gain.setTargetAtTime(lpSoloOut('R'),ctx.currentTime,.02); lp.fx.d2r.gain.setTargetAtTime(e.toRev/100,ctx.currentTime,.02); lpDry().gain.setTargetAtTime(lpDryGain(),ctx.currentTime,.02); } }      // DRY / WET: left fades the echo out, right fades the loops out (they still feed the echo)
+  if(window.__J){ window.__J.emitEvent('loopEcho',{div:LP_ECHO_DIVS.indexOf(e.div),mode:LP_ECHO_MODES.indexOf(e.mode),fb:e.fb/100,tone:e.tone,dw:0,ret:e.mute?0:e.ret/100,toRev:e.toRev/100,width:(e.width==null?85:e.width)/100,solo:lp.soloE?1:0,anySolo:lpSoloAny()?1:0,flt:e.flt||0,on:1,toComp:0,sPre:e.sPre?1:0,mute:e.mute?1:0}); return; }      // the app / plugin: its engine plays the loops
+  if(ctx&&lp.fx&&lp.fx.side){ dlyApply(lp.fx.side,ctx.currentTime,tc==null?.12:tc,lpEchoFb(),lpEchoS()); lpFxParams(lp.fx,ctx,.02); lpDry().gain.setTargetAtTime(lpDryGain(),ctx.currentTime,.02); } }
 let lpRevTimer=0;
 function lpRevApply(rebuild){ const v=lpRev();
-  if(window.__J){ window.__J.emitEvent('loopRev',{type:v.type,size:v.size/100,tone:v.tone/100,pre:v.pre,ret:v.mute?0:v.ret/100,toDly:v.toDly/100,damp:(v.damp||0)/100,dw:(v.dw||0)/100,solo:lp.soloR?1:0,anySolo:lpSoloAny()?1:0}); return; }
-  if(ctx&&lp.fx&&lp.fx.cv){ lp.fx.rG.gain.setTargetAtTime(lpRevGain(),ctx.currentTime,.02); lp.fx.eO.gain.setTargetAtTime(lpSoloOut('E'),ctx.currentTime,.02); lp.fx.rO.gain.setTargetAtTime(lpSoloOut('R'),ctx.currentTime,.02); lp.fx.r2d.gain.setTargetAtTime(v.toDly/100*.5,ctx.currentTime,.02); lp.fx.pd.delayTime.setTargetAtTime(v.pre/1000,ctx.currentTime,.02); lpDry().gain.setTargetAtTime(lpDryGain(),ctx.currentTime,.02);
+  if(window.__J){ window.__J.emitEvent('loopRev',{type:v.type,size:v.size/100,tone:v.tone/100,pre:v.pre,ret:v.mute?0:v.ret/100,toDly:v.toDly/100,damp:(v.damp||0)/100,dw:0,solo:lp.soloR?1:0,anySolo:lpSoloAny()?1:0,flt:v.flt||0,on:1,toComp:0,sPre:v.sPre?1:0,mute:v.mute?1:0}); return; }
+  if(ctx&&lp.fx&&lp.fx.cv){ lpFxParams(lp.fx,ctx,.02); lpDry().gain.setTargetAtTime(lpDryGain(),ctx.currentTime,.02);
     if(rebuild){ clearTimeout(lpRevTimer); lpRevTimer=setTimeout(()=>{ if(lp.fx&&lp.fx.cv)lp.fx.cv.buffer=lpIR(ctx); },160); } } }      // a new type / size / tone = a new impulse (a short wait while a knob is dragged)
+function lpCompApply(){ const p=lpComp(), q=lpCompP();
+  if(window.__J){ window.__J.emitEvent('loopComp',{thr:q.thr,ratio:q.r,knee:q.knee,att:q.att,rel:q.rel,mk:q.mk,flt:p.flt||0,toDly:(p.toDly||0)/100,toRev:(p.toRev||0)/100,sPre:p.sPre?1:0,mute:p.mute?1:0,ret:p.mute?0:p.ret/100,on:p.on===false?0:1,solo:lp.soloC?1:0,anySolo:lpSoloAny()?1:0}); return; }
+  if(ctx&&lp.fx&&lp.fx.cmp){ lpFxParams(lp.fx,ctx,.02); lpDry().gain.setTargetAtTime(lpDryGain(),ctx.currentTime,.02); } }
+const lpFxAll=()=>{ lpEchoApply(); lpRevApply(); lpCompApply(); };      // solo on one return changes the other two as well
 if(window.__J)setTimeout(()=>lpEchoApply(),800);      // the app / plugin: hand the saved ECHO to the engine once the bridge is up
 function lpEchoSet(k,v){ lpEcho()[k]=v; try{ localStorage.setItem(LP_ECHO_KEY,JSON.stringify(lp.echo)); }catch(e){} lpEchoApply(); }
 function lpRevSet(k,v){ lpRev()[k]=v; try{ localStorage.setItem(LP_REV_KEY,JSON.stringify(lp.rev)); }catch(e){} lpRevApply(k==='type'||k==='size'||k==='tone'||k==='damp'); }
-if(window.__J)setTimeout(()=>lpRevApply(),900);
+function lpCompSet(k,v){ lpComp()[k]=v; try{ localStorage.setItem(LP_COMP_KEY,JSON.stringify(lp.comp)); }catch(e){} lpCompApply(); }
+if(window.__J)setTimeout(()=>{ lpRevApply(); lpCompApply(); },900);
 function lpEchoStrip(){      // owner 15 Dec: ECHO and REVERB returns = the loop strip layout exactly (name, 3 knobs, knob + button, send pair, M S, RETURN fader + meter, name); only the functions differ
   const T='#4fe3d6', V='#b58cf0', e=lpEcho(); lp.fxRet=[];
   const DIVN=['1/2','1/4','1/8 D','1/8','1/8 T','1/16'];
-  const mkStrip=(cls,col,title,sub,tip,head,eq3,fk,fkBtn,sends,mute,getMute,getRet,setRet,name,key,sk)=>{
+  const mkStrip=(cls,col,title,sub,tip,head,eq3,fk,fkBtn,sends,mute,getMute,getRet,setRet,name,key,sk,getOn,setOn)=>{
     const w=document.createElement('div'); w.className='lmix lfxr '+cls; w.style.setProperty('--lc',col); w.title=tip;
     const hd=document.createElement('div'); hd.className='lwf lfxh'; hd.style.color=col; hd.innerHTML='<b>'+title+'</b><small>'+sub+'</small>';
     const eqg=document.createElement('div'); eqg.className='leq'; eqg.innerHTML='<b style="color:'+col+'">'+head+'</b>'; eq3.forEach(k=>eqg.appendChild(k));
@@ -6105,46 +6143,63 @@ function lpEchoStrip(){      // owner 15 Dec: ECHO and REVERB returns = the loop
     const ms=document.createElement('div'); ms.className='lms'; const m=document.createElement('button'); m.textContent='M'; m.title='Mute this return'; m.classList.toggle('on',getMute());
     m.onclick=()=>{ mute(!getMute()); m.classList.toggle('on',getMute()); };
     const so=document.createElement('button'); so.className='so'; so.textContent='S'; so.title='Solo this return: the loops\' own sound and the other return go quiet'; so.classList.toggle('on',!!lp[sk]);
-    so.onclick=()=>{ lp[sk]=!lp[sk]; so.classList.toggle('on',!!lp[sk]); lpEchoApply(); lpRevApply(); }; ms.append(m,so);
+    so.onclick=()=>{ lp[sk]=!lp[sk]; so.classList.toggle('on',!!lp[sk]); lpFxAll(); }; ms.append(m,so);
+    const oo=lpSeg(['PRE','POST'],getOn&&getOn()?0:1,k=>{ setOn(k===0); [...oo.children].forEach((b,j)=>b.classList.toggle('on',j===k)); w.classList.toggle('pre',k===0); },['PRE: this return\'s sends are taken before its RETURN fader','POST (normal): its sends follow its RETURN fader and M']);
+    if(getOn)w.classList.toggle('pre',!!getOn()); else oo.classList.add('lhide');      // owner 15 Dec: symmetry, ECHO / REVERB have every row a loop strip has; COMP (no sends) keeps the row empty
+    const ro=document.createElement('span'); ro.className='lro'; ro.textContent='RETURN ONLY';
     const val=document.createElement('div'); val.className='lval'; val.textContent=getRet()+'%';
     const vs=document.createElement('div'); vs.className='vs'; const sl=document.createElement('input'); sl.type='range'; sl.min=0; sl.max=125; sl.value=getRet(); sl.title='RETURN: how loud this effect comes back (double-click = 100%)';
     sl.oninput=()=>{ val.textContent=sl.value+'%'; setRet(+sl.value); }; sl.ondblclick=()=>{ sl.value=100; sl.oninput(); }; vs.appendChild(sl);
     const fd=document.createElement('div'); fd.className='lfad'; const mc=document.createElement('canvas'); mc.className='lvu'; mc.title='Level of this return'; fd.append(vs,mc);
     lp.fxRet.push({mc,get met(){ return (lp.fx&&lp.fx[key])||(this._m=this._m||{pk:0,fftSize:512,getFloatTimeDomainData(b){ b.fill(0); b[0]=this.pk; }}); }});      // the web: the return's own analyser; the app: a stub the engine's peaks fill ('loopMeters' fx)
     const nm=document.createElement('div'); nm.className='lname'; nm.innerHTML='<span class="lrn" style="color:'+col+'">'+name+'</span>';
-    w.append(hd,eqg,fk,fxr,ms,val,fd,nm); return w; };
+    w.append(hd,eqg,fk,fxr,oo,ms,val,ro,fd,nm); return w; };
   const modeBtn=document.createElement('button'); modeBtn.type='button'; modeBtn.className='lxy'; modeBtn.textContent=e.mode.toUpperCase(); modeBtn.title='ECHO mode: Mono / Stereo / Ping-pong / Tape. Tap to change';
   modeBtn.onclick=()=>{ const n=LP_ECHO_MODES[(LP_ECHO_MODES.indexOf(lpEcho().mode)+1)%LP_ECHO_MODES.length]; lpEchoSet('mode',n); modeBtn.textContent=n.toUpperCase(); };
   const kTime=lpKnob('TIME',T,()=>Math.max(0,LP_ECHO_DIVS.indexOf(lpEcho().div)),x=>lpEchoSet('div',LP_ECHO_DIVS[x]),{lo:0,hi:5,unit:'',fmt:x=>DIVN[x]}); kTime.title='Echo time as a note value, follows the tempo';
   const kFb=lpKnob('FEEDBACK',T,()=>lpEcho().fb,x=>lpEchoSet('fb',x),{lo:0,hi:95,unit:'%'}); kFb.title='How many repeats: more = longer echo tail';
   const kTn=lpKnob('TONE',T,()=>Math.round((lpEcho().tone-500)/55),x=>lpEchoSet('tone',500+x*55),{lo:0,hi:100,unit:'%'}); kTn.title='Repeats from dark (left) to bright (right)';
-  const kDw=lpKnob('DRY · WET','#e9edf0',()=>lpEcho().dw,x=>lpEchoSet('dw',x),{lo:-100,hi:100,unit:'',fmt:x=>x?(x>0?'WET ':'DRY ')+Math.abs(x):'BOTH'}); kDw.title='DRY / WET: middle = both. Left = fade the echo out. Right = fade the loops out (they keep feeding the echo)';
+  const fltK=(get,set,what)=>{ const k=lpKnob('FILTER','#e9edf0',get,set,{lo:-100,hi:100,unit:''}); k.title='FILTER on the '+what+' only: middle = off, left = darker, right = thinner (takes the bass out). Double-tap = off'; return k; };
+  const kDw=fltK(()=>lpEcho().flt||0,x=>lpEchoSet('flt',x),'echo'), kEc=lpKnob('COMP',LP_CC,()=>lpEcho().toComp||0,x=>lpEchoSet('toComp',x),{lo:0,hi:100,unit:'%'}); kEc.title='How much of the echo goes into the COMP return';
   const kEd=lpKnob('WIDTH',T,()=>lpEcho().width==null?85:lpEcho().width,x=>lpEchoSet('width',x),{lo:0,hi:100,unit:'%'}), kEr=lpKnob('REVERB',V,()=>lpEcho().toRev,x=>lpEchoSet('toRev',x),{lo:0,hi:100,unit:'%'}); kEr.title='How much of the echo goes into the reverb (dub wash)'; kEd.title='Stereo width of the echo repeats (0 = centre, 100 = wide)';
-  const echo=mkStrip('lfx-echo',T,'ECHO','RETURN','ECHO return: the loops\' own dub echo. Each loop\'s DELAY knob sends into it','TAPE',[kTime,kFb,kTn],kDw,modeBtn,[kEd,kEr],x=>lpEchoSet('mute',x),()=>!!lpEcho().mute,()=>lpEcho().ret,x=>lpEchoSet('ret',x),'ECHO','aE','soloE');
+  const echo=mkStrip('lfx-echo',T,'ECHO','RETURN','ECHO return: the loops\' own dub echo. Each loop\'s DELAY knob sends into it','TAPE',[kTime,kFb,kTn],kDw,modeBtn,[kEd,kEr],x=>lpEchoSet('mute',x),()=>!!lpEcho().mute,()=>lpEcho().ret,x=>lpEchoSet('ret',x),'ECHO','aE','soloE',()=>!!lpEcho().sPre,x=>lpEchoSet('sPre',x));
   const typeBtn=document.createElement('button'); typeBtn.type='button'; typeBtn.className='lxy'; typeBtn.textContent=LP_RV_TYPES[lpRev().type].n; typeBtn.title='Reverb type: Plate, Spring, Hall, Room, Cathedral. Tap to change';
   typeBtn.onclick=()=>{ const n=(lpRev().type+1)%LP_RV_TYPES.length; lpRevSet('type',n); typeBtn.textContent=LP_RV_TYPES[n].n; };
   const kSz=lpKnob('SIZE',V,()=>lpRev().size,x=>lpRevSet('size',x),{lo:0,hi:100,unit:'%'}); kSz.title='Room size: how long the reverb rings';
   const kRt=lpKnob('TONE',V,()=>lpRev().tone,x=>lpRevSet('tone',x),{lo:0,hi:100,unit:'%'}); kRt.title='Reverb colour from dark to bright';
   const kPd=lpKnob('PRE-DLY',V,()=>lpRev().pre,x=>lpRevSet('pre',x),{lo:0,hi:100,unit:'',fmt:x=>x+' ms'}); kPd.title='Pre-delay: a gap before the reverb starts';
-  const kDwR=lpKnob('DRY \u00b7 WET','#e9edf0',()=>lpRev().dw||0,x=>lpRevSet('dw',x),{lo:-100,hi:100,unit:'',fmt:x=>x?(x>0?'WET ':'DRY ')+Math.abs(x):'BOTH'}); kDwR.title='DRY / WET: middle = both. Left = fade the reverb out. Right = fade the loops out (they keep feeding the reverb)';
+  const kDwR=fltK(()=>lpRev().flt||0,x=>lpRevSet('flt',x),'reverb'), kRc=lpKnob('COMP',LP_CC,()=>lpRev().toComp||0,x=>lpRevSet('toComp',x),{lo:0,hi:100,unit:'%'}); kRc.title='How much of the reverb goes into the COMP return';
   const kRd=lpKnob('DELAY',T,()=>lpRev().toDly,x=>lpRevSet('toDly',x),{lo:0,hi:100,unit:'%'}); kRd.title='How much of the reverb goes back into the echo';
   const kRr=lpKnob('DAMP',V,()=>lpRev().damp||0,x=>lpRevSet('damp',x),{lo:0,hi:100,unit:'%'}); kRr.title='Damping: the reverb tail gets darker as it fades (dub)';
-  const rev=mkStrip('lfx-rev',V,'REVERB','RETURN','REVERB return: the loops\' own reverb. Each loop\'s REVERB knob sends into it','SPACE',[kSz,kRt,kPd],kDwR,typeBtn,[kRd,kRr],x=>lpRevSet('mute',x),()=>!!lpRev().mute,()=>lpRev().ret,x=>lpRevSet('ret',x),'REVERB','aR','soloR');
-  const fr=document.createDocumentFragment(); fr.append(echo,rev); return fr; }
+  const rev=mkStrip('lfx-rev',V,'REVERB','RETURN','REVERB return: the loops\' own reverb. Each loop\'s REVERB knob sends into it','SPACE',[kSz,kRt,kPd],kDwR,typeBtn,[kRd,kRr],x=>lpRevSet('mute',x),()=>!!lpRev().mute,()=>lpRev().ret,x=>lpRevSet('ret',x),'REVERB','aR','soloR',()=>!!lpRev().sPre,x=>lpRevSet('sPre',x));
+  const C=LP_CC, styBtn=document.createElement('button'); styBtn.type='button'; styBtn.className='lxy'; const cLab=()=>{ const on=lpComp().on!==false; styBtn.textContent=on?'ON':'OFF'; styBtn.classList.toggle('on',on); }; styBtn.classList.add('lcon'); cLab(); styBtn.title='COMP on / off (lit = on). Off: nothing goes into it';
+  styBtn.onclick=()=>{ lpCompSet('on',lpComp().on===false); cLab(); styBtn.blur(); };      // just ON / OFF, no pad
+  const kDr=lpKnob('DRIVE',C,()=>lpComp().drive,x=>lpCompSet('drive',x),{lo:0,hi:100,unit:'%'}); kDr.title='DRIVE: how hard the loops hit the compressor (more = more squash, the level is made up for you)';
+  const kAt=lpKnob('ATTACK',C,()=>lpComp().att,x=>lpCompSet('att',x),{lo:0,hi:100,unit:'',fmt:x=>x+' ms'}); kAt.title='ATTACK: slow (right) lets the drum hits punch through before it squashes';
+  const kRl=lpKnob('RELEASE',C,()=>lpComp().rel,x=>lpCompSet('rel',x),{lo:20,hi:1000,unit:'',fmt:x=>x+' ms'}); kRl.title='RELEASE: fast (left) pumps, slow (right) glues';
+  const kCf=fltK(()=>lpComp().flt||0,x=>lpCompSet('flt',x),'compressed copy');
+  const kCd=lpKnob('DELAY',T,()=>lpComp().toDly||0,x=>lpCompSet('toDly',x),{lo:0,hi:100,unit:'%'}), kCr=lpKnob('REVERB',V,()=>lpComp().toRev||0,x=>lpCompSet('toRev',x),{lo:0,hi:100,unit:'%'}); kCd.title='How much of the compressed sound goes into the ECHO'; kCr.title='How much of the compressed sound goes into the REVERB';
+  const kRa=lpKnob('RATIO',C,()=>lpComp().ratio,x=>lpCompSet('ratio',x),{lo:1,hi:20,unit:'',fmt:x=>x+':1'}); kRa.title='RATIO: 1:1 = no squash, 20:1 = flattened';
+  const comp=mkStrip('lfx-comp',C,'COMP','RETURN','COMP return: New York (parallel) compression. Each loop\'s COMP knob sends into it; the RETURN fader blends the squashed copy in under the loops','NEW YORK',[kDr,kAt,kRl],kCf,styBtn,[kCd,kCr],x=>lpCompSet('mute',x),()=>!!lpComp().mute,()=>lpComp().ret,x=>lpCompSet('ret',x),'COMP','aC','soloC',()=>!!lpComp().sPre,x=>lpCompSet('sPre',x));
+ comp.title='COMP return: New York (parallel) compression, ready set. Each loop\'s COMP knob sends into it; ON / OFF switches it, the RETURN fader blends the squashed copy in under the loops';
+  const fr=document.createDocumentFragment(); fr.append(echo,rev,comp); return fr; }
 function lpFxGraph(c,out){      // the shared send effects in context c (live or offline); returns {dIn,rIn,side,...}. The delay is a copy of the synth's dub delay (owner 14 Dec)
   const dIn=c.createGain(), dOut=c.createGain(), d2r=c.createGain(), rIn=c.createGain(), pd=c.createDelay(.5), cv=c.createConvolver(), rG=c.createGain(), r2d=c.createGain(), eG=c.createGain(), eO=c.createGain(), rO=c.createGain(), aE=c.createAnalyser(), aR=c.createAnalyser();
   const e=lpEcho(), v=lpRev(); d2r.gain.value=e.toRev/100; r2d.gain.value=v.toDly/100*.5; pd.delayTime.value=v.pre/1000; rG.gain.value=lpRevGain(); eG.gain.value=lpEchoGain(); aE.fftSize=aR.fftSize=512;
-  const side=dlySides(c,dIn,dOut); dlyApply(side,0,.001,lpEchoFb(),lpEchoS());
-  eO.gain.value=lpSoloOut('E'); rO.gain.value=lpSoloOut('R'); dOut.connect(eG); eG.connect(eO); eO.connect(out); eG.connect(aE); eG.connect(d2r);      // eG = the ECHO return fader (x mute, x DRY / WET); some of it goes on into the reverb
-  cv.buffer=lpIR(c); d2r.connect(rIn); rIn.connect(pd); pd.connect(cv); cv.connect(rG); rG.connect(rO); rO.connect(out); rG.connect(aR); rG.connect(r2d); r2d.connect(dIn);      // the reverb return; some of it can go back into the echo
-  return {dIn,rIn,side,eG,eO,rO,d2r,cv,pd,rG,r2d,aE,aR}; }
+  const eOn=c.createGain(), rOn=c.createGain(), eF=lpFltNodes(c), rF=lpFltNodes(c), cIn=c.createGain(), cOn=c.createGain(), cmp=c.createDynamicsCompressor(), cMk=c.createGain(), cF=lpFltNodes(c), cG=c.createGain(), cO=c.createGain(), aC=c.createAnalyser(), e2c=c.createGain(), r2c=c.createGain(), c2d=c.createGain(), c2r=c.createGain(), eTp=c.createGain(), eTq=c.createGain(), eS=c.createGain(), rTp=c.createGain(), rTq=c.createGain(), rS=c.createGain(), cTp=c.createGain(), cTq=c.createGain(), cS=c.createGain(); aC.fftSize=512;
+  dIn.connect(eOn); const side=dlySides(c,eOn,dOut); dlyApply(side,0,.001,lpEchoFb(),lpEchoS());
+  dOut.connect(eF[0]); eF[1].connect(eG); eG.connect(eO); eO.connect(out); eG.connect(aE); eF[1].connect(eTp); eG.connect(eTq); eTp.connect(eS); eTq.connect(eS); eS.connect(d2r); eS.connect(e2c); e2c.connect(cIn);      // the echo's own FILTER sits before eG, its RETURN fader (x mute); some of it goes on into the reverb / the comp
+  cv.buffer=lpIR(c); d2r.connect(rIn); rIn.connect(rOn); rOn.connect(pd); pd.connect(cv); cv.connect(rF[0]); rF[1].connect(rG); rG.connect(rO); rO.connect(out); rG.connect(aR); rF[1].connect(rTp); rG.connect(rTq); rTp.connect(rS); rTq.connect(rS); rS.connect(r2d); r2d.connect(dIn); rS.connect(r2c); r2c.connect(cIn);      // the reverb return; some of it can go back into the echo / on into the comp
+  cIn.connect(cOn); cOn.connect(cmp); cmp.connect(cMk); cMk.connect(cF[0]); cF[1].connect(cG); cG.connect(cO); cO.connect(out); cG.connect(aC); cF[1].connect(cTp); cG.connect(cTq); cTp.connect(cS); cTq.connect(cS); cS.connect(c2d); c2d.connect(dIn); cS.connect(c2r); c2r.connect(rIn);      // COMP: squash + make-up, FILTER, RETURN. Loops through the echo / reverb stay bounded: above the threshold the comp grows only 1/RATIO per dB
+  const g={dIn,rIn,cIn,side,eG,eO,rO,d2r,cv,pd,rG,r2d,aE,aR,aC,eOn,rOn,cOn,eF,rF,cF,cmp,cMk,cG,cO,e2c,r2c,c2d,c2r,eTp,eTq,rTp,rTq,cTp,cTq}; lpFxParams(g,c,0); return g; }
 function lpFx(){ if(!lp.fx)lp.fx=lpFxGraph(ctx,lpOut()); return lp.fx; }
-function lpSendSet(l){ if(!l.sD)return; const f=l.fx||[0,0]; l.sD.gain.value=f[0]/100; l.sR.gain.value=f[1]/100; }
+function lpSendSet(l){ if(!l.sD)return; const f=l.fx||[]; l.sD.gain.value=(f[0]||0)/100; l.sR.gain.value=(f[1]||0)/100; l.sC.gain.value=(f[2]||0)/100; l.tPre.gain.value=l.pre?1:0; l.tPost.gain.value=l.pre?0:1; }      // PRE: the sends are taken before the fader (still after mute / solo)
 // A layer's buffer always spans exactly one loop: it plays at rate = its own length / the loop period. That rate is 1 for a buffer made for the
 // current tempo, and within LOOP_NUDGE of 1 while the looper follows a small tempo change without re-stretching (see lpTempo).
 function lpPlayLayer(l,when,fade){      // join the loop at the right place in it; fade: short fade-in, used when a re-stretched buffer takes over
   if(!l.gain){ l.gain=ctx.createGain(); l.gain.connect(lpDry()); l.met=ctx.createAnalyser(); l.met.fftSize=512; l.gain.connect(l.met); lpMeterRun(); l.eqN=lpEqNodes(ctx); l.eqN[0].connect(l.eqN[1]); l.eqN[1].connect(l.eqN[2]); l.fN=lpFltNodes(ctx); l.eqN[2].connect(l.fN[0]); l.fN[1].connect(l.gain);
-    const fx=lpFx(); l.sD=ctx.createGain(); l.sR=ctx.createGain(); l.gain.connect(l.sD); l.gain.connect(l.sR); l.sD.connect(fx.dIn); l.sR.connect(fx.rIn); } else lpFx(); lpSendSet(l); lpApplyGain(l); lpEqSet(l.eqN,l.eq); lpFltSet(l.fN,l.flt);
+    const fx=lpFx(); l.pg=ctx.createGain(); l.tPre=ctx.createGain(); l.tPost=ctx.createGain(); l.sIn=ctx.createGain(); l.fN[1].connect(l.pg); l.pg.connect(l.tPre); l.gain.connect(l.tPost); l.tPre.connect(l.sIn); l.tPost.connect(l.sIn);
+    l.sD=ctx.createGain(); l.sR=ctx.createGain(); l.sC=ctx.createGain(); l.sIn.connect(l.sD); l.sIn.connect(l.sR); l.sIn.connect(l.sC); l.sD.connect(fx.dIn); l.sR.connect(fx.rIn); l.sC.connect(fx.cIn); } else lpFx(); lpSendSet(l); lpApplyGain(l); lpEqSet(l.eqN,l.eq); lpFltSet(l.fN,l.flt);
   const s=ctx.createBufferSource(), f=ctx.createGain(); s.buffer=l.buf; s.loop=true; s.playbackRate.value=l.buf.duration/lp.period; s.connect(f); f.connect(l.eqN[0]);
   if(when==null)when=ctx.currentTime+.05;
   const ph=(((when-lp.t0)%lp.period)+lp.period)%lp.period;
@@ -6156,7 +6211,7 @@ function lpStopLayer(l,when){      // when: fade out from that time (a re-stretc
   if(when!=null){ try{ f.gain.setValueAtTime(1,when); f.gain.linearRampToValueAtTime(0,when+LOOP_XF); s.stop(when+LOOP_XF+.01); }catch(e){} setTimeout(()=>{ try{s.disconnect();f.disconnect()}catch(e){} },Math.max(0,when-ctx.currentTime)*1000+400); }
   else { try{s.stop()}catch(e){} try{s.disconnect();f.disconnect()}catch(e){} }
 }
-function lpDropLayer(l){ lpStopLayer(l); if(l.gain){ try{l.gain.disconnect(); l.eqN.forEach(n=>n.disconnect()); l.fN&&l.fN.forEach(n=>n.disconnect()); l.met&&l.met.disconnect(); l.sD&&l.sD.disconnect(); l.sR&&l.sR.disconnect();}catch(e){} l.gain=null; l.eqN=null; l.fN=null; l.met=null; l.sD=null; l.sR=null; } }
+function lpDropLayer(l){ lpStopLayer(l); if(l.gain){ try{l.gain.disconnect(); l.eqN.forEach(n=>n.disconnect()); l.fN&&l.fN.forEach(n=>n.disconnect()); l.met&&l.met.disconnect(); ['sD','sR','sC','pg','tPre','tPost','sIn'].forEach(k=>l[k]&&l[k].disconnect());}catch(e){} l.gain=null; l.eqN=null; l.fN=null; l.met=null; ['sD','sR','sC','pg','tPre','tPost','sIn'].forEach(k=>l[k]=null); } }
 async function lpStart(kind){
   if(lp.state!=='idle')return;
   if(rec.state!=='idle'||pack.busy){ lpSay('Wait for the other recording to finish first.'); return; }
@@ -6368,7 +6423,7 @@ function lpPersist(){ clearTimeout(lpSaveT); lpSaveT=setTimeout(async()=>{
   try{
     const db=await lpDb(), tx=db.transaction('kv','readwrite'), st=tx.objectStore('kv');
     if(!lp.layers.length)st.delete('loop');
-    else st.put({v:2,bars:lp.bars,bpm0:lp.bpm0,period:lp.period,layers:lp.layers.map(l=>Object.assign({L:l.obuf.getChannelData(0).slice(),R:l.obuf.getChannelData(1).slice(),sr:l.obuf.sampleRate,bpm:l.obpm,vol:l.vol,mute:!!l.mute,solo:!!l.solo,eq:(l.eq||[0,0,0]).slice(),fx:(l.fx||[0,0]).slice(),tag:l.tag||'',flt:l.flt||0,notes:l.notes||[]},l.dobuf?{DL:l.dobuf.getChannelData(0).slice(),DR:l.dobuf.getChannelData(1).slice()}:{}))},'loop');      // the original recordings and their tempos; stretched copies are remade
+    else st.put({v:2,bars:lp.bars,bpm0:lp.bpm0,period:lp.period,layers:lp.layers.map(l=>Object.assign({L:l.obuf.getChannelData(0).slice(),R:l.obuf.getChannelData(1).slice(),sr:l.obuf.sampleRate,bpm:l.obpm,vol:l.vol,mute:!!l.mute,solo:!!l.solo,eq:(l.eq||[0,0,0]).slice(),fx:(l.fx||[0,0,0]).slice(),pre:!!l.pre,tag:l.tag||'',flt:l.flt||0,notes:l.notes||[]},l.dobuf?{DL:l.dobuf.getChannelData(0).slice(),DR:l.dobuf.getChannelData(1).slice()}:{}))},'loop');      // the original recordings and their tempos; stretched copies are remade
     tx.oncomplete=()=>db.close();
   }catch(e){}
 },400); }
@@ -6385,7 +6440,7 @@ async function lpRestore(){
     if(!o||!o.layers||!o.layers.length||lp.layers.length||lp.state!=='idle')return;
     const oc=new OfflineAudioContext(2,1,o.layers[0].sr);      // only used to make AudioBuffers; they play in any context, so no audio has to start at page load
     o.layers.forEach(d=>{ const buf=oc.createBuffer(2,d.L.length,d.sr), b=d.bpm||o.bpm0; buf.copyToChannel(d.L,0); buf.copyToChannel(d.R,1); let dobuf=null; if(d.DL&&d.DR&&d.DL.length===d.L.length){ dobuf=oc.createBuffer(2,d.DL.length,d.sr); dobuf.copyToChannel(d.DL,0); dobuf.copyToChannel(d.DR,1); }      // DL / DR: the dry copy, only in layers recorded since 16 Nov
-      lp.layers.push({notes:Array.isArray(d.notes)?d.notes:[],buf,obuf:buf,obpm:b,pbpm:b,src:null,gain:null,vol:d.vol,mute:d.mute,solo:d.solo,eq:Array.isArray(d.eq)&&d.eq.length===3?d.eq.slice():[0,0,0],fx:Array.isArray(d.fx)&&d.fx.length===2?d.fx.slice():[0,0],flt:+d.flt||0,tag:LP_TAGS.includes(d.tag)?d.tag:'',dobuf}); });
+      lp.layers.push({notes:Array.isArray(d.notes)?d.notes:[],buf,obuf:buf,obpm:b,pbpm:b,src:null,gain:null,vol:d.vol,mute:d.mute,solo:d.solo,eq:Array.isArray(d.eq)&&d.eq.length===3?d.eq.slice():[0,0,0],fx:Array.isArray(d.fx)&&d.fx.length>=2?[+d.fx[0]||0,+d.fx[1]||0,+d.fx[2]||0]:[0,0,0],pre:!!d.pre,flt:+d.flt||0,tag:LP_TAGS.includes(d.tag)?d.tag:'',dobuf}); });
     Object.assign(lp,{bars:o.bars,bpm0:o.bpm0,period:o.bars*4*60/o.bpm0,want:o.bars,playing:false,restored:true}); loopLen.value=lp.want;
     lpUI(); lpSay('Your loop is back  ·  '+lp.layers.length+' layer'+(lp.layers.length>1?'s':'')+', '+lp.bars+' bar'+(lp.bars>1?'s':'')+' at '+bpmFmt(lp.bpm0)+' BPM. Press PLAY.');
     lpFollow(true); lpWantPlay();
@@ -6405,16 +6460,16 @@ async function lpEqRender(a,b,sr,eq,flt){      // the layer through its EQ, offl
   const s=oc.createBufferSource(), n=lpEqNodes(oc); s.buffer=buf; lpEqSet(n,eq); const fl=lpFltNodes(oc); lpFltSet(fl,flt,oc); s.connect(n[0]); n[0].connect(n[1]); n[1].connect(n[2]); n[2].connect(fl[0]); fl[1].connect(oc.destination); s.start();
   const r=await oc.startRendering(); return [r.getChannelData(0).slice(N),r.getChannelData(1).slice(N)];
 }
-async function lpFxRender(DL,DR,RL,RR,sr){      // the sends through the shared delay + reverb, offline; 3 loops in, the last one out (tails wrap like live)
+async function lpFxRender(DL,DR,RL,RR,CL,CR,sr){      // the sends through the shared delay + reverb, offline; 3 loops in, the last one out (tails wrap like live)
   const N=DL.length, K=3, oc=new OfflineAudioContext(2,K*N,sr), mk=(x,y)=>{ const b=oc.createBuffer(2,K*N,sr); for(let k=0;k<K;k++){ b.getChannelData(0).set(x,k*N); b.getChannelData(1).set(y,k*N); } const s=oc.createBufferSource(); s.buffer=b; return s; };
-  const g=lpFxGraph(oc,oc.destination), d=mk(DL,DR), r=mk(RL,RR); d.connect(g.dIn); r.connect(g.rIn); d.start(); r.start();
+  const g=lpFxGraph(oc,oc.destination), d=mk(DL,DR), r=mk(RL,RR), q=mk(CL,CR); d.connect(g.dIn); r.connect(g.rIn); q.connect(g.cIn); d.start(); r.start(); q.start();
   const out=await oc.startRendering(); return [out.getChannelData(0).slice((K-1)*N),out.getChannelData(1).slice((K-1)*N)]; }
 async function lpMix(dry){
   const sr=lp.layers[0].buf.sampleRate, N=Math.round(lp.period*sr), L=new Float32Array(N), R=new Float32Array(N);
-  const DL=new Float32Array(N), DR=new Float32Array(N), RL=new Float32Array(N), RR=new Float32Array(N); let sends=false;
+  const DL=new Float32Array(N), DR=new Float32Array(N), RL=new Float32Array(N), RR=new Float32Array(N), CL=new Float32Array(N), CR=new Float32Array(N); let sends=false;
   for(const l of lp.layers){ if(!lpAudible(l))continue; let [a,b]=await lpLayerOut(l,N,dry); const v=l.vol; if(lpEqOn(l)||l.flt)[a,b]=await lpEqRender(a,b,sr,l.eq,l.flt); for(let i=0;i<N;i++){ L[i]+=a[i]*v; R[i]+=b[i]*v; }
-    const f=l.fx||[0,0], sd=f[0]/100*v, sv=f[1]/100*v; if(sd||sv){ sends=true; for(let i=0;i<N;i++){ DL[i]+=a[i]*sd; DR[i]+=b[i]*sd; RL[i]+=a[i]*sv; RR[i]+=b[i]*sv; } } }
-  if(sends){ const [wl,wr]=await lpFxRender(DL,DR,RL,RR,sr); for(let i=0;i<N;i++){ L[i]+=wl[i]; R[i]+=wr[i]; } }      // the DELAY / REVERB sends, as heard live
+    const f=l.fx||[], sg=l.pre?1:v, sd=(f[0]||0)/100*sg, sv=(f[1]||0)/100*sg, sc=(f[2]||0)/100*sg; if(sd||sv||sc){ sends=true; for(let i=0;i<N;i++){ DL[i]+=a[i]*sd; DR[i]+=b[i]*sd; RL[i]+=a[i]*sv; RR[i]+=b[i]*sv; CL[i]+=a[i]*sc; CR[i]+=b[i]*sc; } } }      // PRE sends ignore the fader
+  if(sends){ const [wl,wr]=await lpFxRender(DL,DR,RL,RR,CL,CR,sr); for(let i=0;i<N;i++){ L[i]+=wl[i]; R[i]+=wr[i]; } }      // the DELAY / REVERB sends, as heard live
   let pk=0; for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));
   const g=pk>0?Math.pow(10,-1/20)/pk:1; for(let i=0;i<N;i++){ L[i]*=g; R[i]*=g; }      // peak at -1 dBFS
   return encodeWav24(L,R,sr);
@@ -9398,7 +9453,7 @@ function recTop(){      // owner 14 Dec: the REC page scrolls so the red LOOP bu
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
     const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|');
     if(key!==lpKey){ const had=lpKey?+lpKey.split('|')[5]:0; lpKey=key;
-      LL.forEach((x,i)=>{ const l=lp.layers[i]; if(Array.isArray(x.eq))l.eq=x.eq.map(v=>+v); if(Array.isArray(x.fx))l.fx=x.fx.map(v=>Math.round(+v)); l.flt=Math.round(+x.flt||0); });      // the mixer strips as the plugin has them
+      LL.forEach((x,i)=>{ const l=lp.layers[i]; if(Array.isArray(x.eq))l.eq=x.eq.map(v=>+v); if(Array.isArray(x.fx))l.fx=x.fx.map(v=>Math.round(+v)); l.pre=!!x.pre; l.flt=Math.round(+x.flt||0); });      // the mixer strips as the plugin has them
       lp.layers.forEach(l=>{ if(!l.met)l.met={pk:0,fftSize:512,getFloatTimeDomainData(b){ b.fill(0); b[0]=this.pk; }}; });      // strip meters: the peaks come from the plugin ('loopMeters')
       lpUI(); lpRefreshGains(); try{ lpMeterRun(); }catch(x){}
       if(!had&&LL.length)setTimeout(()=>{ try{ mixFocusUpd(true); }catch(x){} },0); }      // the first layer: the mixer opens in focus, like the web
@@ -9418,7 +9473,7 @@ function recTop(){      // owner 14 Dec: the REC page scrolls so the red LOOP bu
   loopStems.onclick=()=>{ J.emitEvent('loopExport',{mode:'stems'}); loopStems.blur(); };
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   // mixer strips (21 Nov): level, mute, EQ, FILTER, DELAY / REVERB of a layer go to the plugin; the knobs call lpPersist, which the plugin has no use for otherwise
-  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0]}); };
+  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0,0],pre:!!l.pre}); };
   lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); }catch(x){} };
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
   J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); (e.fx||[]).forEach((v,i)=>{ const r=(lp.fxRet||[])[i]; if(r&&r.met)r.met.pk=+v||0; }); });      // + the ECHO / REVERB return meters

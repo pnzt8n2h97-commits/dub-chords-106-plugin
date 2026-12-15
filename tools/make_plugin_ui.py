@@ -165,7 +165,7 @@ HOOKS = r'''
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
     const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|');
     if(key!==lpKey){ const had=lpKey?+lpKey.split('|')[5]:0; lpKey=key;
-      LL.forEach((x,i)=>{ const l=lp.layers[i]; if(Array.isArray(x.eq))l.eq=x.eq.map(v=>+v); if(Array.isArray(x.fx))l.fx=x.fx.map(v=>Math.round(+v)); l.flt=Math.round(+x.flt||0); });      // the mixer strips as the plugin has them
+      LL.forEach((x,i)=>{ const l=lp.layers[i]; if(Array.isArray(x.eq))l.eq=x.eq.map(v=>+v); if(Array.isArray(x.fx))l.fx=x.fx.map(v=>Math.round(+v)); l.pre=!!x.pre; l.flt=Math.round(+x.flt||0); });      // the mixer strips as the plugin has them
       lp.layers.forEach(l=>{ if(!l.met)l.met={pk:0,fftSize:512,getFloatTimeDomainData(b){ b.fill(0); b[0]=this.pk; }}; });      // strip meters: the peaks come from the plugin ('loopMeters')
       lpUI(); lpRefreshGains(); try{ lpMeterRun(); }catch(x){}
       if(!had&&LL.length)setTimeout(()=>{ try{ mixFocusUpd(true); }catch(x){} },0); }      // the first layer: the mixer opens in focus, like the web
@@ -185,7 +185,7 @@ HOOKS = r'''
   loopStems.onclick=()=>{ J.emitEvent('loopExport',{mode:'stems'}); loopStems.blur(); };
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   // mixer strips (21 Nov): level, mute, EQ, FILTER, DELAY / REVERB of a layer go to the plugin; the knobs call lpPersist, which the plugin has no use for otherwise
-  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0]}); };
+  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0,0],pre:!!l.pre}); };
   lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); }catch(x){} };
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
   J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); (e.fx||[]).forEach((v,i)=>{ const r=(lp.fxRet||[])[i]; if(r&&r.met)r.met.pk=+v||0; }); });      // + the ECHO / REVERB return meters
