@@ -319,7 +319,7 @@ rep("if(want&&user&&!focusSt){ focusOn('record',{keys:false}); st.auto=true; }",
 # 11 Dec: CHOOSE FILE (Import box) asks the app to open and read the file; the iPhone app's web file input crashed, then delivered nothing
 rep("  document.getElementById('userFile').click(); }",
     "  if(window.__JUCE__){ window.__JUCE__.backend.emitEvent('pickText',{}); return; }  document.getElementById('userFile').click(); }\n"
-    "if(window.__JUCE__)window.__JUCE__.backend.addEventListener('pickedText',e=>{ impDone(); impResume(); const t=e&&e.text; if(!t)return; try{ importText(t); }catch(x){ updNote('Could not read that file.'); } });")
+    "if(window.__JUCE__)window.__JUCE__.backend.addEventListener('pickedText',e=>{ impDone(); impResume(); const b=atob((e&&e.b64)||''), u8=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u8[i]=b.charCodeAt(i); const t=new TextDecoder().decode(u8); if(!t)return; try{ importText(t); }catch(x){ updNote('Could not read that file.'); } });")
 # (17 Nov night) BIG_PREF stays 'auto' like the web: the synth-first fit (sfFit: one-row synth, compact effects row, keyboard folds) only runs in Big view. Was forced '0' since 11 Nov.
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]

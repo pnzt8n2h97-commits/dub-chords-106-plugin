@@ -5612,7 +5612,7 @@ function impPick(){
   try{ if(typeof ctx!=='undefined'&&ctx&&ctx.state==='running'){ if(typeof seq!=='undefined'&&seq.on&&typeof seqStop==='function')seqStop(); releaseAll(); ctx.suspend(); impPaused=true; } }catch(e){}
   try{ localStorage.setItem(IMP_PENDING,String(Date.now())); }catch(e){}
   if(window.__JUCE__){ window.__JUCE__.backend.emitEvent('pickText',{}); return; }  document.getElementById('userFile').click(); }
-if(window.__JUCE__)window.__JUCE__.backend.addEventListener('pickedText',e=>{ impDone(); impResume(); const t=e&&e.text; if(!t)return; try{ importText(t); }catch(x){ updNote('Could not read that file.'); } });
+if(window.__JUCE__)window.__JUCE__.backend.addEventListener('pickedText',e=>{ impDone(); impResume(); const b=atob((e&&e.b64)||''), u8=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u8[i]=b.charCodeAt(i); const t=new TextDecoder().decode(u8); if(!t)return; try{ importText(t); }catch(x){ updNote('Could not read that file.'); } });
 document.getElementById('userFile').addEventListener('cancel',()=>{ impDone(); impResume(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)setTimeout(impResume,300); });
 // Import from text (a backup file's contents). Used by the file picker and by the paste box.

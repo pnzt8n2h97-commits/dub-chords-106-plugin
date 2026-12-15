@@ -534,12 +534,13 @@ private:
         chooser = std::make_unique<juce::FileChooser> ("Import patches", juce::File(), "*.json");
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
         {
-            juce::String text;      // empty = cancelled or unreadable: the page still resumes its sound
+            juce::MemoryBlock bytes;   // empty = cancelled or unreadable: the page still resumes its sound
             const auto u = fc.getURLResult();
             if (! u.isEmpty())
                 if (auto in = u.createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)))
-                    text = in->readEntireStreamAsString();
-            if (web) { auto* o = new juce::DynamicObject(); o->setProperty ("text", text); web->emitEventIfBrowserIsVisible ("pickedText", juce::var (o)); }
+                    in->readIntoMemoryBlock (bytes);
+            // base64, not plain text: emitEvent's escaping (String::replace per quote/backslash) is quadratic and hung on an 11 MB project
+            if (web) { auto* o = new juce::DynamicObject(); o->setProperty ("b64", juce::Base64::toBase64 (bytes.getData(), bytes.getSize())); web->emitEventIfBrowserIsVisible ("pickedText", juce::var (o)); }
         });
     }
     juce::ScopedMessageBox shareBox;      // the open share sheet (iOS)
