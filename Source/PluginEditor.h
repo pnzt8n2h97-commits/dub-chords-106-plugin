@@ -135,12 +135,12 @@ public:
             .withEventListener ("winH", [this] (juce::var v)      // keyboard and / or STEPS folded: the window shrinks to the synth (you see more of the DAW); unfolded: the height you had comes back
             {
                 if (onMobile) return;      // iPhone / iPad: the app always fills the screen
-                if ((bool) v.getProperty ("restore", false)) { if (tallH > 0) setSize (getWidth(), tallH); tallH = 0; return; }
+                if ((bool) v.getProperty ("restore", false)) { if (tallH > 0) winSize (tallH); tallH = 0; return; }
                 const int h = (int) v.getProperty ("h", 0) + barH() + gripH;      // + the Import / Export bar on top and the resize strip below
                 if (h < 200) return;
                 if (tallH == 0) { if (h >= getHeight()) return; tallH = getHeight(); }
-                if (h >= tallH) { setSize (getWidth(), tallH); tallH = 0; return; }      // STEPS / KEYS opened again: grow, never past the height you had
-                setSize (getWidth(), juce::jmax (300, h));
+                if (h >= tallH) { winSize (tallH); tallH = 0; return; }      // STEPS / KEYS opened again: grow, never past the height you had
+                winSize (juce::jmax (300, h));
             })
             .withEventListener ("setParam", [this] (juce::var v)
             {
@@ -325,6 +325,14 @@ public:
     int tallH = 0;      // the window height before the keyboard was folded (0 = not shrunk)
 
     static constexpr int gripH = 14;
+    // the page folds KEYS / STEPS and the window resizes itself: the Mac web view kept its old place, so the picture and the clicks were ~100 px apart
+    // (owner 15 Dec: MIDI title did nothing, more clicks opened FOCUS). A hand resize fixed it, so do the same a moment later: set the web view's bounds again.
+    void winSize (int h)
+    {
+        setSize (getWidth(), h);
+        juce::Component::SafePointer<DubChordsEditor> self (this);
+        juce::Timer::callAfterDelay (80, [self] { if (self == nullptr || self->web == nullptr) return; auto b = self->web->getBounds(); self->web->setBounds (b.withTrimmedBottom (1)); self->web->setBounds (b); });
+    }
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff1b1c20)); }      // behind the bottom strip
     void resized() override
     {
