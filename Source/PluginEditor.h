@@ -80,6 +80,13 @@ public:
                 L.echoDiv.store (juce::jlimit (0, 5, (int) v.getProperty ("div", 2))); L.echoMode.store (juce::jlimit (0, 3, (int) v.getProperty ("mode", 0)));
                 L.echoFb.store (juce::jlimit (0.0f, .95f, (float) (double) v.getProperty ("fb", .48))); L.echoTone.store (juce::jlimit (300.0f, 8000.0f, (float) (double) v.getProperty ("tone", 2600.0)));
                 L.echoRet.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("ret", 1.0))); L.echoDw.store (juce::jlimit (-1.0f, 1.0f, (float) (double) v.getProperty ("dw", 0.0)));
+                L.echoToRev.store (juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("toRev", .25))); L.fxSolo.store ((int) v.getProperty ("solo", 0) != 0);
+            })
+            .withEventListener ("loopRev", [this] (juce::var v)      // the mixer's REVERB return: TYPE, SIZE, TONE, PRE-DLY, RETURN, REVERB -> DELAY
+            {
+                auto& L = proc.looper;
+                L.revRet.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("ret", 1.0))); L.revToDly.store (juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("toDly", 0.0))); L.revPre.store (juce::jlimit (0.0f, 100.0f, (float) (double) v.getProperty ("pre", 0.0)));
+                L.setReverb (juce::jlimit (0, 4, (int) v.getProperty ("type", 0)), juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("size", .5)), juce::jlimit (0.0f, 1.0f, (float) (double) v.getProperty ("tone", .5)));
             })
             .withEventListener ("loopLoad", [this] (juce::var v) { if (proc.looper.loadLoops (v)) { pushLoop (true); pushWaves (true); } })      // opening a project: its loop layers into the engine      // the page's CHOOSE FILE (patch backup): opened and read here; iOS WebKit's own file input deadlocked / lost the file (11 Dec)
             .withEventListener ("midiOpen", [this] (juce::var) { if (proc.appMidi) proc.appMidi->open(); })      // Windows plugin: ENABLE MIDI opens the devices
@@ -492,7 +499,7 @@ private:
         }
         pushLoop (false); pushWaves (false); proc.looper.purge();      // waves after 'loop': the page makes the layers there
         { const int nl = proc.looper.count.load();      // strip meters (21 Nov): each layer's peak after its fader since the last tick
-          if (nl > 0) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
+          if (nl > 0) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); float fe = 0, fr = 0; proc.looper.takeFxPeaks (fe, fr); juce::Array<juce::var> fxp; fxp.add ((double) fe); fxp.add ((double) fr); o->setProperty ("fx", fxp); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
         { const int sr2 = proc.takeSeqRec(); if (sr2 >= 0) { auto* o = new juce::DynamicObject(); o->setProperty ("go", sr2 == 1); web->emitEventIfBrowserIsVisible ("seqrec", juce::var (o)); } }

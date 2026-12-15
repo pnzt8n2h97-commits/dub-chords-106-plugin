@@ -99,18 +99,23 @@ struct StripDsp
     }
 };
 
-// the 2.4 s send-reverb IR (index.html lpIR), scaled like WebAudio's ConvolverNode (normalize = true) scales it
-inline juce::AudioBuffer<float> makeIR (double sr)
+// the loops' own reverb impulse (index.html lpIR): TYPE sets the base decay + colour, SIZE stretches it, TONE brightens it (owner 15 Dec); scaled like WebAudio's ConvolverNode (normalize = true) scales it
+inline juce::AudioBuffer<float> makeIR (double sr, int type = 0, float size = .5f, float tone = .5f)
 {
-    const int len = (int) std::floor (sr * 2.4); juce::AudioBuffer<float> b (2, len);
+    struct Ty { double t, c0, c1, at; };
+    static const Ty ty[5] = { { 2.6, .55, .4, .012 }, { 1.6, .35, .3, .004 }, { 3.4, .45, .45, .02 }, { .9, .35, .25, .006 }, { 5.5, .3, .5, .03 } };
+    const Ty& y = ty[juce::jlimit (0, 4, type)];
+    const double f = .4 + 1.2 * juce::jlimit (0.0f, 1.0f, size), br = .4 + 1.2 * juce::jlimit (0.0f, 1.0f, tone), t60 = juce::jmin (6.0, y.t * f), a = 6.9 / t60;
+    const int len = juce::jmax (64, (int) std::floor (sr * juce::jmin (6.0, t60 * .92))); juce::AudioBuffer<float> b (2, len);
     uint32_t seed = 4242; auto rnd = [&seed] { seed = seed * 1664525u + 1013904223u; return (double) seed / 4294967296.0 * 2.0 - 1.0; };
+    const double span = len / sr;
     for (int ch = 0; ch < 2; ++ch)
     {
         float* d = b.getWritePointer (ch); double lpS = 0;
         for (int i = 0; i < len; ++i)
         {
-            const double t = i / sr, env = std::exp (-t * 2.6) * (t < .012 ? t / .012 : 1.0);
-            lpS += (rnd() - lpS) * (.55 - .4 * juce::jmin (1.0, t / 2.4)); d[i] = (float) (lpS * env);
+            const double t = i / sr, env = std::exp (-t * a) * (t < y.at ? t / y.at : 1.0);
+            lpS += (rnd() - lpS) * juce::jmin (.95, (y.c0 - (y.c0 - y.c1) * juce::jmin (1.0, t / span)) * br); d[i] = (float) (lpS * env);
         }
     }
     double power = 0; for (int c = 0; c < 2; ++c) { auto* d = b.getReadPointer (c); for (int i = 0; i < len; ++i) power += (double) d[i] * d[i]; }
@@ -126,10 +131,16 @@ struct SendFx
     DubDelay dd; DubDelay::Settings ds; std::vector<float> yL, yR;      // owner 14 Dec: the loop delay is a copy of the synth's dub delay (same settings, set every block)
     juce::dsp::Convolution conv { juce::dsp::Convolution::NonUniform { 512 } };
     std::vector<float> rv[2];
+    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> pre { 8192 };      // the reverb's PRE-DELAY
+    std::vector<float> pvL, pvR; int lastN = 0;      // last block of the reverb return, fed back into the echo (REVERB -> DELAY send)
+    float d2r = .25f, r2d = 0.0f, rret = 1.0f, preMs = 0.0f;      // echo -> reverb, reverb -> echo, REVERB return level, pre-delay
+    std::atomic<float> epk { 0.0f }, rpk { 0.0f };      // return meters (peaks since the last read)
+    void setRev (int type, float size, float tone) { conv.loadImpulseResponse (makeIR (sr, type, size, tone), sr, juce::dsp::Convolution::Stereo::yes, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no); }
     void prepare (double sampleRate, int maxBlock)
     {
         sr = sampleRate; ds.mix = 1.0f; dd.prepare (sr, ds); yL.assign ((size_t) juce::jmax (1, maxBlock), 0.0f); yR.assign ((size_t) juce::jmax (1, maxBlock), 0.0f);
         for (auto& v : rv) v.assign ((size_t) juce::jmax (1, maxBlock), 0.0f);
+        pre.setMaximumDelayInSamples ((int) (sr * .12) + 4); pre.prepare ({ sr, (juce::uint32) juce::jmax (1, maxBlock), 2 }); pre.reset(); pvL.assign ((size_t) juce::jmax (1, maxBlock), 0.0f); pvR.assign ((size_t) juce::jmax (1, maxBlock), 0.0f); lastN = 0;
         conv.reset(); conv.prepare ({ sr, (juce::uint32) juce::jmax (1, maxBlock), 2 });
         conv.loadImpulseResponse (makeIR (sr), sr, juce::dsp::Convolution::Stereo::yes, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
     }
@@ -140,16 +151,23 @@ struct SendFx
     // dIn / rIn: the send buses; the effect returns are ADDED to L / R. n <= maxBlock.
     void process (float* dL, float* dR, float* rL, float* rR, float* L, float* R, int n, double)
     {
+        if (r2d > 0) { const int m = juce::jmin (n, lastN); for (int i = 0; i < m; ++i) { dL[i] += r2d * pvL[(size_t) i]; dR[i] += r2d * pvR[(size_t) i]; } }      // the reverb back into the echo
         dd.process (dL, dR, yL.data(), yR.data(), n);
+        float e = 0;
         for (int i = 0; i < n; ++i)
         {
-            L[i] += ret * yL[(size_t) i]; R[i] += ret * yR[(size_t) i];    // the repeats, at the ECHO strip's RETURN
-            rL[i] += .25f * yL[(size_t) i]; rR[i] += .25f * yR[(size_t) i];   // and a quarter of them into the reverb (dub wash)
+            const float a = ret * yL[(size_t) i], b = ret * yR[(size_t) i];
+            L[i] += a; R[i] += b; e = juce::jmax (e, std::abs (a), std::abs (b));      // the repeats, at the ECHO strip's RETURN
+            rL[i] += d2r * a; rR[i] += d2r * b;      // and some of them into the reverb (dub wash)
         }
+        if (e > epk.load (std::memory_order_relaxed)) epk.store (e, std::memory_order_relaxed);
         float* ch[2] = { rL, rR };
         juce::dsp::AudioBlock<float> blk (ch, 2, (size_t) n);
+        pre.setDelay ((float) (preMs * .001 * sr)); pre.process (juce::dsp::ProcessContextReplacing<float> (blk));
         conv.process (juce::dsp::ProcessContextReplacing<float> (blk));
-        for (int i = 0; i < n; ++i) { L[i] += rL[i]; R[i] += rR[i]; }
+        float r = 0;
+        for (int i = 0; i < n; ++i) { const float a = rret * rL[i], b = rret * rR[i]; L[i] += a; R[i] += b; pvL[(size_t) i] = a; pvR[(size_t) i] = b; r = juce::jmax (r, std::abs (a), std::abs (b)); }
+        lastN = n; if (r > rpk.load (std::memory_order_relaxed)) rpk.store (r, std::memory_order_relaxed);
     }
 };
 }

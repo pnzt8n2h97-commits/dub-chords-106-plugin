@@ -188,7 +188,7 @@ HOOKS = r'''
   lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0]}); };
   lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); }catch(x){} };
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
-  J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); });
+  J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); (e.fx||[]).forEach((v,i)=>{ const r=(lp.fxRet||[])[i]; if(r&&r.met)r.met.pk=+v||0; }); });      // + the ECHO / REVERB return meters
   J.addEventListener('loopWave',e=>{ (e.w||[]).forEach((p,i)=>{ const l=lp.layers[i]; if(l)l.wave=Float32Array.from(p,v=>v/100); }); });      // strip waveforms: the plugin's peaks of each layer
   lpPhase=function(){ return lp.ph==null?-1:lp.ph; };      // the playhead: where the plugin's loop is
   lpSay('Press LOOP, then play.');
