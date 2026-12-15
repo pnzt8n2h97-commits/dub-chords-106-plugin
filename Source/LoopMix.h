@@ -100,7 +100,7 @@ struct StripDsp
 };
 
 // the loops' own reverb impulse (index.html lpIR): TYPE sets the base decay + colour, SIZE stretches it, TONE brightens it (owner 15 Dec); scaled like WebAudio's ConvolverNode (normalize = true) scales it
-inline juce::AudioBuffer<float> makeIR (double sr, int type = 0, float size = .5f, float tone = .5f)
+inline juce::AudioBuffer<float> makeIR (double sr, int type = 0, float size = .5f, float tone = .5f, float damp = 0.0f)
 {
     struct Ty { double t, c0, c1, at; };
     static const Ty ty[5] = { { 2.6, .55, .4, .012 }, { 1.6, .35, .3, .004 }, { 3.4, .45, .45, .02 }, { .9, .35, .25, .006 }, { 5.5, .3, .5, .03 } };
@@ -115,7 +115,7 @@ inline juce::AudioBuffer<float> makeIR (double sr, int type = 0, float size = .5
         for (int i = 0; i < len; ++i)
         {
             const double t = i / sr, env = std::exp (-t * a) * (t < y.at ? t / y.at : 1.0);
-            lpS += (rnd() - lpS) * juce::jmin (.95, (y.c0 - (y.c0 - y.c1) * juce::jmin (1.0, t / span)) * br); d[i] = (float) (lpS * env);
+            lpS += (rnd() - lpS) * juce::jmin (.95, (y.c0 - (y.c0 - y.c1) * juce::jmin (1.0, t / span)) * br * (1.0 - juce::jlimit (0.0f, 1.0f, damp) * .75 * juce::jmin (1.0, t / span))); d[i] = (float) (lpS * env);
         }
     }
     double power = 0; for (int c = 0; c < 2; ++c) { auto* d = b.getReadPointer (c); for (int i = 0; i < len; ++i) power += (double) d[i] * d[i]; }
@@ -135,7 +135,7 @@ struct SendFx
     std::vector<float> pvL, pvR; int lastN = 0;      // last block of the reverb return, fed back into the echo (REVERB -> DELAY send)
     float d2r = .25f, r2d = 0.0f, rret = 1.0f, preMs = 0.0f;      // echo -> reverb, reverb -> echo, REVERB return level, pre-delay
     std::atomic<float> epk { 0.0f }, rpk { 0.0f };      // return meters (peaks since the last read)
-    void setRev (int type, float size, float tone) { conv.loadImpulseResponse (makeIR (sr, type, size, tone), sr, juce::dsp::Convolution::Stereo::yes, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no); }
+    void setRev (int type, float size, float tone, float damp) { conv.loadImpulseResponse (makeIR (sr, type, size, tone, damp), sr, juce::dsp::Convolution::Stereo::yes, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no); }
     void prepare (double sampleRate, int maxBlock)
     {
         sr = sampleRate; ds.mix = 1.0f; dd.prepare (sr, ds); yL.assign ((size_t) juce::jmax (1, maxBlock), 0.0f); yR.assign ((size_t) juce::jmax (1, maxBlock), 0.0f);

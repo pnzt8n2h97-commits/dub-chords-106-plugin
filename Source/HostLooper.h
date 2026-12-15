@@ -71,11 +71,11 @@ public:
     std::atomic<int> echoDiv { 2 }, echoMode { 1 }; std::atomic<float> echoFb { .48f }, echoTone { 2600.0f }, echoRet { 1.0f }, echoDw { 0.0f };
     std::atomic<float> echoToRev { .25f }, revSize { .5f }, revTone { .5f }, revRet { 1.0f }, revToDly { 0.0f }, revPre { 0.0f }; std::atomic<int> revType { 0 }; std::atomic<bool> fxSolo { false };      // the loops' own REVERB return (page's REVERB strip) + echo -> reverb, S on a return
     void takeFxPeaks (float& e, float& r) { e = fx.epk.exchange (0.0f); r = fx.rpk.exchange (0.0f); }      // the return meters
-    void setReverb (int type, float size, float tone) { if (type == curType && std::abs (size - curSize) < .001f && std::abs (tone - curTone) < .001f) return; curType = type; curSize = size; curTone = tone; fx.setRev (type, size, tone); }      // message thread: a new impulse
-    int curType = 0; float curSize = .5f, curTone = .5f;   // echoRet = RETURN fader, echoDw = DRY / WET knob (-1 = only loops .. +1 = only echo)   // the loops' own ECHO (page's mixer panel); defaults = the loop echo before 14 Dec
+    void setReverb (int type, float size, float tone, float damp) { if (type == curType && std::abs (size - curSize) < .001f && std::abs (tone - curTone) < .001f && std::abs (damp - curDamp) < .001f) return; curType = type; curSize = size; curTone = tone; curDamp = damp; fx.setRev (type, size, tone, damp); }      // message thread: a new impulse
+    int curType = 0; float curSize = .5f, curTone = .5f, curDamp = 0.0f; std::atomic<float> echoWidth { .85f };   // echoRet = RETURN fader, echoDw = DRY / WET knob (-1 = only loops .. +1 = only echo)   // the loops' own ECHO (page's mixer panel); defaults = the loop echo before 14 Dec
     void setDelay (DubDelay::Settings s)       // audio thread, every block: tempo from the synth's settings, the rest is the loops' own ECHO (owner 14 Dec: separate from the synth's delay again)
     {
-        s.div = echoDiv.load(); s.divR = 0; s.mode = echoMode.load(); s.fb = echoFb.load(); s.tone = echoTone.load(); s.hp = 180; s.spreadMs = 0; s.width = .85f;
+        s.div = echoDiv.load(); s.divR = 0; s.mode = echoMode.load(); s.fb = echoFb.load(); s.tone = echoTone.load(); s.hp = 180; s.spreadMs = 0; s.width = echoWidth.load();
         fx.setDelay (s, loopThrow.load());
     }
 
