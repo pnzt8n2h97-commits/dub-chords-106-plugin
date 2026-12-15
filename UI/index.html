@@ -470,8 +470,8 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
     html.phone .lmix .lk.lamp::before{margin-left:12px}html.phone .lmix .lflt.lamp::before{top:1px}
   }
   /* empty channel on the phone (owner 14 Dec): the real strip, dimmed, untouchable, EMPTY / ● RECORDING on top */
-  #loopMix .lmix.lghost{display:none}
-  html.phone body[data-nav="rec"] #loopMix .lmix.lghost,html.phone body[data-nav="mix"] #loopMix .lmix.lghost{display:flex}
+  #loopMix .lmix.lghost,#loopMix .lmix.lfxg{display:none}
+  html.phone body[data-nav="rec"] #loopMix .lmix.lghost,html.phone body[data-nav="mix"] #loopMix .lmix.lghost,html.phone body[data-nav="rec"] #loopMix .lmix.lfxg,html.phone body[data-nav="mix"] #loopMix .lmix.lfxg{display:flex}
   #loopMix .lmix.lghost{pointer-events:none;border:1px dashed #3A3F47}#loopMix .lmix.lghost>*:not(.lgt){opacity:.4}
   #loopMix .lghost .lgt::before{content:"EMPTY";font-size:10px;font-weight:800;letter-spacing:.12em;color:#8B929C}
   #loopMix .lghost.rec{border-color:#C9483A}#loopMix .lghost.rec .lgt::before{content:"\25CF RECORDING";color:#E0573F}
@@ -6025,7 +6025,7 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     if(l.ghost){ w.classList.add('lghost'); w.classList.toggle('rec',lp.state!=='idle'); const t=document.createElement('span'); t.className='lgt'; w.prepend(t); }
     loopMix.appendChild(w);
   });
-  if(lp.layers.length)loopMix.appendChild(lpEchoStrip());
+  if(lp.layers.length||LGH){ const fr=lpEchoStrip(); if(LGH)fr.querySelectorAll('.lfxr').forEach(x=>x.classList.add('lfxg')); loopMix.appendChild(fr); }      // owner 15 Dec: the ECHO + REVERB returns are on the REC / MIX tab before the first loop too (phone)
   lpStackUI();
   if(lp.layers.length)lpMeterRun();
   try{ mixFocusUpd(); }catch(e){}
