@@ -161,7 +161,7 @@ HOOKS = r'''
   J.addEventListener('loop',e=>{
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm; lp.ph=e.ph==null?-1:+e.ph;
     if(e.state===2&&!lp.collect)lpHear={}; lp.collect=e.state===2;
-    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; }catch(x){} lp.layers.push({vol:1,mute:false,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag()}); }
+    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:false,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
     const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|');
     if(key!==lpKey){ const had=lpKey?+lpKey.split('|')[5]:0; lpKey=key;
@@ -186,7 +186,41 @@ HOOKS = r'''
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   // mixer strips (21 Nov): level, mute, EQ, FILTER, DELAY / REVERB of a layer go to the plugin; the knobs call lpPersist, which the plugin has no use for otherwise
   lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0,0],pre:!!l.pre}); };
-  lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); }catch(x){} };
+  lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); localStorage.setItem('dc106frz',JSON.stringify(lp.layers.map(l=>l.frz||null))); }catch(x){} };      // dc106frz: what UNFREEZE puts back (shortcut: kept on this device, not in a saved project file)
+  // ❄ FREEZE + ⋯ layer menu (owner 16 Dec): the engine renders the pattern faster than real time (DubChordsProcessor::renderFreeze) and owns the layers; the page keeps each layer's tag + UNFREEZE data
+  const frzBtn=document.getElementById('seqFreeze');
+  if(frzBtn){ let frzPend=null;
+    frzBtn.onclick=function(){
+      frzBtn.blur(); if(frzBusy)return;
+      if(lp.state!=='idle'){ lpSay('Wait for the recording to finish first.'); return; }
+      if(!seq.steps.slice(0,seq.len).some(x=>x.s)){ lpSay('The pattern is empty: nothing to freeze.'); return; }
+      const f={snap:snapshot(),drum:drumVoice||drumPatchName||null,tab:curTab(),preset:presetSel.value,tag:drumVoice||drumPatch?'DRUMS':'SYNTH'};      // UNFREEZE puts this back (sound + pattern + kit)
+      if(f.drum&&kitEdits[f.drum])f.kit=JSON.parse(JSON.stringify(kitEdits[f.drum]));
+      frzPend=f; frzBusy=true; frzBtn.classList.add('busy'); lpSay('Freezing the pattern…');
+      J.emitEvent('loopFreeze',{at:lp.refreezeAt!=null&&lp.refreezeAt<=lp.layers.length?lp.refreezeAt:-1});
+    };
+    J.addEventListener('loopFrozen',e=>{      // comes before the engine's 'loop' update, so the page's list already matches it
+      frzBusy=false; frzBtn.classList.remove('busy');
+      if(!e.ok){ frzPend=null; lpSay(e.msg||'FREEZE failed.'); return; }
+      const f=frzPend; frzPend=null; lp.refreezeAt=null; lp.del=[];
+      lp.layers.splice(e.at,0,{vol:1,mute:false,tag:f?f.tag:'SYNTH',frz:f});
+      if(seq.on)document.getElementById('seqPlay').click();      // the frozen layer takes over: the pattern would play twice otherwise
+      lpPersist();
+      { recModeSet('loop',true); const r=fold.D&&fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); setTimeout(()=>{ try{ const mb=PHONE&&document.querySelector('#pnav [data-nav="mix"]'); if(mb&&mb.offsetParent)mb.click(); else mixFocusUpd(true); }catch(x){} },0); }      // every freeze shows the mixer (phone: the MIX tab)
+      lpSay((e.grow>1?'❄ The loop grew '+e.grow+'x longer, the other layers repeat  ·  ':'')+'❄ Layer '+(e.at+1)+' frozen in '+(+e.secs).toFixed(1)+' s');
+    });
+  }
+  lpAction=function(i,what){      // ⋯ DELETE / ❄ UNFREEZE: the engine drops layer i (UNDO brings it back)
+    const l=lp.layers[i]; if(!l||lp.state!=='idle'||frzBusy)return;
+    lp.layers.splice(i,1); (lp.del=lp.del||[]).push({l,i}); J.emitEvent('loopDel',{i});
+    if(what==='unf'&&l.frz){ lp.refreezeAt=i; lpUnfreezeApply(l.frz); }
+    lpPersist(); lpUI();
+    lpSay(what==='unf'?'❄ Unfrozen: the pattern and its sound are back. Change it, then FREEZE puts it back as layer '+(i+1)+'.':'Layer '+(i+1)+' deleted. UNDO brings it back.');
+  };
+  { const u0=loopUndo.onclick, c0=loopClear.onclick, b0=loopBtn.onclick, a0=loopAdd.onclick;
+    loopUndo.onclick=()=>{ if(lp.del&&lp.del.length){ const d=lp.del.pop(), at=Math.min(d.i,lp.layers.length); lp.layers.splice(at,0,d.l); if(lp.refreezeAt===d.i)lp.refreezeAt=null; J.emitEvent('loopUndo',{}); lpPersist(); lpUI(); lpSay('Layer '+(at+1)+' is back.'); loopUndo.blur(); return; } u0(); };      // the engine's UNDO also brings a deleted layer back first
+    loopClear.onclick=()=>{ lp.del=[]; lp.refreezeAt=null; c0(); };
+    loopBtn.onclick=()=>{ if(lp.state==='idle')lp.del=[]; b0(); }; loopAdd.onclick=()=>{ if(lp.state==='idle')lp.del=[]; a0(); }; }      // a new take: a DELETE can't be undone any more (the engine forgets it too)
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
   J.addEventListener('loopMeters',e=>{ (e.p||[]).forEach((v,i)=>{ const l=lp.layers[i]; if(l&&l.met)l.met.pk=+v||0; }); (e.fx||[]).forEach((v,i)=>{ const r=(lp.fxRet||[])[i]; if(r&&r.met)r.met.pk=+v||0; }); });      // + the ECHO / REVERB return meters
   J.addEventListener('loopWave',e=>{ (e.w||[]).forEach((p,i)=>{ const l=lp.layers[i]; if(l)l.wave=Float32Array.from(p,v=>v/100); }); });      // strip waveforms: the plugin's peaks of each layer
@@ -275,8 +309,8 @@ def rep(old, new, count=1):
 rep("a.getFloatTimeDomainData(bufs[ch]); let p=0; for(let i=0;i<bufs[ch].length;i++){ const v=Math.abs(bufs[ch][i]); if(v>p)p=v; }", "let p=window.__lvl?window.__lvl[ch]:0;")
 rep('const P = {};', 'const P = __makeP();')
 # 2 Dec 2026: the tip heart (HOOKS) stays in the PLAY / REC row when the pattern tools fold
-rep("'.seqdemo','#igLink','#seqPlay','#seqRec','#shareBtn',", "'.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#shareBtn',")
-rep("'.seqdemo','#igLink','#seqPlay','#seqRec','#seqSlots',", "'.seqdemo','#igLink','#seqPlay','#seqRec','#tipApp','#seqSlots',")
+rep("'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#shareBtn',", "'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#tipApp','#shareBtn',")
+rep("'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#seqSlots',", "'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#tipApp','#seqSlots',")
 # 2 Dec 2026 (App Store): no browser advice inside the app
 rep('This browser has no Web MIDI. Use the Mac app, or Chrome / Edge.', 'The Juno link is not in this app yet.')
 # 2 Dec 2026: scroll to turn: each knob type gets _wheel(fraction of its range); the wheel handler is in HOOKS
@@ -326,5 +360,11 @@ s = s[:i] + SHIM + s[i:]
 j = s.rindex('</script>')
 s = s[:j] + HOOKS + s[j:]
 os.makedirs(os.path.dirname(DST), exist_ok=True)
+# owner 16 Dec: on the phone SHARE lives only in the ••• menu (it was already there) and FREEZE takes its place: snowflake + the word.
+# The snowflake is drawn (SVG): the ❄ character shows as a "?" box in the app's web view, so it goes from the texts too
+rep('>❄ FREEZE</button>', ' aria-label="FREEZE"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-3px;margin-right:6px"><path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5M3.6 10.5l3.4-.7-1-3.3M20.4 13.5l-3.4.7 1 3.3M3.6 13.5l3.4.7-1 3.3M20.4 10.5l-3.4-.7 1-3.3"/></svg>FREEZE</button>')
+rep(':not(#shareBtn):not(.tbMore):not(.ptm)', ':not(#shareBtn):not(#seqFreeze):not(.tbMore):not(.ptm)')      # FREEZE is no longer sent to the end of the phone's button rows
+rep('</head>', '<style>html.phone .seqtop>#shareBtn{display:none!important}html.phone .seqtop>#seqFreeze{order:26!important;flex:1 1 auto;justify-content:center;text-align:center;white-space:nowrap}html.phone body.dgon .seqtop{column-gap:6px}html.phone body.dgon .seqtop>#seqPlay{min-width:64px}html.phone body.dgon .seqtop>#seqFreeze{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7px;font-size:9px;line-height:1}html.phone body.dgon #seqFreeze svg{margin:0 0 3px!important;vertical-align:0!important}</style>\n</head>')
+s = s.replace('❄ ', '').replace('❄', '')
 open(DST, 'w', encoding='utf-8').write(s)
 print('wrote', os.path.abspath(DST), len(s), 'bytes')

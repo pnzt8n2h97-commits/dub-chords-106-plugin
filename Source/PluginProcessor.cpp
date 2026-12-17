@@ -4,7 +4,7 @@
 
 using namespace DubParams;
 
-DubChordsProcessor::DubChordsProcessor()
+DubChordsProcessor::DubChordsProcessor (bool offline)
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "DubChords", DubParams::createLayout())
 {
@@ -14,7 +14,7 @@ DubChordsProcessor::DubChordsProcessor()
     constexpr bool shared = true;
    #endif
     {   const bool app = wrapperType == wrapperType_Standalone;      // every app and plugin gets the page's MIDI section (owner 11 Dec: the Mac app had none; the plugin needs devices + the real Juno-106)
-        appMidi = std::make_unique<AppMidi> (app, app || shared); }
+        if (! offline) appMidi = std::make_unique<AppMidi> (app, app || shared); }
     refs.bind (apvts);
     rebuildPatterns();
     setCurrentProgram (0);      // 2 Dec 2026: a new instance starts on the first preset (Basic stab); a saved project's state replaces it
@@ -544,6 +544,50 @@ void DubChordsProcessor::setStateInformation (const void* data, int size)
             justRestored = true;
             everRestored = true;
         }
+}
+
+std::unique_ptr<DubChordsProcessor> DubChordsProcessor::freezeCopy()
+{
+    juce::MemoryBlock st; getStateInformation (st);
+    auto c = std::make_unique<DubChordsProcessor> (true);
+    c->setStateInformation (st.getData(), (int) st.getSize());
+    c->apvts.getParameter ("seqOn")->setValueNotifyingHost (1.0f);      // the pattern plays in the copy even when it is stopped here
+    c->seqWas.store (0);                                                  // ... from its first block (a restored state waits for PLAY otherwise)
+    c->manualBpm.store (manualBpm.load());
+    c->setPlayConfigDetails (0, 2, sr, 512); c->prepareToPlay (sr, 512);
+    return c;
+}
+
+bool DubChordsProcessor::renderFreeze (double loopNow, std::vector<float>& L, std::vector<float>& R, double& beats, double& tempo)
+{
+    for (int t = 0; t < 600 && reverb.irLength() == 0; ++t) juce::Thread::sleep (5);      // the convolver loads its IR on a background thread
+    constexpr int B = 512;
+    tempo = manualBpm.load(); const double spb = sr * 60.0 / tempo;
+    juce::AudioBuffer<float> b (2, B); juce::MidiBuffer m;
+    std::vector<float> aL, aR; double org = 0, pat = 0; size_t need = 0;
+    for (int blk = 0; blk < 200000; ++blk)      // 200000 blocks: ~35 min of sound at 48 kHz, far past 2 x 64 bars
+    {
+        b.clear(); m.clear(); processBlock (b, m);
+        aL.insert (aL.end(), b.getReadPointer (0), b.getReadPointer (0) + B); aR.insert (aR.end(), b.getReadPointer (1), b.getReadPointer (1) + B);
+        if (pat <= 0)
+        {
+            pat = synth.patternBeats (org);
+            if (pat > 0)
+            {
+                const double g = loopNow > 0 ? pat / loopNow : 1.0;
+                beats = loopNow <= 0 ? pat : (g > 1.5 && std::abs (g - std::round (g)) < 1e-3 ? pat : loopNow);      // longer by a whole number: the loop grows; else the loop's length
+                need = (size_t) std::ceil ((org + 2.0 * beats) * spb) + 1;
+            }
+            else if (blk > 20) return false;      // the sequencer never started
+        }
+        else if (aL.size() >= need) break;
+    }
+    if (pat <= 0 || aL.size() < need) return false;
+    const size_t a0 = (size_t) std::lround ((org + beats) * spb), N = (size_t) juce::jmax (16L, std::lround (beats * spb));
+    if (a0 + N > aL.size()) return false;
+    L.assign (aL.begin() + (long) a0, aL.begin() + (long) (a0 + N)); R.assign (aR.begin() + (long) a0, aR.begin() + (long) (a0 + N));
+    float pk = 0; for (size_t i = 0; i < N; ++i) pk = juce::jmax (pk, std::abs (L[i]), std::abs (R[i]));
+    return pk >= 1e-3f;
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new DubChordsProcessor(); }

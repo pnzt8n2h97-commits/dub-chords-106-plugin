@@ -118,6 +118,7 @@ public:
         for (auto& v : l->d) v.assign ((size_t) l->N + (size_t) sr, 0.0f);
         cov.assign ((size_t) l->N, 0); beatsLeft = -1.0e30;
         recPtr.store (l.get()); owned.push_back (l);
+        deleted.clear();      // a new take: a DELETE can no longer be undone (web lp.del)
         cancelReq.store (false); kindLayer.store (asLayer); say (MNone); pos.store (0);
         armTarget.store (-1.0e30);
         state.store (Armed, std::memory_order_release);
@@ -129,6 +130,14 @@ public:
         if (state.load() != Idle) return;
         const juce::ScopedLock sl (lock);
         purge();
+        if (! deleted.empty())      // the last action was a ⋯ DELETE / UNFREEZE: that layer comes back in its place
+        {
+            while ((int) owned.size() > count.load()) { toGrave (std::move (owned.back())); owned.pop_back(); }
+            auto d = std::move (deleted.back()); deleted.pop_back();
+            const int at = juce::jmin (d.second, (int) owned.size());
+            owned.insert (owned.begin() + at, std::move (d.first)); publish (at); playing.store (true);
+            return;
+        }
         while ((int) owned.size() > count.load()) { toGrave (std::move (owned.back())); owned.pop_back(); }
         const int c = count.load(); if (c == 0) return;
         count.store (c - 1);                                   // the audio thread stops reading it, the memory is freed a few seconds later
@@ -140,7 +149,7 @@ public:
         const juce::ScopedLock sl (lock);
         purge(); count.store (0);
         for (auto& l : owned) toGrave (std::move (l));
-        owned.clear();
+        owned.clear(); deleted.clear();
     }
     // SAVE EVERYTHING (owner 14 Dec): the loop layers into / out of the page's project file. 16-bit PCM, base64, same as the web page writes.
     // dumpLoops: message thread; meta = the page's per-layer extras (tag, solo, notes) merged in by index.
@@ -208,6 +217,60 @@ public:
         }
         return n > 0;
     }
+    // ❄ FREEZE (owner 16 Dec, web freezePattern): a pattern rendered offline (DubChordsProcessor::renderFreeze) becomes layer `at`. Message thread, idle only.
+    // The first one sets the loop (its length = the pattern's, and it starts where the running pattern's step 1 is, so it carries on in step);
+    // a pattern 2x / 4x / 8x longer than the loop makes the loop that much longer, the layers already there repeat (a loop is periodic, so this is exact).
+    // L / R: `beats` long at `tempo`. Returns how many times the loop grew (1 = it did not), 0 = refused.
+    int addFrozen (const std::vector<float>& L, const std::vector<float>& R, double beats, double tempo, int at)
+    {
+        if (state.load() != Idle || L.empty() || L.size() != R.size()) return 0;
+        const juce::ScopedLock sl (lock);
+        purge();
+        while ((int) owned.size() > count.load()) { toGrave (std::move (owned.back())); owned.pop_back(); }
+        if ((int) owned.size() >= kMax) return 0;
+        int grow = 1;
+        if (owned.empty())
+        {
+            bpm0.store (tempo); spb0 = sr * 60.0 / tempo; loopBeats = beats; useCycle = false;
+            bars.store (juce::jmax (1, (int) std::lround (beats / juce::jmax (1.0, hostBarBeats.load()))));
+            pendOrigin.store (1);      // the audio thread puts the loop start on the running pattern's step 1
+        }
+        else if (beats > loopBeats * 1.5)
+        {
+            grow = (int) std::lround (beats / loopBeats);
+            for (auto& o : owned)      // a new layer object (the audio thread may be reading the old one; it goes to the grave)
+            {
+                auto t = std::make_shared<Layer>(); t->obpm = o->obpm; t->ospb = o->ospb; t->pbpm.store (o->obpm); t->N = o->N * grow;
+                for (int ch = 0; ch < 2; ++ch) { t->d[ch].assign ((size_t) t->N + (size_t) sr, 0.0f); for (int k = 0; k < grow; ++k) std::copy (o->d[ch].begin(), o->d[ch].begin() + o->N, t->d[ch].begin() + (long) k * o->N); }
+                t->vol.store (o->vol.load()); t->mute.store (o->mute.load()); copyStrip (o->strip, t->strip);
+                toGrave (std::move (o)); o = std::move (t);
+            }
+            loopBeats *= grow; bars.store (bars.load() * grow);
+        }
+        auto l = std::make_shared<Layer>();
+        l->obpm = tempo; l->ospb = sr * 60.0 / tempo; l->pbpm.store (tempo);
+        l->N = juce::jmax (16, (int) std::lround (loopBeats * l->ospb));
+        const int n = juce::jmin (l->N, (int) L.size());
+        l->d[0].assign ((size_t) l->N + (size_t) sr, 0.0f); l->d[1].assign ((size_t) l->N + (size_t) sr, 0.0f);
+        std::copy (L.begin(), L.begin() + n, l->d[0].begin()); std::copy (R.begin(), R.begin() + n, l->d[1].begin());
+        at = juce::jlimit (0, (int) owned.size(), at < 0 ? (int) owned.size() : at);
+        owned.insert (owned.begin() + at, std::move (l)); deleted.clear();
+        publish (grow > 1 ? 0 : at); playing.store (true);
+        return grow;
+    }
+    // the ⋯ menu's DELETE (and UNFREEZE): layer i goes; UNDO brings it back in its place. Message thread, idle only.
+    bool removeAt (int i)
+    {
+        if (state.load() != Idle) return false;
+        const juce::ScopedLock sl (lock);
+        purge();
+        while ((int) owned.size() > count.load()) { toGrave (std::move (owned.back())); owned.pop_back(); }
+        if (i < 0 || i >= (int) owned.size()) return false;
+        deleted.emplace_back (owned[(size_t) i], i); owned.erase (owned.begin() + i);
+        publish (i);
+        return true;
+    }
+    double loopLength() const { return count.load() > 0 ? loopBeats : 0.0; }      // message thread: the loop in beats (0 = no loop yet)
     void setLayer (int i, float v, bool m)
     {
         const juce::ScopedLock sl (lock);
@@ -298,6 +361,7 @@ public:
         hostBpm.store (tempo); hostBarBeats.store (barBeats); hostPlaying.store (hostPlay);
         hostCycleOn.store (cycleOn); hostCycleStart.store (cyc0); hostCycleEnd.store (cyc1);
         int st = state.load (std::memory_order_acquire);
+        if (pendOrigin.exchange (0)) { originPpq = patBeats > 0 ? patOrg : 0.0; recOrigin.store (originPpq); waitStart = false; }      // first FROZEN layer: from the pattern's step 1 (no pattern running: the clock's 0)
         if (st != Idle && cancelReq.exchange (false) && st != Tail) { toIdle (MCancelled); st = Idle; }
         if (! hostPlay)
         {
@@ -575,4 +639,18 @@ private:
         }
     }
     std::array<Layer*, (size_t) kMax> slots {};                        // audio thread reads [0, count)
+    std::vector<std::pair<std::shared_ptr<Layer>, int>> deleted;       // ⋯ DELETE / UNFREEZE, newest last, for UNDO (guarded by lock)
+    std::atomic<int> pendOrigin { 0 };                                  // 1 = the first frozen layer: the audio thread sets the loop start
+    // owned changed from index `from` on: the audio thread first stops reading there, then gets the new list (message thread, lock held)
+    void publish (int from)
+    {
+        count.store (juce::jmin (from, count.load()), std::memory_order_release);
+        for (size_t k = 0; k < owned.size(); ++k) slots[k] = owned[k].get();
+        count.store ((int) owned.size(), std::memory_order_release);
+    }
+    static void copyStrip (const loopmix::Strip& a, loopmix::Strip& b)
+    {
+        for (int k = 0; k < 3; ++k) b.eq[(size_t) k].store (a.eq[(size_t) k].load());
+        b.flt.store (a.flt.load()); b.sendD.store (a.sendD.load()); b.sendR.store (a.sendR.load()); b.sendC.store (a.sendC.load()); b.pre.store (a.pre.load());
+    }
 };

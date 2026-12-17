@@ -16,7 +16,12 @@
 class DubChordsProcessor : public juce::AudioProcessor
 {
 public:
-    DubChordsProcessor();
+    explicit DubChordsProcessor (bool offline = false);      // offline: FREEZE's hidden copy (no MIDI devices)
+    // ❄ FREEZE (owner 16 Dec): a hidden copy of this engine (same sound, kit, pattern, tempo) plays the pattern faster than real time.
+    // freezeCopy: message thread. renderFreeze: on the copy, any thread; two passes, the 2nd kept so echo / reverb tails ring into the start.
+    // loopBeats = the loop now (0 = none); beats = the frozen layer's length (the pattern's, or the loop's when the pattern fits in it).
+    std::unique_ptr<DubChordsProcessor> freezeCopy();
+    bool renderFreeze (double loopBeats, std::vector<float>& L, std::vector<float>& R, double& beats, double& tempo);
     void prepareToPlay (double sampleRate, int) override;
     void releaseResources() override {}
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;

@@ -131,6 +131,8 @@ public:
                 if (eq.isArray() || fx.isArray() || v.hasProperty ("flt"))
                     proc.looper.setStrip (i, at (eq, 0), at (eq, 1), at (eq, 2), (float) (double) v.getProperty ("flt", 0.0), at (fx, 0) / 100.0f, at (fx, 1) / 100.0f, at (fx, 2) / 100.0f, (bool) v.getProperty ("pre", false));
             })
+            .withEventListener ("loopFreeze", [this] (juce::var v) { freeze ((int) v.getProperty ("at", -1)); })      // ❄ FREEZE (owner 16 Dec)
+            .withEventListener ("loopDel",    [this] (juce::var v) { proc.looper.removeAt ((int) v.getProperty ("i", -1)); pushLoop (true); pushWaves (true); })      // the ⋯ menu's DELETE / UNFREEZE
             .withEventListener ("loopExport", [this] (juce::var v) { exportLoop (v.getProperty ("mode", "wav").toString() == "stems"); })
             .withEventListener ("winH", [this] (juce::var v)      // keyboard and / or STEPS folded: the window shrinks to the synth (you see more of the DAW); unfolded: the height you had comes back
             {
@@ -376,6 +378,38 @@ private:
 
     // every parameter whose normalised value changed since the last push (host automation, preset, patch import, the page itself)
     // looper status to the page (only when something changed)
+    // ❄ FREEZE: the hidden copy renders on a worker thread; the layer is added here, then the page hears 'loopFrozen' (before the 'loop' update)
+    bool freezing = false;
+    void freeze (int at)
+    {
+        auto say = [this] (bool ok, const juce::String& msg, int at2, int grow, double secs)
+        {
+            auto* o = new juce::DynamicObject(); o->setProperty ("ok", ok); o->setProperty ("msg", msg); o->setProperty ("at", at2); o->setProperty ("grow", grow); o->setProperty ("secs", secs);
+            web->emitEventIfBrowserIsVisible ("loopFrozen", juce::var (o));
+        };
+        if (freezing) return;
+        if (proc.looper.state.load() != HostLooper::Idle) { say (false, "Wait for the recording to finish first.", -1, 0, 0); return; }
+        freezing = true; const double t0 = juce::Time::getMillisecondCounterHiRes(), loopNow = proc.looper.loopLength();
+        std::shared_ptr<DubChordsProcessor> copy = proc.freezeCopy();
+        juce::Component::SafePointer<DubChordsEditor> safe (this);
+        juce::Thread::launch ([copy, loopNow, at, t0, safe, say]() mutable
+        {
+            auto L = std::make_shared<std::vector<float>>(), R = std::make_shared<std::vector<float>>(); double beats = 0, tempo = 120;
+            const bool ok = copy->renderFreeze (loopNow, *L, *R, beats, tempo);
+            juce::MessageManager::callAsync ([copy = std::move (copy), L, R, ok, beats, tempo, loopNow, at, t0, safe, say]() mutable
+            {
+                copy.reset();      // the hidden engine goes on the message thread, where it was made
+                auto* e = safe.getComponent(); if (e == nullptr) return;
+                e->freezing = false; const double secs = (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0;
+                if (! ok) { say (false, "The frozen pattern came out silent. Is the pattern empty, or the sound off?", -1, 0, secs); return; }
+                if (std::abs (e->proc.looper.loopLength() - loopNow) > 1e-9) { say (false, "The loop changed while freezing. Try FREEZE again.", -1, 0, secs); return; }
+                const int n0 = e->proc.looper.count.load(), at2 = at < 0 || at > n0 ? n0 : at;
+                const int grow = e->proc.looper.addFrozen (*L, *R, beats, tempo, at2);
+                if (grow == 0) { say (false, "Wait for the recording to finish first.", -1, 0, secs); return; }
+                say (true, {}, at2, grow, secs); e->pushLoop (true); e->pushWaves (true);
+            });
+        });
+    }
     void pushLoop (bool force)
     {
         auto& lo = proc.looper;
