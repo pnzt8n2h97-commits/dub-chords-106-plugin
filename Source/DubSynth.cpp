@@ -84,7 +84,7 @@ void DubSynth::press (int note)
 // "Free (fixed chord)" adds the chosen chord's intervals to the key.
 int DubSynth::chordNotes (int midi, int* out) const
 {
-    if (! set.i (chordOn)) { out[0] = midi; return 1; }
+    if (! set.i (chordOn)) { out[0] = snapNote (midi); return 1; }
     static const int scales[11][7] = { {0}, {0,2,3,5,7,9,10}, {0,2,3,5,7,8,10}, {0,1,3,5,7,8,10}, {0,2,3,5,7,8,11}, {0,2,3,5,7,9,11},
                                        {0,1,4,5,7,8,10}, {0,2,4,5,7,9,11}, {0,2,4,5,7,9,10}, {0,2,4,6,7,9,11}, {0,3,5,7,10,0,0} };
     static const int lens[11] = { 0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 5 };

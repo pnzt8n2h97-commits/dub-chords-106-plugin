@@ -1,0 +1,70 @@
+diff --git a/modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp b/modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp
+index 06b3d09..86c2f1c 100644
+--- a/modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp
++++ b/modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp
+@@ -63,6 +63,8 @@ namespace juce
+ {
+ 
+ //==============================================================================
++void dubOpenFile (const String& commandLine);      // Dub Chords: a double-clicked .dub (PluginProcessor.cpp)
++
+ class StandaloneFilterApp final : public JUCEApplication
+ {
+ public:
+@@ -85,7 +87,7 @@ public:
+     const String getApplicationName() override              { return CharPointer_UTF8 (JucePlugin_Name); }
+     const String getApplicationVersion() override           { return JucePlugin_VersionString; }
+     bool moreThanOneInstanceAllowed() override              { return true; }
+-    void anotherInstanceStarted (const String&) override    {}
++    void anotherInstanceStarted (const String& c) override  { dubOpenFile (c); }
+ 
+     StandaloneFilterWindow* createWindow()
+     {
+diff --git a/modules/juce_gui_basics/native/juce_Windowing_ios.mm b/modules/juce_gui_basics/native/juce_Windowing_ios.mm
+index 655d0a1..e18b20d 100644
+--- a/modules/juce_gui_basics/native/juce_Windowing_ios.mm
++++ b/modules/juce_gui_basics/native/juce_Windowing_ios.mm
+@@ -146,6 +146,28 @@ static void sceneWillEnterForeground()
+                 app->resumed();
+         }
+ 
++        // Dub Chords: a .dub opened from Files, Mail or AirDrop. Copied first: the original may only be readable right now.
++        static void openFiles (NSSet<UIOpenURLContext*>* contexts) API_AVAILABLE (ios (13.0))
++        {
++            for (UIOpenURLContext* c in contexts)
++            {
++                if (! c.URL.isFileURL)
++                    continue;
++
++                const BOOL scoped = [c.URL startAccessingSecurityScopedResource];
++                NSData* data = [NSData dataWithContentsOfURL: c.URL];
++
++                if (scoped)
++                    [c.URL stopAccessingSecurityScopedResource];
++
++                const auto copy = File::getSpecialLocation (File::tempDirectory).getChildFile (nsStringToJuce (c.URL.lastPathComponent));
++
++                if (data != nil && [data writeToFile: juceStringToNS (copy.getFullPathName()) atomically: YES])
++                    if (auto* app = JUCEApplicationBase::getInstance())
++                        app->anotherInstanceStarted (copy.getFullPathName().quoted());
++            }
++        }
++
+         SceneUtils() = delete;
+     };
+ } // namespace juce
+@@ -171,6 +193,14 @@ - (void)           scene: (UIScene*) scene
+         windowSceneTracker->setWindowScene (static_cast<UIWindowScene*> (scene));
+     else
+         jassertfalse;
++
++    SceneUtils::openFiles (connectionOptions.URLContexts);
++}
++
++- (void)     scene: (UIScene*) scene
++    openURLContexts: (NSSet<UIOpenURLContext*>*) contexts
++{
++    SceneUtils::openFiles (contexts);
+ }
+ 
+ - (void) sceneDidDisconnect: (UIScene*) scene
