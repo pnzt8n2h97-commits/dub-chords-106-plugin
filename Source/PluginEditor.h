@@ -8,6 +8,9 @@
 #include "TipJar.h"
 #include "UpdateCheck.h"
 #include "CloudSync.h"
+#if JUCE_IOS
+ #include "Haptics.h"
+#endif
 #include <juce_audio_utils/juce_audio_utils.h>
 #if JUCE_MAC
  #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
@@ -48,6 +51,18 @@ public:
                 { auto* o = new juce::DynamicObject(); o->setProperty ("json", proc.mstJson); o->setProperty ("app", proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone); web->emitEventIfBrowserIsVisible ("master", juce::var (o)); }
                 { auto* o = new juce::DynamicObject(); o->setProperty ("on", proc.songMine.isNotEmpty()); web->emitEventIfBrowserIsVisible ("songsMine", juce::var (o)); }
                 pushLoop (true); pushWaves (true); upTicks = 0;
+               #if JUCE_IOS
+                if (proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone && DubHaptics::available())      // the page adds its HAPTIC button
+                    web->emitEventIfBrowserIsVisible ("haptics", juce::var (new juce::DynamicObject()));
+               #endif
+            })
+            .withEventListener ("haptic", [this] (juce::var v)
+            {
+               #if JUCE_IOS
+                if (haptics != nullptr) haptics->setOn ((bool) v.getProperty ("on", false));
+               #else
+                juce::ignoreUnused (this, v);
+               #endif
             })
             .withEventListener ("song", [this] (juce::var v)      // ARRANGE: the song as rows of 0 / 1 per bar + the page's own copy of it
             {
@@ -250,6 +265,9 @@ public:
         }
         if (proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone) dubAppStart();
         startTimerHz (30);
+       #if JUCE_IOS
+        haptics = std::make_unique<DubHaptics> (proc.haptic);
+       #endif
         addChildComponent (update);
         update.setButtonText ("Update available"); update.setURL (juce::URL (UpdateCheck::downloadUrl));
         update.setFont (juce::FontOptions (14.0f, juce::Font::bold), false, juce::Justification::centredRight);
@@ -723,6 +741,9 @@ private:
     std::unique_ptr<juce::WebBrowserComponent> web;
    #if JUCE_IN_APP_PURCHASES
     TipJar tips;      // after web: destroyed first, so no tip reply reaches a page that is gone
+   #endif
+   #if JUCE_IOS
+    std::unique_ptr<DubHaptics> haptics;      // HAPTIC button (iPhone app)
    #endif
     juce::GenericAudioProcessorEditor generic;
     juce::TextButton imp, exp, mode;
