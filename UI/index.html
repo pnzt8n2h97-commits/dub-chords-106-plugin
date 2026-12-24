@@ -1426,6 +1426,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #focusBar{position:fixed;top:10px;right:14px;z-index:400;display:flex;align-items:center;gap:12px;background:#17181bf0;border:1px solid #e8692b;border-radius:8px;padding:7px 8px 7px 14px;box-shadow:0 8px 24px #000a;font:800 12px Helvetica,Arial,sans-serif;letter-spacing:.12em;color:#fff}
   #focusBar b{color:#e8692b} #focusBar span{text-transform:uppercase} #focusBar #focusZ{font-style:normal;color:#9aa3a8} #focusBar button{font:800 11px Helvetica,Arial,sans-serif;letter-spacing:.08em;background:#e8692b;color:#fff;border:0;border-radius:5px;padding:8px 11px;cursor:pointer} #focusBar button i{font-style:normal;opacity:.75;margin-left:6px}
 html.ipad.phone #viewBtn{display:none!important}
+body>.kbrow{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#1c1e22;padding:6px 8px max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--line);box-shadow:0 -8px 14px rgba(0,0,0,.45)}      /* iPad sideways: kbPin() */
   html.phone .seqtop>#shareBtn{display:none!important}html.phone .seqtop>#seqFreeze{order:26!important;flex:1 1 auto;justify-content:center;text-align:center;white-space:nowrap}html.phone body.dgon .seqtop{column-gap:6px}html.phone body.dgon .seqtop>#seqPlay{min-width:64px}html.phone body.dgon .seqtop>#seqFreeze{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7px;font-size:9px;line-height:1}html.phone body.dgon #seqFreeze svg{margin:0 0 3px!important;vertical-align:0!important}
   #seqFreeze{color:#8fdcff} #seqFreeze.busy{animation:frzPulse .5s ease-in-out infinite alternate}@keyframes frzPulse{to{opacity:.45}}      /* FREEZE (16 Dec) */
   #lpMenu{position:fixed;z-index:9999;min-width:180px;display:flex;flex-direction:column;gap:4px;padding:6px;background:#1b2026;border:1px solid #3a434c;border-radius:10px;box-shadow:0 12px 32px #000b}
@@ -5781,9 +5782,12 @@ const PRJ_I16=a=>{ const o=new Int16Array(a.length); for(let i=0;i<a.length;i++)
 const PRJ_B64=u=>{ let t=''; for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(t); };
 const PRJ_F32=t=>{ const b=atob(t), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); const s16=new Int16Array(u.buffer), f=new Float32Array(s16.length); for(let i=0;i<s16.length;i++)f[i]=s16[i]/32768; return f; };
 const PRJ_N=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):d;
+function prjFrz(f){      // a layer's frozen pattern from a file (24 Dec): what UNFREEZE puts back; null = none, or not usable
+  const snap=f&&cleanPatch(f.snap); if(!snap||!snap.seq)return null; const str=x=>typeof x==='string'?x:null;
+  return Object.assign({snap,drum:str(f.drum),tab:str(f.tab),preset:str(f.preset)},Array.isArray(f.kit)&&f.kit.length===12&&f.kit.every(p=>p&&typeof p==='object')?{kit:f.kit}:{}); }
 function prjRec(L){      // a project file's loops -> a loop record; a file can come from anyone, so every number is checked
   const bars=[1,2,4,8,16,32,64].includes(L.bars)?L.bars:4, bpm0=PRJ_N(L.bpm0,20,400,120), list=(a,n,lo,hi)=>Array.from({length:n},(_,i)=>PRJ_N((a||[])[i],lo,hi,0));
-  return {v:2,bars,bpm0,period:bars*240/bpm0,layers:L.layers.slice(0,64).map(d=>Object.assign({sr:PRJ_N(d.sr,8000,192000,44100),bpm:PRJ_N(d.bpm,20,400,bpm0),vol:PRJ_N(d.vol,0,1.25,1),mute:!!d.mute,solo:!!d.solo,eq:list(d.eq,3,-12,12),fx:list(d.fx,3,0,100),pre:!!d.pre,tag:LP_TAGS.includes(d.tag)?d.tag:'',flt:PRJ_N(d.flt,-100,100,0),notes:Array.isArray(d.notes)?d.notes:[],L:PRJ_F32(d.L),R:PRJ_F32(d.R)},d.DL&&d.DR?{DL:PRJ_F32(d.DL),DR:PRJ_F32(d.DR)}:{}))}; }
+  return {v:2,bars,bpm0,period:bars*240/bpm0,layers:L.layers.slice(0,64).map(d=>Object.assign({sr:PRJ_N(d.sr,8000,192000,44100),bpm:PRJ_N(d.bpm,20,400,bpm0),vol:PRJ_N(d.vol,0,1.25,1),mute:!!d.mute,solo:!!d.solo,eq:list(d.eq,3,-12,12),fx:list(d.fx,3,0,100),pre:!!d.pre,tag:LP_TAGS.includes(d.tag)?d.tag:'',flt:PRJ_N(d.flt,-100,100,0),notes:Array.isArray(d.notes)?d.notes:[],frz:prjFrz(d.frz),L:PRJ_F32(d.L),R:PRJ_F32(d.R)},d.DL&&d.DR?{DL:PRJ_F32(d.DL),DR:PRJ_F32(d.DR)}:{}))}; }
 // the mixer's shared strips (ECHO, REVERB, COMP, MASTER): part of how a song sounds, so projects carry them since 23 Dec
 const lpFxGet=()=>JSON.parse(JSON.stringify({echo:lpEcho(),rev:lpRev(),comp:lpComp(),mst:lpMst()}));
 function lpFxPut(o){ const R={fb:[0,95],ret:[0,125],vol:[0,1.25],att:[0,1000],rel:[0,3000],ratio:[1,20],type:[0,2],sty:[0,1]};
@@ -5793,7 +5797,7 @@ function lpFxPut(o){ const R={fb:[0,95],ret:[0,125],vol:[0,1.25],att:[0,1000],re
   lpEchoApply(); lpRevApply(true); lpCompApply(); lpMstApply(true); }
 function projectBundle(){
   const b=syncBundle(); b.version=3; b.kind='project'; try{ b.session=JSON.stringify({v:1,snap:snapshot(),ui:{pre:presetSel.value,demo:document.getElementById('demoSel').value}}); }catch(e){}      // as it is right now: the browser's own copy can be 1.5 s old, or missing (23 Dec)
-  if(lp.layers.length&&lp.layers.every(l=>l.obuf)) b.loops={bars:lp.bars,bpm0:lp.bpm0,period:lp.period,layers:lp.layers.map(l=>Object.assign({sr:l.obuf.sampleRate,bpm:l.obpm,vol:l.vol,mute:!!l.mute,solo:!!l.solo,eq:(l.eq||[0,0,0]).slice(),fx:(l.fx||[0,0,0]).slice(),pre:!!l.pre,tag:l.tag||'',flt:l.flt||0,notes:l.notes||[],L:PRJ_B64(PRJ_I16(l.obuf.getChannelData(0))),R:PRJ_B64(PRJ_I16(l.obuf.getChannelData(1)))},l.dobuf?{DL:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(0))),DR:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(1)))}:{}))};
+  if(lp.layers.length&&lp.layers.every(l=>l.obuf)) b.loops={bars:lp.bars,bpm0:lp.bpm0,period:lp.period,layers:lp.layers.map(l=>Object.assign({sr:l.obuf.sampleRate,bpm:l.obpm,vol:l.vol,mute:!!l.mute,solo:!!l.solo,eq:(l.eq||[0,0,0]).slice(),fx:(l.fx||[0,0,0]).slice(),pre:!!l.pre,tag:l.tag||'',flt:l.flt||0,notes:l.notes||[],frz:l.frz||null,L:PRJ_B64(PRJ_I16(l.obuf.getChannelData(0))),R:PRJ_B64(PRJ_I16(l.obuf.getChannelData(1)))},l.dobuf?{DL:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(0))),DR:PRJ_B64(PRJ_I16(l.dobuf.getChannelData(1)))}:{}))};
   try{ const a=JSON.parse(localStorage.getItem('dubChords106.arrange.v1')); if(a&&a.clips.length)b.arrange=a; b.fx=lpFxGet(); }catch(e){}
   return b; }
 async function projectOpen(o){      // returns true when it took over (the page reloads)
@@ -5803,13 +5807,13 @@ async function projectOpen(o){      // returns true when it took over (the page 
   try{ if(typeof o.session==='string')localStorage.setItem('dubChords106.session.v1',o.session); }catch(e){}
   try{ const a=o.arrange; if(a&&a.len>0&&a.len<=128&&Array.isArray(a.clips))localStorage.setItem('dubChords106.arrange.v1',JSON.stringify(a)); else if(nL)localStorage.removeItem('dubChords106.arrange.v1'); }catch(e){}      // the ARRANGE song
   if(J)try{ if(typeof o.session==='string')localStorage.setItem('dc106open',o.session); if(o.fx)lpFxPut(o.fx); }catch(e){}
-  if(nL&&J){ try{ localStorage.setItem('dc106tags',JSON.stringify(o.loops.layers.map(d=>d.tag||''))); }catch(e){} J.emitEvent('loopLoad',o.loops); updNote('Opening the project…'); setTimeout(()=>location.reload(),1500); return true; }
+  if(nL&&J){ try{ localStorage.setItem('dc106tags',JSON.stringify(o.loops.layers.map(d=>d.tag||''))); localStorage.setItem('dc106frz',JSON.stringify(o.loops.layers.map(d=>prjFrz(d.frz)))); }catch(e){} J.emitEvent('loopLoad',o.loops); updNote('Opening the project…'); setTimeout(()=>location.reload(),1500); return true; }
   if(o.fx&&!J)try{ lpFxPut(o.fx); }catch(e){}
   if(nL){ try{ const db=await lpDb(), L=o.loops, rec=prjRec(L);
       await new Promise((ok,no)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(rec,'loop'); tx.oncomplete=ok; tx.onerror=()=>no(tx.error); }); db.close(); }catch(e){ updNote('The loops could not be put back.'); } }
   location.reload(); return true; }
 document.getElementById('userExp').onclick=function(){
-  if(window.__J){ const b=projectBundle(); b.loopMeta=lp.layers.map(l=>({tag:l.tag||'',solo:!!l.solo,notes:l.notes||[]})); window.__J.emitEvent('saveProject',{json:JSON.stringify(b)}); updNote('Choose where to save the project.'); this.blur(); return; }      // the app / plugin: it adds its engine's loops and saves with its own file picker
+  if(window.__J){ const b=projectBundle(); b.loopMeta=lp.layers.map(l=>({tag:l.tag||'',solo:!!l.solo,notes:l.notes||[],frz:l.frz||null})); window.__J.emitEvent('saveProject',{json:JSON.stringify(b)}); updNote('Choose where to save the project.'); this.blur(); return; }      // the app / plugin: it adds its engine's loops and saves with its own file picker
   try{
     const blob=new Blob([JSON.stringify(projectBundle())],{type:'application/octet-stream'});      // .dub (Berk, 17 + 24 Dec): JSON inside; as 'application/json' some phones rename it to .dub.json
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='dub-chords-project-'+dstamp()+'.dub';
@@ -7911,6 +7915,7 @@ function focusOn(id,opt){
   focusSt=focusPre&&Date.now()-focusPre.t<1500?{open:focusPre.open,y:focusPre.y}:{open:fold.D.map(d=>[d,d.open]),y:scrollY}; focusPre=null; focusSt.t0=Date.now();
   fold.D.forEach(d=>{ if(d.phoneOnly)return; foldSet(d,d.id===id||(d.id==='keys'&&(opt&&opt.keys===false?false:window.__PLUGIN?!!(focusSt.open.find(([x])=>x===d)||[0,d.open])[1]:true))); });      // plugin (owner 18 Nov): the keyboard stays as it was (folded = you see more of your DAW); the web page opens it
   fold.D.forEach(d=>{ const b=d.bar||d.btn; if(b)b.classList.toggle('fkeep',d.id===id||d.id==='keys'); });
+  kbPin();
   { const rc=document.getElementById('rowC'), kb=document.querySelector('.kbrow'), mb=document.getElementById('midiBtn'); if(rc&&kb&&mb){ const s=mb.closest('.sec'); focusSt.rc=[rc.parentNode,rc.nextSibling,s.classList.contains('open')]; kb.after(rc); s.classList.add('open'); } }      // MIDI in / out stays reachable in focus
   document.documentElement.classList.add('focus'); document.documentElement.dataset.focus=id; scrollTo(0,0); focusFit();
   const t=(fold.D.find(d=>d.id===id)||{}).bar; let fb=document.getElementById('focusBar');
@@ -9010,7 +9015,12 @@ refreshKeys();
 // scale the whole instrument to fit the window width (iPad etc.)
 const synthEl=document.getElementById('synth');
 const fitbox=document.getElementById('fitbox');
-function fit(){
+// iPad sideways (owner 24 Dec: "no keys at all"): the keys were below the screen. They leave the scaled panel and stay at the bottom of the screen, like upright; back home for the phone view and focus mode.
+let kbHome=null;
+function kbPin(){ const kb=document.querySelector('.kbrow'); if(!kb||!IPAD)return; const pin=!PHONE&&!focusSt;
+  if(pin&&!kbHome){ kbHome=document.createComment('keys'); kb.before(kbHome); document.body.appendChild(kb); } else if(!pin&&kbHome){ kbHome.replaceWith(kb); kbHome=null; }
+  document.body.style.paddingBottom=pin?kb.offsetHeight+16+'px':''; }
+function fit(){ kbPin();
   if(typeof focusSt!=='undefined'&&focusSt&&!PHONE){ focusFit(); return; }
   synthEl.style.transform='none';
   if(PHONE){ fitbox.style.width='100%'; fitbox.style.height='auto'; return; }   // phone: real size, panels fold instead
@@ -9868,7 +9878,7 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
   async function read(f, mine) { const o = JSON.parse(J ? (await call('read', { i: f })).json : await f.text()); if (!o || o.kind !== 'project') throw 0; let s = {}; try { s = JSON.parse(o.session) || {} } catch (e) {}
     const x = o.extra || {}, obj = k => { try { const v = JSON.parse(x[k]); return v && typeof v === 'object' ? v : {} } catch (e) { return {} } }, user = obj(KIT_USER_KEY);
     Object.keys(user).forEach(n => { if (!DRUM_KITS[n] && Array.isArray(user[n]) && user[n].length === 12) { userKits[n] = user[n]; DRUM_KITS[n] = user[n].map(p => p.drum) } });      // the song's own drum kits play; yours keep their names
-    return { snap: cleanPatch(s.snap), ui: { pre: '', demo: '' }, kits: KITS.map(k => obj(k[0])), fx: o.fx || (mine && mine.fx), arrange: o.arrange || null, rec: J ? (o.loopTags ? { bars: o.loopTags.bars, meta: o.loopTags.layers.map(d => ({ tag: LP_TAGS.includes(d.tag) ? d.tag : '', mute: !!d.mute, solo: !!d.solo, notes: Array.isArray(d.notes) ? d.notes : [], frz: null })) } : null) : o.loops && Array.isArray(o.loops.layers) && o.loops.layers.length ? prjRec(o.loops) : null } }      // songs saved before 23 Dec have no ECHO / REVERB settings: yours are used
+    return { snap: cleanPatch(s.snap), ui: { pre: '', demo: '' }, kits: KITS.map(k => obj(k[0])), fx: o.fx || (mine && mine.fx), arrange: o.arrange || null, rec: J ? (o.loopTags ? { bars: o.loopTags.bars, meta: o.loopTags.layers.map(d => ({ tag: LP_TAGS.includes(d.tag) ? d.tag : '', mute: !!d.mute, solo: !!d.solo, notes: Array.isArray(d.notes) ? d.notes : [], frz: prjFrz(d.frz) })) } : null) : o.loops && Array.isArray(o.loops.layers) && o.loops.layers.length ? prjRec(o.loops) : null } }      // songs saved before 23 Dec have no ECHO / REVERB settings: yours are used
   function ui() { const n = list.length, sel = $('sgList'), on = away(); [sel, $('sgPrev'), $('sgNext'), $('sgPlay')].forEach(e => { e.hidden = !n }); [$('sgPrev'), $('sgNext')].forEach(e => { e.disabled = n < 2 }); $('sgBack').hidden = $('sgKeep').hidden = !on; $('sgClose').hidden = on; if (cur >= 0) sel.value = cur; else sel.selectedIndex = -1 }
   setInterval(() => { if (!bar.hidden) $('sgPlay').textContent = lp.playing || seqOn() ? 'STOP' : 'PLAY' }, 200);
   async function go(i) {      // skip to song i; a quick second press wins over the first
@@ -10066,7 +10076,7 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   // mixer strips (21 Nov): level, mute, EQ, FILTER, DELAY / REVERB of a layer go to the plugin; the knobs call lpPersist, which the plugin has no use for otherwise
   lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0,0],pre:!!l.pre}); };
-  lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); localStorage.setItem('dc106frz',JSON.stringify(lp.layers.map(l=>l.frz||null))); }catch(x){} };      // dc106frz: what UNFREEZE puts back (shortcut: kept on this device, not in a saved project file)
+  lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); localStorage.setItem('dc106frz',JSON.stringify(lp.layers.map(l=>l.frz||null))); }catch(x){} };      // dc106frz: what UNFREEZE puts back
   // FREEZE + ⋯ layer menu (owner 16 Dec): the engine renders the pattern faster than real time (DubChordsProcessor::renderFreeze) and owns the layers; the page keeps each layer's tag + UNFREEZE data
   const frzBtn=document.getElementById('seqFreeze');
   if(frzBtn){ let frzPend=null;
