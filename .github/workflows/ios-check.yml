@@ -1,0 +1,15 @@
+name: iOS compile check
+on:
+  push:
+    branches: [claude/iphone-haptics-ios-check]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: JUCE 8.0.12
+        run: git clone --depth 1 --branch 8.0.12 https://github.com/juce-framework/JUCE.git JUCE
+      - name: Configure
+        run: cmake -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS
+      - name: Build the app (no signing)
+        run: xcodebuild -project build-ios/DubChordsPlugin.xcodeproj -target DubChords_Standalone -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build -quiet
