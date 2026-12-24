@@ -599,9 +599,9 @@ private:
     std::unique_ptr<juce::WebBrowserComponent> web;
    #if JUCE_IN_APP_PURCHASES
     TipJar tips;      // after web: destroyed first, so no tip reply reaches a page that is gone
+   #endif
    #if JUCE_IOS
     std::unique_ptr<DubHaptics> haptics;      // HAPTIC button (iPhone app)
-   #endif
    #endif
     juce::GenericAudioProcessorEditor generic;
     juce::TextButton imp, exp, mode;
