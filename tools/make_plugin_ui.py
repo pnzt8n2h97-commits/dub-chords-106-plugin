@@ -122,7 +122,9 @@ HOOKS = r'''
   { const ob=setters.bpm; setters.bpm=function(v){ ob(v); if(!window.__INBOUND&&!hostLocked) J.emitEvent('manualBpm',{v:P.bpm}); }; }
   // ARRANGE (24 Dec): the engine holds the song while this window is closed, and says which bar it is on
   J.addEventListener('song',e=>{ const j=e&&e.json||''; if(j==='keep')return; let o=null; try{ o=JSON.parse(j); }catch(x){} ARR.load(o); if(o&&o.open){ window.__songKeep=true; ARR.A.reopen=true; } });
-  window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r]; window.__songBar=e.song;
+  let mstPk=0; lp.mstN={met:{fftSize:512,getFloatTimeDomainData(b){ b.fill(0); b[0]=mstPk; }}};      // MASTER (24 Dec): the engine's strip; its settings live in the DAW song / the app, not in the page
+  J.addEventListener('master',e=>{ let o=null; try{ o=JSON.parse(e.json); }catch(x){} lp.mst=Object.assign({eq:[0,0,0],flt:0,fx:[0,0,0],vol:1,mute:false,pre:false},o||{}); if(e.app)lp.mst.mute=false;      /* the app never opens silent */ lpMstApply(); lpMixUI(); });
+  window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r]; window.__songBar=e.song; mstPk=+e.m||0;
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }
     if(hostLocked&&e.bpm>0&&Math.abs(e.bpm-P.bpm)>=.05) inbound(()=>setters.bpm(Math.round(e.bpm*10)/10)); });
   // DELAY / REVERB pictures (owner 11 Dec: no animation in the plugin): the page's own audio is a silent stand-in, so its level and note times stayed 0.
@@ -167,7 +169,8 @@ HOOKS = r'''
   J.addEventListener('loop',e=>{
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm; lp.ph=e.ph==null?-1:+e.ph;
     if(e.state===2&&!lp.collect)lpHear={}; lp.collect=e.state===2;
-    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:false,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
+    if(e.fresh){ lp.layers.length=0; lpKey='|||||1'; }
+    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:!!LL[lp.layers.length].mute,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
     const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|');
     if(key!==lpKey){ const had=lpKey?+lpKey.split('|')[5]:0; lpKey=key;

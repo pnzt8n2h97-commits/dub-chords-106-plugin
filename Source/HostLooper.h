@@ -91,7 +91,7 @@ public:
     {
         sr = sampleRate; if (! worker.isThreadRunning()) worker.startThread();
         cap = juce::jmax (512, maxBlock); for (auto* v : { &tL, &tR, &sdL, &sdR, &srL, &srR, &scL, &scR }) v->assign ((size_t) cap, 0.0f);
-        fx.prepare (sr, cap); fxTail = 0;
+        fx.prepare (sr, cap); fxTail = 0; mstA.reset(); mstB.reset(); mstG = mstMute.load() ? 0.0f : mstVol.load();
     }
 
     // ---------------- message thread ----------------
@@ -219,6 +219,22 @@ public:
         }
         return n > 0;
     }
+    // SONGS (24 Dec): the loops put aside and brought back as they are (the same layers, nothing re-coded). Message thread, idle only.
+    struct Shelf { std::vector<std::shared_ptr<Layer>> owned; double bpm0 = 120, spb0 = 0, loopBeats = 16; int bars = 4; };
+    Shelf shelve()
+    {
+        const juce::ScopedLock sl (lock); Shelf s; const int n = juce::jmin (count.load(), (int) owned.size());
+        s.owned.assign (owned.begin(), owned.begin() + n); s.bpm0 = bpm0.load(); s.spb0 = spb0; s.loopBeats = loopBeats; s.bars = bars.load(); return s;
+    }
+    bool unshelve (const Shelf& s)      // an empty shelf = no loops
+    {
+        if (state.load() != Idle) return false;
+        const juce::ScopedLock sl (lock);
+        purge(); count.store (0); for (auto& l : owned) toGrave (std::move (l)); owned.clear(); deleted.clear();
+        if (! s.owned.empty()) { bpm0.store (s.bpm0); spb0 = s.spb0; loopBeats = s.loopBeats; bars.store (s.bars); useCycle = false; }
+        owned = s.owned; for (size_t i = 0; i < owned.size(); ++i) slots[i] = owned[i].get();
+        count.store ((int) owned.size(), std::memory_order_release); return true;
+    }
     // ❄ FREEZE (owner 16 Dec, web freezePattern): a pattern rendered offline (DubChordsProcessor::renderFreeze) becomes layer `at`. Message thread, idle only.
     // The first one sets the loop (its length = the pattern's, and it starts where the running pattern's step 1 is, so it carries on in step);
     // a pattern 2x / 4x / 8x longer than the loop makes the loop that much longer, the layers already there repeat (a loop is periodic, so this is exact).
@@ -331,7 +347,8 @@ public:
             for (int b = 0; b < juce::jmin (end, rows[i].length()); ++b) a.on[(size_t) b] = rows[i][b] == '1';
             a.g = a.on[0] ? 1.0f : 0.0f; lanes.push_back (std::move (a));
         }
-        if (lanes.empty()) return false;
+        if (lanes.empty() || mstMute.load()) return false;
+        loopmix::StripDsp mA, mB; const float ms = mst.pre.load() ? 1.0f : mstVol.load(), mD = mst.sendD.load() * ms, mR = mst.sendR.load() * ms, mC = mst.sendC.load() * ms;      // MASTER, like live
         auto f = offlineFx (B); const float step = (float) (1.0 / (.005 * sr)); const double look = .006 * sr;
         std::vector<float> v[8]; for (auto& x : v) x.assign ((size_t) B, 0.0f); std::vector<float> a ((size_t) B), b ((size_t) B);
         for (int o = 0; o < T; o += B)
@@ -354,7 +371,13 @@ public:
                     v[0][z] += x * sd; v[1][z] += y * sd; v[2][z] += x * sv; v[3][z] += y * sv; v[4][z] += x * sc; v[5][z] += y * sc; v[6][z] += x * vol; v[7][z] += y * vol;
                 }
             }
+            if (mD > 0 || mR > 0 || mC > 0)
+            {
+                a = v[6]; b = v[7]; mB.process (mst, sr, a.data(), b.data(), m, false);
+                for (size_t z = 0; z < (size_t) m; ++z) { v[0][z] += a[z] * mD; v[1][z] += b[z] * mD; v[2][z] += a[z] * mR; v[3][z] += b[z] * mR; v[4][z] += a[z] * mC; v[5][z] += b[z] * mC; }
+            }
             f->process (v[0].data(), v[1].data(), v[2].data(), v[3].data(), v[4].data(), v[5].data(), v[6].data(), v[7].data(), m, bpm0.load());
+            mA.process (mst, sr, v[6].data(), v[7].data(), m, false);
             std::copy (v[6].begin(), v[6].begin() + m, L.begin() + o); std::copy (v[7].begin(), v[7].begin() + m, R.begin() + o);
         }
         float pk = 0; for (int i = 0; i < T; ++i) pk = juce::jmax (pk, std::abs (L[(size_t) i]), std::abs (R[(size_t) i]));
@@ -384,7 +407,14 @@ public:
                 L[(size_t) i] += x * v; R[(size_t) i] += y * v; DL[(size_t) i] += x * sd; DR[(size_t) i] += y * sd; RL[(size_t) i] += x * sv; RR[(size_t) i] += y * sv; CL[(size_t) i] += x * sc; CR[(size_t) i] += y * sc;
             }
         }
-        if (! any) return false;
+        if (! any || mstMute.load()) return false;
+        // MASTER, like live: its sends hear the loops, then the whole mix goes through its EQ / FILTER (its fader is undone by the -1 dB peak). Twice round: the filters are already running at the loop start
+        auto master = [&] (std::vector<float>& x, std::vector<float>& y) { loopmix::StripDsp d; auto p = x, q = y; for (int t = 0; t < 2; ++t) { x = p; y = q; for (int o = 0; o < N; o += B) d.process (mst, sr, x.data() + o, y.data() + o, juce::jmin (B, N - o), false); } };
+        if (mstSends())
+        {
+            auto x = L, y = R; master (x, y); const float s = mst.pre.load() ? 1.0f : mstVol.load(), sd = mst.sendD.load() * s, sv = mst.sendR.load() * s, sc = mst.sendC.load() * s; sends = true;
+            for (size_t i = 0; i < (size_t) N; ++i) { DL[i] += x[i] * sd; DR[i] += y[i] * sd; RL[i] += x[i] * sv; RR[i] += y[i] * sv; CL[i] += x[i] * sc; CR[i] += y[i] * sc; }
+        }
         if (sends)
         {
             auto f = offlineFx (B); std::vector<float> cl ((size_t) B), cr ((size_t) B);
@@ -398,6 +428,7 @@ public:
                     if (pass == 2) for (int i = 0; i < m; ++i) { L[(size_t) (o + i)] += ol[(size_t) i]; R[(size_t) (o + i)] += orr[(size_t) i]; }
                 }
         }
+        master (L, R);
         return true;
     }
     // layers for export (only while idle)
@@ -427,7 +458,55 @@ public:
     // ---------------- audio thread ----------------
     // L / R hold the instrument's output for this block; the looper records it, then adds the layers.
     // cycleOn / cyc0 / cyc1: the host's cycle (loop) region in PPQ, if it reports one.
+    // MASTER (owner 24 Dec): everything you hear, the synth and drums you play AND the loops, goes through one last strip. Recording takes the sound before it, so it is never in a loop.
     void process (float* L, float* R, int n, double ppq0, double tempo, double barBeats, bool hostPlay, bool cycleOn = false, double cyc0 = 0, double cyc1 = 0)
+    {
+        ceil = false; processLoops (L, R, n, ppq0, tempo, barBeats, hostPlay, cycleOn, cyc0, cyc1);
+        mstA.process (mst, sr, L, R, n);
+        const float want = mstMute.load() ? 0.0f : mstVol.load();
+        if (mstG != 1.0f || want != 1.0f)
+        {
+            const float a = 1.0f - (float) std::exp (-1.0 / (sr * .005));      // 5 ms: no click, no zipper
+            for (int j = 0; j < n; ++j) { mstG += (want - mstG) * a; L[j] *= mstG; R[j] *= mstG; }
+            if (std::abs (mstG - want) < 1.0e-5f) mstG = want;
+        }
+        float pk = 0; const bool soft = ceil || ! mstA.flat || mstG != 1.0f;
+        for (int j = 0; j < n; ++j)
+            for (float* x : { &L[j], &R[j] })
+            {
+                const float a = std::abs (*x); if (soft && a > 0.9f) *x = std::copysign (0.9f + 0.1f * std::tanh ((a - 0.9f) * 10.0f), *x);      // many layers add up: soft ceiling above 0.9
+                pk = juce::jmax (pk, a);
+            }
+        if (pk > mst.peak.load (std::memory_order_relaxed)) mst.peak.store (pk, std::memory_order_relaxed);
+    }
+    // MASTER's DELAY / REVERB / COMP sends: the synth + loops through a copy of its EQ / FILTER, never the returns (no feedback). Adds to the send buses; true = something went in.
+    bool mstSend (const float* L, const float* R, int n)
+    {
+        const float s = mstMute.load() ? 0.0f : mst.pre.load() ? 1.0f : mstVol.load(), sd = mst.sendD.load() * s, sv = mst.sendR.load() * s, sc = mst.sendC.load() * s;
+        if (sd <= 0 && sv <= 0 && sc <= 0) return false;
+        std::copy (L, L + n, tL.begin()); std::copy (R, R + n, tR.begin()); mstB.process (mst, sr, tL.data(), tR.data(), n);
+        float pk = 0;
+        for (int j = 0; j < n; ++j)
+        {
+            const size_t z = (size_t) j; const float a = tL[z], b = tR[z]; pk = juce::jmax (pk, std::abs (a), std::abs (b));
+            sdL[z] += a * sd; sdR[z] += b * sd; srL[z] += a * sv; srR[z] += b * sv; scL[z] += a * sc; scR[z] += b * sc;
+        }
+        return pk > 1.0e-5f;
+    }
+    // the page's MASTER strip as JSON: eq [LOW, MID, HIGH] dB, flt, fx [DELAY, REVERB, COMP] %, vol, mute, pre; {} = flat
+    void setMaster (const juce::var& v)
+    {
+        auto at = [&v] (const char* k, int i, float lo, float hi) { const juce::var a = v.getProperty (k, {}); const float x = a.isArray() && i < a.size() ? (float) (double) a[i] : 0.0f; return std::isfinite (x) ? juce::jlimit (lo, hi, x) : 0.0f; };
+        for (int k = 0; k < 3; ++k) mst.eq[k].store (at ("eq", k, -12, 12));
+        mst.sendD.store (at ("fx", 0, 0, 100) / 100.0f); mst.sendR.store (at ("fx", 1, 0, 100) / 100.0f); mst.sendC.store (at ("fx", 2, 0, 100) / 100.0f);
+        mst.flt.store (juce::jlimit (-100.0f, 100.0f, (float) (double) v.getProperty ("flt", 0.0))); mst.pre.store ((bool) v.getProperty ("pre", false));
+        mstVol.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("vol", 1.0))); mstMute.store ((bool) v.getProperty ("mute", false));
+    }
+    bool mstSends() const { return mst.sendD.load() > 0 || mst.sendR.load() > 0 || mst.sendC.load() > 0; }
+    loopmix::Strip mst; std::atomic<float> mstVol { 1.0f }; std::atomic<bool> mstMute { false };
+    loopmix::StripDsp mstA, mstB; float mstG = 1.0f; bool ceil = false;
+
+    void processLoops (float* L, float* R, int n, double ppq0, double tempo, double barBeats, bool hostPlay, bool cycleOn, double cyc0, double cyc1)
     {
         hostBpm.store (tempo); hostBarBeats.store (barBeats); hostPlaying.store (hostPlay);
         hostCycleOn.store (cycleOn); hostCycleStart.store (cyc0); hostCycleEnd.store (cyc1);
@@ -573,22 +652,21 @@ public:
             if (pub && pubAt < n) one (pub, cnt, pubAt, pubBeats);
             if (canMix)
             {
+                anySend = mstSend (L, R, n) || anySend;
                 if (anySend) fxTail = 1;      // something is sent: the effects run
                 if (fxTail > 0) runFx (L, R, n, tempo, anySend);
             }
-            for (int j = 0; j < n; ++j)                         // many layers add up: soft ceiling above 0.9
-            {
-                for (float* x : { &L[j], &R[j] }) { const float a = std::abs (*x); if (a > 0.9f) *x = std::copysign (0.9f + 0.1f * std::tanh ((a - 0.9f) * 10.0f), *x); }
-            }
+            ceil = true;
         }
         else { playPos.store (-1.0f); ringOut (L, R, n, tempo); }
     }
 
     void ringOut (float* L, float* R, int n, double tempo)      // loops stopped: the ECHO / reverb keep ringing out like the website (owner 15 Dec)
     {
-        if (fxTail <= 0 || n > cap) return;
+        if (n > cap || (fxTail <= 0 && ! mstSends())) return;
         for (auto* v : { &sdL, &sdR, &srL, &srR, &scL, &scR }) std::fill (v->begin(), v->begin() + n, 0.0f);
-        runFx (L, R, n, tempo, false);
+        const bool s = mstSend (L, R, n); if (s) fxTail = 1;      // the synth alone into MASTER's sends
+        if (fxTail > 0) runFx (L, R, n, tempo, s);
     }
     void runFx (float* L, float* R, int n, double tempo, bool sending)      // echo + reverb; like Logic / Ableton (and the website) they ring until they are really silent
     {

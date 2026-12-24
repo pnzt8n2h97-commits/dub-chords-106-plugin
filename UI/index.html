@@ -4242,6 +4242,7 @@ function ensureAudio(){
   // so the loop + live playing together can no longer clip the output. The meters and scope read this final sum (meterTap).
   n.sum=ctx.createGain(); n.analyser.connect(n.sum); n.outPre=ctx.createGain(); n.outPre.gain.value=.5; n.outLim=ctx.createWaveShaper(); n.outLim.oversample='2x'; n.outLim.curve=n.lim.curve; n.outPost=ctx.createGain(); n.outPost.gain.value=2;
   n.sum.connect(n.outPre); n.outPre.connect(n.outLim); n.outLim.connect(n.outPost); n.outPost.connect(ctx.destination);
+  if(!window.__J&&!(ctx instanceof OfflineAudioContext))lpOut();      // MASTER (24 Dec): the synth + drums go through it too, after the recorder's tap (FREEZE renders offline, without it)
 
   n.synth=ctx.createGain(); n.bus=ctx.createGain(); n.flDry=ctx.createGain(); n.bus.connect(n.flDry); n.post=ctx.createGain(); n.flDry.connect(n.post); n.mDryA=ctx.createGain(); n.post.connect(n.mDryA); n.mDryA.connect(n.master);
   n.flWet=ctx.createGain(); n.flWet.gain.value=0; n.flToPost=ctx.createGain(); n.flToMaster=ctx.createGain(); n.flToMaster.gain.value=0; n.flWet.connect(n.flToPost); n.flToPost.connect(n.post); n.flWet.connect(n.flToMaster); n.flToMaster.connect(n.master);
@@ -5681,12 +5682,14 @@ function cleanPatch(o){
 }
 const BADNAMES=new Set(['__proto__','constructor','prototype']);
 const safeName=n=>{ const t=String(n).replace(/[\u0000-\u001f]/g,'').trim().slice(0,24); return BADNAMES.has(t)?'':t; };
-try{
-  const raw=localStorage.getItem(USER_KEY);
-  if(raw){ const o=JSON.parse(raw); Object.keys(o||{}).forEach(k=>{ const nm=safeName(k), c=cleanPatch(o[k]); if(nm&&c)userPatches[nm]=c; }); }
-}catch(e){ canPersist=false; }
+let userRead=false;
+function readUser(){      // runs at the END of this script (24 Dec): cleaning a patch that holds a pattern needs the sequencer's code; read here it failed, every patch looked gone and the next SAVE wiped them
+  let raw=null, o=null; try{ raw=localStorage.getItem(USER_KEY); }catch(e){ canPersist=false; }
+  try{ o=JSON.parse(raw); }catch(e){}
+  Object.keys(o||{}).forEach(k=>{ try{ const nm=safeName(k), c=cleanPatch(o[k]); if(nm&&c&&!userPatches[nm])userPatches[nm]=c; }catch(e){ console.error(e); } });
+  userRead=true; fillUser(); }
 function updNote(msg){ userNote.textContent=msg||(canPersist?'':'Storage is blocked here, so patches last only until you close the page. Use the download button to keep a copy.'); }
-function persistUser(){ try{ localStorage.setItem(USER_KEY,JSON.stringify(userPatches)); canPersist=true; }catch(e){ canPersist=false; } updNote(); syncSoon(); }
+function persistUser(){ if(!userRead)return; try{ localStorage.setItem(USER_KEY,JSON.stringify(userPatches)); canPersist=true; }catch(e){ canPersist=false; } updNote(); syncSoon(); }
 // ---- backup of everything (patches, sequencer pattern, MIDI map, recording length): one JSON file. The Mac app keeps it in iCloud Drive by itself; on the web / phone it is the download and import buttons ----
 var SYNC_STAMP='dubChords106.syncStamp', syncReady=false, syncTimer=null;
 const syncKeys=()=>[SEQ_KEY,MAP_KEY,REC_LEN_KEY,SD_KEY,DV_EDIT_KEY,KIT_EDIT_KEY,KIT_USER_KEY];   // a function: these constants are defined further down the script
@@ -5734,7 +5737,7 @@ const PRJ_F32=t=>{ const b=atob(t), u=new Uint8Array(b.length); for(let i=0;i<b.
 const PRJ_N=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):d;
 function prjRec(L){      // a project file's loops -> a loop record; a file can come from anyone, so every number is checked
   const bars=[1,2,4,8,16,32,64].includes(L.bars)?L.bars:4, bpm0=PRJ_N(L.bpm0,20,400,120), list=(a,n,lo,hi)=>Array.from({length:n},(_,i)=>PRJ_N((a||[])[i],lo,hi,0));
-  return {v:2,bars,bpm0,period:bars*240/bpm0,layers:L.layers.slice(0,64).map(d=>Object.assign({sr:PRJ_N(d.sr,8000,192000,44100),bpm:PRJ_N(d.bpm,20,400,bpm0),vol:PRJ_N(d.vol,0,1.25,1),mute:!!d.mute,solo:!!d.solo,eq:list(d.eq,3,-12,12),fx:list(d.fx,3,0,100),pre:!!d.pre,tag:d.tag,flt:PRJ_N(d.flt,-100,100,0),notes:Array.isArray(d.notes)?d.notes:[],L:PRJ_F32(d.L),R:PRJ_F32(d.R)},d.DL&&d.DR?{DL:PRJ_F32(d.DL),DR:PRJ_F32(d.DR)}:{}))}; }
+  return {v:2,bars,bpm0,period:bars*240/bpm0,layers:L.layers.slice(0,64).map(d=>Object.assign({sr:PRJ_N(d.sr,8000,192000,44100),bpm:PRJ_N(d.bpm,20,400,bpm0),vol:PRJ_N(d.vol,0,1.25,1),mute:!!d.mute,solo:!!d.solo,eq:list(d.eq,3,-12,12),fx:list(d.fx,3,0,100),pre:!!d.pre,tag:LP_TAGS.includes(d.tag)?d.tag:'',flt:PRJ_N(d.flt,-100,100,0),notes:Array.isArray(d.notes)?d.notes:[],L:PRJ_F32(d.L),R:PRJ_F32(d.R)},d.DL&&d.DR?{DL:PRJ_F32(d.DL),DR:PRJ_F32(d.DR)}:{}))}; }
 // the mixer's shared strips (ECHO, REVERB, COMP, MASTER): part of how a song sounds, so projects carry them since 23 Dec
 const lpFxGet=()=>JSON.parse(JSON.stringify({echo:lpEcho(),rev:lpRev(),comp:lpComp(),mst:lpMst()}));
 function lpFxPut(o){ const R={fb:[0,95],ret:[0,125],vol:[0,1.25],att:[0,1000],rel:[0,3000],ratio:[1,20],type:[0,2],sty:[0,1]};
@@ -6143,9 +6146,8 @@ function lpStackUI(){      // the stacked waveforms: number, name, the layer's w
 function xyLayerNow(){ try{ return xy.open&&xy.layer!=null?xy.layer:null; }catch(e){ return null; } }      // the layer the XY pad is on (xy does not exist yet while the page starts)
 function lpMixUI(){      // a console: one vertical channel strip per layer, EQ knobs (HIGH / MID / LOW) on top, M S, level fader, name
   { const xl=xyLayerNow(); if(xl!=null&&!lp.layers[xl])xyClose(); }
-  loopMix.innerHTML=''; loopMix.style.display=lp.layers.length?'flex':'none';
+  loopMix.innerHTML=''; loopMix.style.display='flex';      // 24 Dec: always there, MASTER works on the synth without a loop
   const LGH=PHONE&&!lp.layers.length, list=LGH?[{eq:[0,0,0],fx:[0,0,0],flt:0,vol:1,mute:false,solo:false,tag:'LAYER',ghost:1}]:lp.layers;      // owner 14 Dec: before the first loop the phone shows a REAL strip, dimmed (EMPTY / ● RECORDING)
-  if(LGH)loopMix.style.display='flex';
   list.forEach((l,i)=>{
     if(!l.eq)l.eq=[0,0,0];
     const w=document.createElement('div'); w.className='lmix'; w.classList.toggle('dim',!lpAudible(l));
@@ -6190,16 +6192,15 @@ function lpMixUI(){      // a console: one vertical channel strip per layer, EQ 
     if(l.ghost){ w.classList.add('lghost'); w.classList.toggle('rec',lp.state!=='idle'); const t=document.createElement('span'); t.className='lgt'; w.prepend(t); }
     loopMix.appendChild(w);
   });
-  if(lp.layers.length||LGH){ const fr=lpEchoStrip(); if(LGH)fr.querySelectorAll('.lfxr').forEach(x=>x.classList.add('lfxg')); if(!window.__J)fr.appendChild(lpMstStrip()); loopMix.appendChild(fr); }      // MASTER last (web only: the app engine has no master yet). owner 15 Dec: the ECHO + REVERB returns are on the REC / MIX tab before the first loop too (phone)
-  lpStackUI();
-  if(lp.layers.length)lpMeterRun();
+  { const fr=lpEchoStrip(); if(LGH)fr.querySelectorAll('.lfxr').forEach(x=>x.classList.add('lfxg')); fr.appendChild(lpMstStrip()); loopMix.appendChild(fr); }      // MASTER last. The returns are there before the first loop too: MASTER sends into them
+  lpStackUI(); lpMeterRun();
   try{ mixFocusUpd(); }catch(e){}
 }
 function lpMeterRun(){ if(lpMeterRun.on)return; lpMeterRun.on=1; const FLOOR=-48, N=22, buf=new Float32Array(512);
   (function loop(){ const now=performance.now();
     const ph=lpPhase(); for(const l of lp.layers){ lpWaveDraw(l.wc,l,ph); lpWaveDraw(l.wc2,l,ph); }
     for(const l of lp.layers.concat(lp.fxRet||[],lp.mstM?[lp.mstM]:[])){ const c=l.mc; if(!c||!c.offsetParent)continue; const st=l.vu||(l.vu={lvl:-99,pk:-99,pkT:0,clip:0});
-      let p=0; if(l.met&&lp.playing){ l.met.getFloatTimeDomainData(buf); for(let i=0;i<buf.length;i++){ const v=Math.abs(buf[i]); if(v>p)p=v; } }
+      let p=0; if(l.met&&(lp.playing||!lp.layers.includes(l))){ l.met.getFloatTimeDomainData(buf); for(let i=0;i<buf.length;i++){ const v=Math.abs(buf[i]); if(v>p)p=v; } }
       const db=p>0?20*Math.log10(p):-99; st.lvl=db>st.lvl?db:Math.max(db,st.lvl-1.2);
       if(db>st.pk||now-st.pkT>900){ if(db>=st.pk){ st.pk=db; st.pkT=now; } else st.pk=Math.max(db,st.pk-.8); } if(db>=-.3)st.clip=now;
       const k=window.devicePixelRatio||1, W=Math.round(c.clientWidth*k), H=Math.round(c.clientHeight*k); if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
@@ -6221,10 +6222,11 @@ function lpWaveDraw(c,l,ph){ if(!c||!c.offsetParent)return; if(!l.wave&&l.obuf)l
   for(let i=0;i<n;i++){ let m=0; for(let j=Math.floor(i*p.length/n),e=Math.floor((i+1)*p.length/n);j<e;j++)if(p[j]>m)m=p[j];
     const x=i*bw, y=Math.max(.5,m/top*(h/2-1)); g.globalAlpha=x<x0?1:.38; g.fillStyle=col; g.fillRect(x+.5,h/2-y,Math.max(1,bw-1.2),2*y); }      // straight loudness (4 Dec, owner: the old boost made every layer a full block)
   g.globalAlpha=1; if(ph>=0){ g.fillStyle='#fff'; g.shadowColor='#fff'; g.shadowBlur=6; g.fillRect(x0-1,0,2,h); g.shadowBlur=0; } }
-function lpOut(){ if(!lp.out){ lp.out=ctx.createGain(); const a=lpMstChain(ctx), g=ctx.createGain(), met=ctx.createAnalyser(); met.fftSize=512; lp.out.connect(a.inp); a.out.connect(g); g.connect(nodes.sum); g.connect(met); lp.mstN={a,g,met}; lpMstApply(); } return lp.out; }      // owner 17 Dec: all loops (layers + returns) go through the MASTER strip
+function lpOut(){ if(!lp.out){ lp.out=ctx.createGain(); const a=lpMstChain(ctx), g=ctx.createGain(), met=ctx.createAnalyser(); met.fftSize=512; lp.out.connect(a.inp); a.out.connect(g); g.connect(nodes.sum); g.connect(met); const sy=ctx.createDelay(.05); sy.delayTime.value=0; nodes.analyser.disconnect(nodes.sum); nodes.analyser.connect(sy); sy.connect(lp.out); lp.mstN={a,g,met,sy}; lpMstApply(); } return lp.out; }      // owner 24 Dec: MASTER = everything you hear (synth, drums, loops, returns). sy: 6 ms, only while MASTER's COMP is lit (see LP_COMP_LAT)
+function lpMstSends(){ const n=lp.mstN; if(!n||n.b)return; const b=n.b=lpMstChain(ctx), fx=lpFx(); nodes.analyser.connect(b.inp); ['sD','sR','sC'].forEach((k,i)=>{ n[k]=ctx.createGain(); b.out.connect(n[k]); n[k].connect([fx.dIn,fx.rIn,fx.cIn][i]); }); lpMstApply(); }      // MASTER's sends hear the synth + the layers (through a copy of its EQ / FILTER), never the returns: ECHO -> MASTER -> ECHO cannot feed back. Made at the first use
 const LP_COMP_LAT=.006;      // the browser's compressor node holds its input back 6 ms (look-ahead), so the loops' dry sound is delayed the same: no comb / flanger when COMP is blended in
 function lpDry(){ if(!lp.dry){ lp.dry=ctx.createGain(); const dd=ctx.createDelay(.05); dd.delayTime.value=LP_COMP_LAT; lp.dry.connect(dd); dd.connect(lpOut()); lp.dry.gain.value=lpDryGain();
-    { const fx=lpFx(), b=lpMstChain(ctx), n=lp.mstN; lp.dry.connect(b.inp); n.b=b; ['sD','sR','sC'].forEach((k,i)=>{ n[k]=ctx.createGain(); b.out.connect(n[k]); n[k].connect([fx.dIn,fx.rIn,fx.cIn][i]); }); lpMstApply(); }      // MASTER sends hear the layers only (through a copy of its EQ / FILTER), never the returns: ECHO -> MASTER -> ECHO cannot feed back
+    lpMstSends(); lp.dry.connect(lp.mstN.b.inp);
   } return lp.dry; }      // the loops' own sound (not their sends): the ECHO strip's DRY / WET turns it down      // into the final sum + limiter (not nodes.analyser, which the recorder taps)
 // ---- Effect sends (19 Nov 2026 night, owner picked option B; PROTOTYPE on claude/loop-mixer, not live) ----
 // Every strip has DELAY and REVERB knobs (0-100 %). They send the layer, after its fader (so mute / solo / level also apply to the echo), into ONE shared
@@ -6273,6 +6275,7 @@ function lpCompApply(){ const p=lpComp(), q=lpCompP();
   if(window.__J){ window.__J.emitEvent('loopComp',{thr:q.thr,ratio:q.r,knee:q.knee,att:q.att,rel:q.rel,mk:q.mk,flt:p.flt||0,toDly:(p.toDly||0)/100,toRev:(p.toRev||0)/100,sPre:p.sPre?1:0,mute:p.mute?1:0,ret:p.mute?0:p.ret/100,on:p.on===false?0:1,solo:lp.soloC?1:0,anySolo:lpSoloAny()?1:0}); return; }
   if(ctx&&lp.fx&&lp.fx.cmp){ lpFxParams(lp.fx,ctx,.02); lpDry().gain.setTargetAtTime(lpDryGain(),ctx.currentTime,.02); } }
 const lpFxAll=()=>{ lpEchoApply(); lpRevApply(); lpCompApply(); };      // solo on one return changes the other two as well
+{ const o=setters.bpm; setters.bpm=v=>{ o(v); if(lp.fx&&!lp.layers.length)lpEchoApply(); }; }      // no loop: the ECHO return follows the tempo you play at
 if(window.__J)setTimeout(()=>lpEchoApply(),800);      // the app / plugin: hand the saved ECHO to the engine once the bridge is up
 function lpEchoSet(k,v){ lpEcho()[k]=v; try{ localStorage.setItem(LP_ECHO_KEY,JSON.stringify(lp.echo)); }catch(e){} lpEchoApply(); }
 function lpRevSet(k,v){ lpRev()[k]=v; try{ localStorage.setItem(LP_REV_KEY,JSON.stringify(lp.rev)); }catch(e){} lpRevApply(k==='type'||k==='size'||k==='tone'||k==='damp'); }
@@ -6334,33 +6337,35 @@ function lpEchoStrip(){      // owner 15 Dec: ECHO and REVERB returns = the loop
   const fr=document.createDocumentFragment(); fr.append(echo,rev,comp); return fr; }
 // MASTER strip (owner 17 Dec: "add a MASTER strip to the end of mixer, exactly like a channel"; effects, tone and filter work like a loop strip's). Settings per browser, like the returns.
 const LP_MST_KEY='dubChords106.loopMaster.v1';
-function lpMst(){ if(!lp.mst){ let o=null; try{ o=JSON.parse(localStorage.getItem(LP_MST_KEY)); }catch(e){} lp.mst=Object.assign({eq:[0,0,0],flt:0,fx:[0,0,0],vol:1,mute:false,pre:false},o||{}); } return lp.mst; }
+function lpMst(){ if(!lp.mst){ let o=null; try{ o=JSON.parse(localStorage.getItem(LP_MST_KEY)); }catch(e){} lp.mst=Object.assign({eq:[0,0,0],flt:0,fx:[0,0,0],vol:1,mute:false,pre:false},o||{}); lp.mst.mute=false; if(!lp.mst.vol)lp.mst.vol=1; }      // never opens silent
+  return lp.mst; }
 function lpMstChain(c){ const eq=lpEqNodes(c), fl=lpFltNodes(c); eq[0].connect(eq[1]); eq[1].connect(eq[2]); eq[2].connect(fl[0]); return {inp:eq[0],out:fl[1],eq,fl}; }
 function lpMstApply(glide){ const m=lpMst(); try{ localStorage.setItem(LP_MST_KEY,JSON.stringify(m)); }catch(e){}
-  const n=lp.mstN; if(!n||!ctx)return; [n.a,n.b].forEach(ch=>{ if(ch){ lpEqSet(ch.eq,m.eq); lpFltSet(ch.fl,m.flt,null,glide); } });
+  if(window.__J){ window.__J.emitEvent('loopMaster',{json:JSON.stringify(m)}); return; }
+  const n=lp.mstN; if(!n||!ctx)return; if(!n.b&&m.fx.some(x=>x>0))return lpMstSends(); n.sy.delayTime.value=m.fx[2]>0?LP_COMP_LAT:0; [n.a,n.b].forEach(ch=>{ if(ch){ lpEqSet(ch.eq,m.eq); lpFltSet(ch.fl,m.flt,null,glide); } });
   n.g.gain.value=m.mute?0:m.vol; if(!n.sD)return; const s=m.mute?0:m.pre?1:m.vol; n.sD.gain.value=(m.fx[0]||0)/100*s; n.sR.gain.value=(m.fx[1]||0)/100*s; n.sC.gain.value=(m.fx[2]||0)/100*s; }      // PRE: the sends ignore the MASTER fader (not its mute)
 function lpMstStrip(){      // laid out exactly like a loop strip: EQ, FILTER + COMP, DELAY / REVERB sends, PRE | POST, M S, fader + meter, name
   const m=lpMst(), C='#e9edf0', set=()=>lpMstApply(true), w=document.createElement('div'); w.className='lmix lmst'; w.style.setProperty('--lc',C); w.classList.toggle('dim',!!m.mute);
-  const hd=document.createElement('div'); hd.className='lwf lfxh'; hd.style.color=C; hd.innerHTML='<b>MASTER</b><small>ALL LOOPS</small>';
+  const hd=document.createElement('div'); hd.className='lwf lfxh'; hd.style.color=C; hd.innerHTML='<b>MASTER</b><small>EVERYTHING</small>';
   const eqg=document.createElement('div'); eqg.className='leq'; eqg.innerHTML='<b>EQ</b>';
   [2,1,0].forEach(k=>{ const b=LP_EQ[k], kn=lpKnob(b.n,['#8fc1ee','#f2b632','#f08a7a'][k],()=>m.eq[k],v=>{ m.eq[k]=v; set(); });
-    kn.title=b.n+' '+(b.t==='peaking'?'bell':'shelf')+' at '+(b.f>=1000?b.f/1000+' kHz':b.f+' Hz')+' on the whole loop mix: -12 to +12 dB. Drag up / down; double-tap = 0'; eqg.appendChild(kn); });
-  const fk=lpKnob('FILTER','#e9edf0',()=>m.flt||0,v=>{ m.flt=v; set(); },{lo:-100,hi:100,unit:''}); fk.classList.add('lflt'); fk.title='DJ FILTER on the whole loop mix: middle = off, left = darker, right = thinner. Double-tap = off';
-  const cb=document.createElement('button'); cb.type='button'; cb.className='lxy lcmp'; cb.textContent='COMP'; cb.classList.toggle('on',(m.fx[2]||0)>0); cb.title='COMP on / off: lit = the loop mix also goes into the COMP (New York) return';
+    kn.title=b.n+' '+(b.t==='peaking'?'bell':'shelf')+' at '+(b.f>=1000?b.f/1000+' kHz':b.f+' Hz')+' on everything you hear: -12 to +12 dB. Drag up / down; double-tap = 0'; eqg.appendChild(kn); });
+  const fk=lpKnob('FILTER','#e9edf0',()=>m.flt||0,v=>{ m.flt=v; set(); },{lo:-100,hi:100,unit:''}); fk.classList.add('lflt'); fk.title='DJ FILTER on everything you hear (synth, drums and loops): middle = off, left = darker, right = thinner. Double-tap = off';
+  const cb=document.createElement('button'); cb.type='button'; cb.className='lxy lcmp'; cb.textContent='COMP'; cb.classList.toggle('on',(m.fx[2]||0)>0); cb.title='COMP on / off: lit = everything also goes into the COMP (New York) return';
   cb.onclick=e=>{ e.stopPropagation(); m.fx[2]=(m.fx[2]||0)>0?0:100; cb.classList.toggle('on',m.fx[2]>0); set(); cb.blur(); };
   const bw=document.createElement('div'); bw.className='lbw'; bw.append(cb); fk.appendChild(bw);
   const fxr=document.createElement('div'); fxr.className='lfx';
-  [['DELAY','#4fe3d6','ECHO'],['REVERB','#b58cf0','REVERB']].forEach(([n,c,to],k)=>{ const kn=lpKnob(n,c,()=>m.fx[k]||0,v=>{ m.fx[k]=v; set(); },{lo:0,hi:100,unit:'%'}); kn.title=n+' send: how much of the loop mix goes into the '+to+' return (0-100 %). Double-tap = 0'; fxr.appendChild(kn); });
+  [['DELAY','#4fe3d6','ECHO'],['REVERB','#b58cf0','REVERB']].forEach(([n,c,to],k)=>{ const kn=lpKnob(n,c,()=>m.fx[k]||0,v=>{ m.fx[k]=v; set(); },{lo:0,hi:100,unit:'%'}); kn.title=n+' send: how much of everything goes into the '+to+' return (0-100 %). Double-tap = 0'; fxr.appendChild(kn); });
   const pp=lpSeg(['PRE','POST'],m.pre?0:1,k=>{ m.pre=k===0; set(); lpMixUI(); },['PRE fader: the sends ignore the MASTER fader','POST fader (normal): the sends follow the MASTER fader and mute']);
   w.classList.toggle('pre',!!m.pre); w.classList.toggle('ronly',!!m.pre&&!m.vol);
   const ms=document.createElement('div'); ms.className='lms';
-  const mb=document.createElement('button'); mb.textContent='M'; mb.title='Mute all loops'; mb.classList.toggle('on',!!m.mute); mb.onclick=()=>{ m.mute=!m.mute; set(); lpMixUI(); };
+  const mb=document.createElement('button'); mb.textContent='M'; mb.title='Mute everything'; mb.classList.toggle('on',!!m.mute); mb.onclick=()=>{ m.mute=!m.mute; set(); lpMixUI(); };
   const so=document.createElement('button'); so.className='so lgrey'; so.textContent='S'; so.disabled=true; so.title='MASTER has nothing to solo against'; ms.append(mb,so);
   const ro=document.createElement('span'); ro.className='lro'; ro.textContent='RETURN ONLY'; ro.title='PRE with the MASTER fader down: you hear only the echo, reverb and comp of the mix';
   const val=document.createElement('div'); val.className='lval'; val.textContent=Math.round(m.vol*100)+'%';
-  const vs=document.createElement('div'); vs.className='vs'; const sl=document.createElement('input'); sl.type='range'; sl.min=0; sl.max=125; sl.value=Math.round(m.vol*100); sl.title='MASTER level of all loops (double-click = 100%)';
+  const vs=document.createElement('div'); vs.className='vs'; const sl=document.createElement('input'); sl.type='range'; sl.min=0; sl.max=125; sl.value=Math.round(m.vol*100); sl.title='MASTER level of everything: synth, drums and loops (double-click = 100%)';
   sl.oninput=()=>{ m.vol=sl.value/100; val.textContent=sl.value+'%'; w.classList.toggle('ronly',!!m.pre&&!m.vol); set(); }; sl.ondblclick=()=>{ sl.value=100; sl.oninput(); }; vs.appendChild(sl);
-  const fd=document.createElement('div'); fd.className='lfad'; const mc=document.createElement('canvas'); mc.className='lvu'; mc.title='Level of the whole loop mix. Red lamp on top = it clipped'; fd.append(vs,mc);
+  const fd=document.createElement('div'); fd.className='lfad'; const mc=document.createElement('canvas'); mc.className='lvu'; mc.title='Level of everything you hear. Red lamp on top = it clipped'; fd.append(vs,mc);
   lp.mstM={mc,get met(){ return lp.mstN&&lp.mstN.met; }};
   const nm=document.createElement('div'); nm.className='lname'; nm.innerHTML='<span class="lrn" style="color:'+C+'">MASTER</span>';
   w.append(hd,eqg,fk,fxr,pp,ms,val,ro,fd,nm); return w; }
@@ -9323,7 +9328,7 @@ function foldMake(){
     sq.after(wrap); const d=bar('scope','Scope','The waveform you hear',()=>[wrap],wrap); d.always=true; d.phoneOnly=true; }
   const tools=document.querySelector('.tools'), rb=document.getElementById('recBarBox');
   bar('sound','Sound','Scale · key · chords · patches · XY · morph',()=>[tools],tools);
-  bar('record','Record','LOOP · REC · WAV · MIDI · SAMPLE PACK',()=>[rb,document.getElementById('lpStack'),document.getElementById('arrOpen'),document.getElementById('arr'),document.getElementById('loopMix'),document.getElementById('packRow')].filter(Boolean),rb);
+  bar('record','Record','LOOP · MASTER · WAV · MIDI · SAMPLE PACK',()=>[rb,document.getElementById('lpStack'),document.getElementById('arrOpen'),document.getElementById('arr'),document.getElementById('loopMix'),document.getElementById('packRow')].filter(Boolean),rb);
   // computers only (the phone already shows these as folding cards of its own)
   const jr=document.getElementById('junoRow');
   bar('synth','Synth','LFO · PWM · DCO 1-3 · sub · HPF · VCF · envelopes · poly-mod',()=>PHONE?[]:[rowA,jr].filter(Boolean),jr||rowA).computerOnly=true;
@@ -9595,6 +9600,7 @@ function recTop(){      // owner 14 Dec: the REC page scrolls so the red LOOP bu
 { const vv=window.visualViewport, de=document.documentElement;
   const lift=()=>{ let l=0; if(PHONE&&vv&&Math.abs((vv.scale||1)-1)<.01)l=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)); const nv=document.getElementById('pnav'); de.style.setProperty('--navH',(PHONE&&nv?nv.offsetHeight:0)+'px'); de.style.setProperty('--kbLift',l+'px'); window.__kbLift=l; };      // the keys sit on top of the SYNTH/DRUMS/MIX/REC bar, not under it (owner 14 Dec)
   if(vv){ vv.addEventListener('resize',lift); vv.addEventListener('scroll',lift); } addEventListener('resize',lift); addEventListener('orientationchange',()=>setTimeout(lift,250)); lift(); }
+readUser();
 </script>
 <div id="betaPop"><a href="/beta" target="_blank" rel="noopener">Get the free beta plugin &rarr;</a><button type="button" aria-label="Close">&times;</button></div>
 <script>
@@ -9783,33 +9789,42 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
 <script>
 // SONGS (Berk's idea, 23 Dec 2026): pick a folder of saved projects (.dub, older .json) and skip through them like presets. Works in every browser; the files never leave the device.
 // Your own song is put aside before the first skip (in this browser, so a refresh keeps it) and MY SONG brings it back. A song you changed while skipping stays changed until you close the page.
-(() => { const btn = document.getElementById('songsBtn'); if (window.__J || window.__PLUGIN) { btn.remove(); return }      // the app / plugin: its own engine holds the loops
+(() => { const btn = document.getElementById('songsBtn'), J = window.__J; if (window.__PLUGIN && !J) { btn.remove(); return }
+  // the app / plugin (24 Dec): its engine opens the files and holds the loops; put-aside loops wait there under a name (g.rec.key). 'songs' {op, id} -> 'songsRe' {id}
+  let nCall = 0, nKey = Date.now(), mineNow = false; const calls = {}, call = (op, o) => new Promise((ok, no) => { const id = ++nCall; calls[id] = [ok, no]; J.emitEvent('songs', { op, id, ...o }) });
+  if (J) { J.addEventListener('songsRe', e => { const c = calls[e.id]; delete calls[e.id]; if (c) { if (e.b64) e.json = new TextDecoder().decode(Uint8Array.from(atob(e.b64), x => x.charCodeAt(0))); c[e.err ? 1 : 0](e) } }); J.addEventListener('songsMine', e => { mineNow = !!e.on; if (mineNow) open(); else ui() }) }
+  const meta = () => lp.layers.map(l => ({ tag: l.tag || '', mute: !!l.mute, solo: !!l.solo, notes: l.notes || [], frz: l.frz || null })), keep = () => { const key = 'k' + (++nKey); J.emitEvent('songs', { op: 'keep', id: 0, key }); return { key, meta: meta() } };
+  const seqOn = () => J ? seqEl.play.classList.contains('on') : seq.on;
   const AWAY = 'dubChords106.songsAway', KITS = [[SD_KEY, sdSweep], [DV_EDIT_KEY, dvEdits], [KIT_EDIT_KEY, kitEdits]];
   const bar = document.createElement('div'); bar.id = 'songBar'; bar.hidden = true; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Songs');
   bar.innerHTML = '<button id="sgPrev" type="button" aria-label="Previous song">◀</button><select id="sgList" aria-label="Song"></select><button id="sgNext" type="button" aria-label="Next song">▶</button><button id="sgPlay" type="button">PLAY</button><span id="sgMsg" role="status"></span><button id="sgPick" type="button">CHOOSE FOLDER</button><button id="sgBack" type="button" title="Go back to the song you had before you started skipping">MY SONG</button><button id="sgKeep" type="button" title="Close SONGS and go on with the song you hear now">KEEP THIS</button><button id="sgClose" type="button" aria-label="Close">✕</button><input id="sgFiles" type="file" hidden multiple>';
   document.body.appendChild(bar); const $ = id => document.getElementById(id), inp = $('sgFiles'), folder = 'webkitdirectory' in inp && !PHONE; if (folder) inp.webkitdirectory = true; else { if (!(navigator.maxTouchPoints > 0)) inp.accept = '.dub,.json,application/json'; $('sgPick').textContent = 'CHOOSE SONGS' }
   let list = [], cur = -1, sig = '', busy = false, want = null; const say = t => { $('sgMsg').textContent = t; $('sgMsg').hidden = !t };
-  const away = v => { try { if (v === undefined) return localStorage.getItem(AWAY) === '1'; if (v) localStorage.setItem(AWAY, '1'); else localStorage.removeItem(AWAY) } catch (e) { return false } };
-  const kv = async (how, k, v) => { const db = await lpDb(); try { return await new Promise((ok, no) => { const tx = db.transaction('kv', how === 'get' ? 'readonly' : 'readwrite'), q = tx.objectStore('kv')[how](...(how === 'put' ? [v, k] : [k])); tx.oncomplete = () => ok(q.result); tx.onerror = tx.onabort = () => no(tx.error) }) } finally { db.close() } };
+  const away = v => { if (J) { if (v === undefined) return mineNow; mineNow = !!v; if (!v) J.emitEvent('songs', { op: 'mine', id: 0, json: '' }); return } try { if (v === undefined) return localStorage.getItem(AWAY) === '1'; if (v) localStorage.setItem(AWAY, '1'); else localStorage.removeItem(AWAY) } catch (e) { return false } };
+  const kv = async (how, k, v) => { if (J) { if (how === 'put') return call('mine', { json: JSON.stringify(v) }); const t = (await call('mineGet')).json; return t ? JSON.parse(t) : null } const db = await lpDb(); try { return await new Promise((ok, no) => { const tx = db.transaction('kv', how === 'get' ? 'readonly' : 'readwrite'), q = tx.objectStore('kv')[how](...(how === 'put' ? [v, k] : [k])); tx.oncomplete = () => ok(q.result); tx.onerror = tx.onabort = () => no(tx.error) }) } finally { db.close() } };
   const copy = o => JSON.parse(JSON.stringify(o)), names = () => ({ pre: presetSel.value, demo: demoSel.value }), demoSel = $('demoSel');
   const song = () => ({ len: ARR.A.len, clips: copy(ARR.A.clips) });
-  const grab = () => ({ snap: copy(snapshot()), ui: names(), kits: copy(KITS.map(k => k[1])), fx: lpFxGet(), arrange: song(), rec: lp.layers.length ? lpRec() : null });      // everything you hear, as it is now
-  const mark = () => JSON.stringify([snapshot(), lpFxGet(), song(), KITS.map(k => k[1]), lp.layers.map(l => [l.vol, l.mute, l.solo, l.eq, l.fx, l.pre, l.flt, l.tag, l.obuf.length])]);
-  function stop() { if (lp.playing) loopPlay.click(); if (seq.on) seqEl.play.click(); releaseAll(); fxFlush() }
-  function play() { ensureAudio(); if (lp.layers.length) { if (ARR.A.on && ARR.A.clips.length) ARR.seek(0); else loopPlay.click() } else if (!seq.on) seqEl.play.click() }
-  function put(g) {      // g: what grab() gives, or the same made from a file
-    stop(); ARR.load(null); lp.layers.forEach(l => lpDropLayer(l)); Object.assign(lp, { layers: [], playing: false, tw: null, del: [], refreezeAt: null });
+  const grab = () => ({ snap: copy(snapshot()), ui: names(), kits: copy(KITS.map(k => k[1])), fx: lpFxGet(), arrange: song(), rec: lp.layers.length ? (J ? keep() : lpRec()) : null });      // everything you hear, as it is now
+  const mark = () => JSON.stringify([snapshot(), lpFxGet(), song(), KITS.map(k => k[1]), lp.layers.map(l => [l.vol, l.mute, l.solo, l.eq, l.fx, l.pre, l.flt, l.tag, l.obuf ? l.obuf.length : 0])]);
+  function stop() { if (lp.playing) loopPlay.click(); if (seqOn()) seqEl.play.click(); releaseAll(); fxFlush() }
+  function play() { ensureAudio(); if (lp.layers.length) { if (ARR.A.on && ARR.A.clips.length) ARR.seek(0); else loopPlay.click() } else if (!seqOn()) seqEl.play.click() }
+  async function put(g) {      // g: what grab() gives, or the same made from a file
+    stop(); ARR.load(null);
+    if (J) { await call('put', g.rec ? { key: g.rec.key || '', bars: g.rec.bars || 4 } : { none: true }); Object.assign(lp, { del: [], refreezeAt: null }); (g.rec && g.rec.meta || []).forEach((m, i) => { const l = lp.layers[i]; if (l) Object.assign(l, m) }) }      // the engine's 'loop' event has made the layers by now
+    else { lp.layers.forEach(l => lpDropLayer(l)); Object.assign(lp, { layers: [], playing: false, tw: null, del: [], refreezeAt: null }) }
     KITS.forEach(([k, live], i) => { Object.keys(live).forEach(x => delete live[x]); Object.assign(live, copy(g.kits[i] || {})); dvJput(k, live) });
-    if (g.snap) { loadSnapshot(g.snap); if (g.ui) { presetSel.value = g.ui.pre || ''; demoSel.value = g.ui.demo || '' } }
+    if (g.snap) { if (!(g.snap.seq && g.snap.seq.sl)) slotsLoad({ cur: 0, list: [null, null, null, null], song: 0, chain: [0, 1] });      // no B - D patterns of the song before
+      loadSnapshot(g.snap); if (g.ui) { presetSel.value = g.ui.pre || ''; demoSel.value = g.ui.demo || '' } }
     else demoLoad('Groove 04');      // older files without a sound were saved on the opening one
-    if (g.fx) lpFxPut(g.fx); if (g.rec) lpLoad(g.rec); else lpUI(); lpMixUI(); lpPersist(); ARR.load(g.arrange); if (g.rec && g.arrange && g.arrange.clips.length) ARR.setOn(true); if (typeof dvRender === 'function') try { dvRender() } catch (e) {} }
-  async function ready() { await lpFollow(true); for (let i = 0; i < 150 && lp.busy; i++) await new Promise(r => setTimeout(r, 100)) }      // loops fitted to the tempo
-  async function read(f, mine) { const o = JSON.parse(await f.text()); if (!o || o.kind !== 'project') throw 0; let s = {}; try { s = JSON.parse(o.session) || {} } catch (e) {}
+    if (g.fx) lpFxPut(g.fx); if (g.rec && !J) lpLoad(g.rec); else lpUI(); lpMixUI(); lpPersist(); if (J) lpRefreshGains(); ARR.load(g.arrange); if (g.rec && g.arrange && g.arrange.clips.length) ARR.setOn(true); if (typeof dvRender === 'function') try { dvRender() } catch (e) {} }
+  async function ready() { if (J) return new Promise(r => setTimeout(r, 250));      // the engine's echoes of the song before are through
+    await lpFollow(true); for (let i = 0; i < 150 && lp.busy; i++) await new Promise(r => setTimeout(r, 100)) }      // loops fitted to the tempo
+  async function read(f, mine) { const o = JSON.parse(J ? (await call('read', { i: f })).json : await f.text()); if (!o || o.kind !== 'project') throw 0; let s = {}; try { s = JSON.parse(o.session) || {} } catch (e) {}
     const x = o.extra || {}, obj = k => { try { const v = JSON.parse(x[k]); return v && typeof v === 'object' ? v : {} } catch (e) { return {} } }, user = obj(KIT_USER_KEY);
     Object.keys(user).forEach(n => { if (!DRUM_KITS[n] && Array.isArray(user[n]) && user[n].length === 12) { userKits[n] = user[n]; DRUM_KITS[n] = user[n].map(p => p.drum) } });      // the song's own drum kits play; yours keep their names
-    return { snap: cleanPatch(s.snap), ui: { pre: '', demo: '' }, kits: KITS.map(k => obj(k[0])), fx: o.fx || (mine && mine.fx), arrange: o.arrange || null, rec: o.loops && Array.isArray(o.loops.layers) && o.loops.layers.length ? prjRec(o.loops) : null } }      // songs saved before 23 Dec have no ECHO / REVERB settings: yours are used
+    return { snap: cleanPatch(s.snap), ui: { pre: '', demo: '' }, kits: KITS.map(k => obj(k[0])), fx: o.fx || (mine && mine.fx), arrange: o.arrange || null, rec: J ? (o.loopTags ? { bars: o.loopTags.bars, meta: o.loopTags.layers.map(d => ({ tag: LP_TAGS.includes(d.tag) ? d.tag : '', mute: !!d.mute, solo: !!d.solo, notes: Array.isArray(d.notes) ? d.notes : [], frz: null })) } : null) : o.loops && Array.isArray(o.loops.layers) && o.loops.layers.length ? prjRec(o.loops) : null } }      // songs saved before 23 Dec have no ECHO / REVERB settings: yours are used
   function ui() { const n = list.length, sel = $('sgList'), on = away(); [sel, $('sgPrev'), $('sgNext'), $('sgPlay')].forEach(e => { e.hidden = !n }); [$('sgPrev'), $('sgNext')].forEach(e => { e.disabled = n < 2 }); $('sgBack').hidden = $('sgKeep').hidden = !on; $('sgClose').hidden = on; if (cur >= 0) sel.value = cur; else sel.selectedIndex = -1 }
-  setInterval(() => { if (!bar.hidden) $('sgPlay').textContent = lp.playing || seq.on ? 'STOP' : 'PLAY' }, 200);
+  setInterval(() => { if (!bar.hidden) $('sgPlay').textContent = lp.playing || seqOn() ? 'STOP' : 'PLAY' }, 200);
   async function go(i) {      // skip to song i; a quick second press wins over the first
     if (!list.length) return; want = (i + list.length) % list.length; $('sgList').value = want; ensureAudio(); if (busy) return; if (lp.state !== 'idle' || rec.state !== 'idle' || frzBusy) { say('Finish the recording first.'); ui(); return }
     busy = true; try { while (want !== null) { const n = want; want = null; say('Opening…'); await new Promise(r => setTimeout(r, 0)); let g, mine;
@@ -9817,23 +9832,23 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
       if (want !== null) continue;
       if (!away()) { try { await kv('put', 'mine', grab()); away(true) } catch (e) { say('Your own song could not be put aside (no space in this browser), so nothing was changed.'); break } }
       else if (cur >= 0 && list[cur] && sig && mark() !== sig) list[cur].edit = grab();
-      put(g); cur = n; await ready(); sig = mark(); ui(); if (want === null) { play(); say((n + 1) + ' of ' + list.length) } } } finally { busy = false; ui() } }
-  async function pick(files) { const all = [...files].filter(f => /\.(dub|json)$/i.test(f.name) && (f.webkitRelativePath || '').split('/').length < 3); say('Looking for songs…');      // the folder itself, not the ones inside it
+      await put(g); cur = n; await ready(); sig = mark(); ui(); if (want === null) { play(); say((n + 1) + ' of ' + list.length) } } } finally { busy = false; ui() } }
+  async function pick(files) { const all = J ? [] : [...files].filter(f => /\.(dub|json)$/i.test(f.name) && (f.webkitRelativePath || '').split('/').length < 3); say('Looking for songs…');      // the folder itself, not the ones inside it
     const isSong = async f => { const h = await f.slice(0, 4e5).text(); if (!/"app"\s*:\s*"dub-chords-106"/.test(h)) return false; return /"kind"\s*:\s*"project"/.test(h) || /"kind"\s*:\s*"project"/.test(await f.slice(-4e5).text()) };
-    const ok = []; for (const f of all) try { if (await isSong(f)) ok.push(f) } catch (e) {}
+    const ok = J ? files.map((name, i) => ({ name, file: i, lastModified: -i })) : []; for (const f of J ? [] : all) try { if (await isSong(f)) ok.push(f) } catch (e) {}
     if (!ok.length) { say(list.length ? 'No saved songs in there.' : 'No saved songs in there. Save one first: SOUND > USER > SAVE FILE.'); ui(); return }
     const lost = away() && (cur < 0 || (sig && mark() !== sig)) ? { name: 'Last song you had open', edit: grab() } : null;
-    list = ok.sort((a, b) => b.lastModified - a.lastModified).map(f => ({ file: f, name: f.name.replace(/\.(dub|json)$/i, '').replace(/^dub-chords-project-/, '') })); if (lost) list.push(lost); cur = -1; sig = '';
+    list = ok.sort((a, b) => b.lastModified - a.lastModified).map(f => ({ file: J ? f.file : f, name: f.name.replace(/\.(dub|json)$/i, '').replace(/^dub-chords-project-/, '') })); if (lost) list.push(lost); cur = -1; sig = '';
     const sel = $('sgList'); sel.innerHTML = ''; list.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = s.name; sel.appendChild(o) }); ui(); go(0) }
-  function open() { bar.hidden = false; ui(); if (!list.length) say(away() ? 'Your own song is safe: press MY SONG.' : (folder ? 'Pick a folder with your saved songs.' : 'Pick your saved songs.') + ' Your browser may say “upload”, but nothing leaves this device.') }
+  function open() { bar.hidden = false; ui(); if (!list.length) say(away() ? 'Your own song is safe: press MY SONG.' : (folder ? 'Pick a folder with your saved songs.' : 'Pick your saved songs.') + ' ' + (J ? '' : 'Your browser may say “upload”, but nothing leaves this device.')) }
   btn.onclick = function () { this.blur(); if (bar.hidden) open(); else if (!away()) bar.hidden = true };
-  $('sgPick').onclick = function () { this.blur(); ensureAudio(); inp.value = ''; inp.click() }; inp.onchange = () => { if (inp.files.length) pick(inp.files) };
+  $('sgPick').onclick = function () { this.blur(); ensureAudio(); if (J) { call('pick').then(e => { if (e.names) pick(e.names) }); return } inp.value = ''; inp.click() }; inp.onchange = () => { if (inp.files.length) pick(inp.files) };
   $('sgPrev').onclick = () => go((want ?? cur) - 1); $('sgNext').onclick = () => go((want ?? cur) + 1); $('sgList').onchange = function () { go(+this.value); this.blur() };
-  $('sgPlay').onclick = function () { this.blur(); if (busy) return; if (lp.playing || seq.on) stop(); else play() };
-  $('sgBack').onclick = async function () { this.blur(); if (busy) return; busy = true; try { const g = await kv('get', 'mine'); if (!g) { say('Your song could not be found.'); return } if (cur >= 0 && list[cur] && sig && mark() !== sig) list[cur].edit = grab(); put(g); await ready(); away(false); cur = -1; sig = ''; say('Your song is back.') } catch (e) { say('Your song could not be opened. It is still saved: try again.') } finally { busy = false; ui() } };
+  $('sgPlay').onclick = function () { this.blur(); if (busy) return; if (lp.playing || seqOn()) stop(); else play() };
+  $('sgBack').onclick = async function () { this.blur(); if (busy) return; busy = true; try { const g = await kv('get', 'mine'); if (!g) { say('Your song could not be found.'); return } if (cur >= 0 && list[cur] && sig && mark() !== sig) list[cur].edit = grab(); await put(g); await ready(); away(false); cur = -1; sig = ''; say('Your song is back.') } catch (e) { say('Your song could not be opened. It is still saved: try again.') } finally { busy = false; ui() } };
   $('sgKeep').onclick = function () { this.blur(); if (busy) return; away(false); cur = -1; sig = ''; bar.hidden = true };
   $('sgClose').onclick = () => { bar.hidden = true };
-  if (away()) open();
+  if (!J && away()) open();
   window.SONGS = { go, get cur() { return cur }, get list() { return list }, get busy() { return busy }, away } })();
 
 // ---- plugin bridge hooks (generated) ----
@@ -9927,7 +9942,9 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
   { const ob=setters.bpm; setters.bpm=function(v){ ob(v); if(!window.__INBOUND&&!hostLocked) J.emitEvent('manualBpm',{v:P.bpm}); }; }
   // ARRANGE (24 Dec): the engine holds the song while this window is closed, and says which bar it is on
   J.addEventListener('song',e=>{ const j=e&&e.json||''; if(j==='keep')return; let o=null; try{ o=JSON.parse(j); }catch(x){} ARR.load(o); if(o&&o.open){ window.__songKeep=true; ARR.A.reopen=true; } });
-  window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r]; window.__songBar=e.song;
+  let mstPk=0; lp.mstN={met:{fftSize:512,getFloatTimeDomainData(b){ b.fill(0); b[0]=mstPk; }}};      // MASTER (24 Dec): the engine's strip; its settings live in the DAW song / the app, not in the page
+  J.addEventListener('master',e=>{ let o=null; try{ o=JSON.parse(e.json); }catch(x){} lp.mst=Object.assign({eq:[0,0,0],flt:0,fx:[0,0,0],vol:1,mute:false,pre:false},o||{}); if(e.app)lp.mst.mute=false;      /* the app never opens silent */ lpMstApply(); lpMixUI(); });
+  window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r]; window.__songBar=e.song; mstPk=+e.m||0;
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }
     if(hostLocked&&e.bpm>0&&Math.abs(e.bpm-P.bpm)>=.05) inbound(()=>setters.bpm(Math.round(e.bpm*10)/10)); });
   // DELAY / REVERB pictures (owner 11 Dec: no animation in the plugin): the page's own audio is a silent stand-in, so its level and note times stayed 0.
@@ -9972,7 +9989,8 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
   J.addEventListener('loop',e=>{
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm; lp.ph=e.ph==null?-1:+e.ph;
     if(e.state===2&&!lp.collect)lpHear={}; lp.collect=e.state===2;
-    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:false,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
+    if(e.fresh){ lp.layers.length=0; lpKey='|||||1'; }
+    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:!!LL[lp.layers.length].mute,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
     const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|');
     if(key!==lpKey){ const had=lpKey?+lpKey.split('|')[5]:0; lpKey=key;

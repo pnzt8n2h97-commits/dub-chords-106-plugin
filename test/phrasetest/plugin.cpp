@@ -106,5 +106,38 @@ int pluginChecks()
         lo.undo(); check ("UNDO brings the deleted layer back in its place", lo.count.load() == 3 && lo.layer (2) == second);
         lo.undo(); check ("UNDO again removes the last layer", lo.count.load() == 2);
     }
+    {   // MASTER (24 Dec): the synth alone goes through it, also stopped and without loops; flat = untouched; recording, FREEZE before it; WAV after it; SONGS put loops aside
+        auto tone = [] (std::vector<float>& a, std::vector<float>& b, int& ph, float hz) { for (size_t i = 0; i < a.size(); ++i, ++ph) a[i] = b[i] = .3f * std::sin (6.2831853f * hz * (float) ph / 48000.0f); };
+        auto rms = [] (const std::vector<float>& v) { double e = 0; for (float x : v) e += x * x; return std::sqrt (e / (double) v.size()); };
+        auto set = [] (HostLooper& h, const char* j) { h.setMaster (JSON::parse (j)); };
+        auto h = std::make_unique<HostLooper>(); h->prepare (48000, 512); Thread::sleep (400);
+        int ph = 0; std::vector<float> a (512), b (512), in; bool same = true;
+        auto run = [&] (int blocks, float hz) { for (int k = 0; k < blocks; ++k) { tone (a, b, ph, hz); in = a; h->process (a.data(), b.data(), 512, 0, 120, 4, false); same = same && a == in; } return rms (a) / rms (in); };
+        run (50, 2000); check ("MASTER flat: the synth is untouched, bit for bit", same);
+        set (*h, R"({"vol":0.5})"); check ("MASTER fader works on the synth, no loop, stopped", std::abs (run (50, 2000) - .5) < .02);
+        set (*h, R"({"mute":true})"); check ("MASTER mute silences the synth", run (50, 2000) < 1e-3);
+        set (*h, R"({"flt":-80})"); check ("MASTER filter darkens the synth", run (80, 2000) < .4);
+        set (*h, R"({"fx":[100,0,0]})"); run (150, 2000); set (*h, "{}"); double tail = 0; for (int k = 0; k < 40; ++k) { std::fill (a.begin(), a.end(), 0.f); b = a; h->process (a.data(), b.data(), 512, 0, 120, 4, false); tail = jmax (tail, rms (a)); }
+        std::printf ("master echo tail %.4f\n", tail); check ("MASTER DELAY send: the synth's echo rings on", tail > .005);
+        set (*h, R"({"eq":["x",99,1e99],"fx":[-5,900,0],"vol":77})"); check ("MASTER wild numbers are held back", h->mst.eq[1].load() == 12 && h->mst.sendR.load() == 1 && h->mstVol.load() == 1.25f && h->mst.sendD.load() == 0);
+
+        set (*h, "{}"); std::vector<float> L (96000), R; for (size_t i = 0; i < L.size(); ++i) L[i] = .3f * std::sin (6.2831853f * 2000.0f * (float) i / 48000.0f); R = L;
+        h->addFrozen (L, R, 4, 120, -1); std::vector<float> x, y, dx, dy; h->renderMix (x, y);
+        auto low = [] (const std::vector<float>& v) { double e = 0, o = 0; float z = 0; for (float s : v) { z += .02f * (s - z); e += z * z; o += s * s; } return e / o; };
+        std::vector<float> mixL (96000), mixR; for (size_t i = 0; i < mixL.size(); ++i) mixL[i] = .2f * std::sin (6.2831853f * 2000.0f * (float) i / 48000.0f) + .2f * std::sin (6.2831853f * 100.0f * (float) i / 48000.0f); mixR = mixL;
+        h->addFrozen (mixL, mixR, 4, 120, -1); h->renderMix (x, y); set (*h, R"({"flt":-70})"); h->renderMix (dx, dy);
+        std::printf ("wav low share %.3f -> %.3f\n", low (x), low (dx)); check ("LOOPS WAV goes through MASTER", low (dx) > 2 * low (x));
+        set (*h, "{}");
+        const auto* first = h->layer (0); auto shelf = h->shelve(); check ("SONGS: put aside", shelf.owned.size() == 2);
+        check ("SONGS: no loops", h->unshelve ({}) && h->count.load() == 0 && h->loopLength() == 0);
+        h->addFrozen (L, R, 8, 90, -1); check ("SONGS: your loops come back as they were", h->unshelve (shelf) && h->count.load() == 2 && h->layer (0) == first && h->loopLength() == 4 && h->bpm0.load() == 120);
+
+        auto q = std::make_unique<DubChordsProcessor> (true); q->setPlayConfigDetails (0, 2, 48000, 512); q->prepareToPlay (48000, 512);
+        std::vector<float> p1, p2, s1, s2; double be = 0, te = 0; q->freezeCopy()->renderFreeze (0, p1, s1, be, te);
+        q->setMaster (R"({"vol":0.25,"flt":-60})"); q->songMine = "{\"a\":1}"; q->freezeCopy()->renderFreeze (0, p2, s2, be, te);
+        std::printf ("freeze %.4f, with MASTER down %.4f\n", rms (p1), rms (p2)); check ("FREEZE takes the sound before MASTER", std::abs (rms (p2) / rms (p1) - 1) < .05);
+        MemoryBlock st; q->getStateInformation (st); auto z = std::make_unique<DubChordsProcessor> (true); z->setStateInformation (st.getData(), (int) st.getSize());
+        check ("MASTER and your own song are saved with the DAW song", z->looper.mstVol.load() == .25f && z->looper.mst.flt.load() == -60 && z->songMine == q->songMine);
+    }
     return bad;
 }

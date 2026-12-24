@@ -519,6 +519,8 @@ void DubChordsProcessor::getStateInformation (juce::MemoryBlock& dest)
     state.setProperty ("presetName", presetName, nullptr);
     state.setProperty ("synthSweep", (double) getSynthSweep(), nullptr);
     state.setProperty ("inScale", getInScale(), nullptr);
+    state.setProperty ("master", mstJson, nullptr);
+    if (songMine.isNotEmpty()) state.setProperty ("songMine", songMine, nullptr);      // closed while skipping through SONGS: your own sound + pattern are still there (loops are never in the state)
     state.setProperty ("stateVersion", 1, nullptr);   // bump when the saved layout changes; older versions load by param ID
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
 }
@@ -540,6 +542,8 @@ void DubChordsProcessor::setStateInformation (const void* data, int size)
             if (state.hasProperty ("drumName")) drumName = state.getProperty ("drumName").toString();
             setSynthSweep (state.hasProperty ("synthSweep") ? (float) (double) state.getProperty ("synthSweep") : -1.0f);
             setInScale ((bool) state.getProperty ("inScale", false));      // an older song: off, as it sounded
+            songMine = state.getProperty ("songMine").toString();
+            setMaster (state.getProperty ("master").toString());      // an older song: flat
             rebuildPatterns();
             apvts.replaceState (state);
             presetName = state.getProperty ("presetName").toString();      // an older song: blank, as before
@@ -553,6 +557,7 @@ std::unique_ptr<DubChordsProcessor> DubChordsProcessor::freezeCopy()
     juce::MemoryBlock st; getStateInformation (st);
     auto c = std::make_unique<DubChordsProcessor> (true);
     c->setStateInformation (st.getData(), (int) st.getSize());
+    c->setMaster ({});      // a frozen loop goes through MASTER when it plays: baked in here it would count twice
     c->apvts.getParameter ("seqOn")->setValueNotifyingHost (1.0f);      // the pattern plays in the copy even when it is stopped here
     c->seqWas.store (0);                                                  // ... from its first block (a restored state waits for PLAY otherwise)
     c->manualBpm.store (manualBpm.load());

@@ -38,6 +38,8 @@ public:
                 { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); o->setProperty ("app", proc.appMidi != nullptr); o->setProperty ("midiWait", proc.appMidi != nullptr && ! proc.appMidi->isOpen()); midiVer = -1; web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE + PASTE LINK
                 { auto* o = new juce::DynamicObject(); o->setProperty ("json", proc.songJson); web->emitEventIfBrowserIsVisible ("song", juce::var (o)); }
+                { auto* o = new juce::DynamicObject(); o->setProperty ("json", proc.mstJson); o->setProperty ("app", proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone); web->emitEventIfBrowserIsVisible ("master", juce::var (o)); }
+                { auto* o = new juce::DynamicObject(); o->setProperty ("on", proc.songMine.isNotEmpty()); web->emitEventIfBrowserIsVisible ("songsMine", juce::var (o)); }
                 pushLoop (true); pushWaves (true); upTicks = 0;
             })
             .withEventListener ("song", [this] (juce::var v)      // ARRANGE: the song as rows of 0 / 1 per bar + the page's own copy of it
@@ -45,6 +47,8 @@ public:
                 juce::StringArray rows; if (auto* a = v.getProperty ("rows", {}).getArray()) for (auto& r : *a) rows.add (r.toString());
                 proc.looper.setSong ((int) v.getProperty ("len", 0), (int) v.getProperty ("bars", 4), rows); proc.songJson = v.getProperty ("json", {}).toString();
             })
+            .withEventListener ("loopMaster", [this] (juce::var v) { proc.setMaster (v.getProperty ("json", {}).toString()); })      // the MASTER strip (24 Dec)
+            .withEventListener ("songs", [this] (juce::var v) { songs (v); })
             .withEventListener ("songSeek", [this] (juce::var v) { proc.looper.seekSong ((int) v.getProperty ("bar", 0)); })
             .withEventListener ("note", [this] (juce::var v)
             {
@@ -423,7 +427,74 @@ private:
             });
         });
     }
-    void pushLoop (bool force)
+    // SONGS (24 Dec): the page asks, this answers with 'songsRe' {id}. Files are read here; a file's loops wait in songFileLoops until 'put'.
+    void songs (const juce::var& v)
+    {
+        const int id = v.getProperty ("id", 0); const auto op = v.getProperty ("op", {}).toString(); auto& lo = proc.looper;
+        auto answer = [this, id] (std::function<void (juce::DynamicObject&)> fill, bool err = false)
+        { auto* o = new juce::DynamicObject(); o->setProperty ("id", id); if (err) o->setProperty ("err", true); if (fill) fill (*o); web->emitEventIfBrowserIsVisible ("songsRe", juce::var (o)); };
+        if (op == "keep") proc.songLoops[v.getProperty ("key", {}).toString()] = lo.shelve();
+        else if (op == "mine") { proc.songMine = v.getProperty ("json", {}).toString(); answer (nullptr); }
+        else if (op == "mineGet") answer ([this] (juce::DynamicObject& o) { o.setProperty ("b64", juce::Base64::toBase64 (proc.songMine)); });      // b64: JUCE escapes long text with many quotes very slowly (7 s for one real song)
+        else if (op == "put")
+        {
+            const auto key = v.getProperty ("key", {}).toString(); bool ok = true;
+            if ((bool) v.getProperty ("none", false)) ok = lo.unshelve ({});
+            else if (key.isNotEmpty()) { const auto it = proc.songLoops.find (key); ok = lo.unshelve (it != proc.songLoops.end() ? it->second : HostLooper::Shelf()); }      // not found (closed and opened again): no loops
+            else { ok = lo.unshelve ({}); lo.loadLoops (songFileLoops); songFileLoops = juce::var(); }
+            lo.setSong (0, 4, {}); proc.songJson.clear();
+            pushLoop (true, true); pushWaves (true); answer (nullptr, ! ok);
+        }
+        else if (op == "read")
+        {
+            const int i = v.getProperty ("i", -1); juce::var o;
+            if (i >= 0 && i < songFiles.size()) if (auto in = songFiles.getReference (i).createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress))) o = juce::JSON::parse (in->readEntireStreamAsString());
+            auto* d = o.getDynamicObject(); if (d == nullptr) { answer (nullptr, true); return; }
+            songFileLoops = o.getProperty ("loops", {}); d->removeProperty ("loops");
+            if (auto* ls = songFileLoops.getProperty ("layers", {}).getArray(); ls != nullptr && ! ls->isEmpty())
+            {   // the page gets the names and switches, never the audio
+                juce::Array<juce::var> t;
+                for (auto& l : *ls) { auto* e = new juce::DynamicObject(); for (auto* k : { "tag", "mute", "solo", "notes" }) e->setProperty (k, l.getProperty (k, {})); t.add (juce::var (e)); }
+                auto* m = new juce::DynamicObject(); m->setProperty ("bars", songFileLoops.getProperty ("bars", 4)); m->setProperty ("layers", t); d->setProperty ("loopTags", juce::var (m));
+            }
+            const auto text = juce::JSON::toString (o, true); answer ([&text] (juce::DynamicObject& r) { r.setProperty ("b64", juce::Base64::toBase64 (text)); });
+        }
+        else if (op == "pick")
+        {
+           #if JUCE_IOS || JUCE_ANDROID
+            const int flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems;
+            chooser = std::make_unique<juce::FileChooser> ("Choose your saved songs", juce::File(), "*.dub;*.json");
+           #else
+            const int flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories;
+            chooser = std::make_unique<juce::FileChooser> ("Choose the folder with your saved songs", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory));
+           #endif
+            chooser->launchAsync (flags, [this, answer] (const juce::FileChooser& fc) { songsFrom (fc.getURLResults(), answer); });
+        }
+    }
+    template <typename Answer> void songsFrom (const juce::Array<juce::URL>& picked, Answer answer)      // a folder, or the files themselves (iPhone)
+    {
+        juce::Array<juce::URL> all;
+        for (auto& u : picked)
+        {
+            if (! u.isLocalFile() || ! u.getLocalFile().isDirectory()) { all.add (u); continue; }
+            auto fs = u.getLocalFile().findChildFiles (juce::File::findFiles, false, "*.dub;*.json");      // the folder itself, not the ones inside it
+            std::sort (fs.begin(), fs.end(), [] (const juce::File& a, const juce::File& b) { return a.getLastModificationTime() > b.getLastModificationTime(); });
+            for (auto& f : fs) all.add (juce::URL (f));
+        }
+        if (picked.isEmpty()) { answer (nullptr); return; }      // cancelled: nothing changes
+        songFiles.clear(); juce::Array<juce::var> names;
+        for (auto& u : all)      // saved songs only: the marks are in the first or last part of the file
+            if (auto in = u.createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)))
+            {
+                juce::MemoryBlock b; in->readIntoMemoryBlock (b); const char* p = static_cast<const char*> (b.getData()); const size_t n = b.getSize(), k = juce::jmin (n, (size_t) 400000);
+                auto part = juce::String::fromUTF8 (p, (int) k) + juce::String::fromUTF8 (p + (n - k), (int) k); part = part.removeCharacters (" \t\r\n");
+                if (part.contains ("\"app\":\"dub-chords-106\"") && part.contains ("\"kind\":\"project\"")) { songFiles.add (u); names.add (u.isLocalFile() ? u.getLocalFile().getFileName() : juce::URL::removeEscapeChars (u.getFileName())); }
+            }
+        answer ([&names] (juce::DynamicObject& o) { o.setProperty ("names", names); });
+    }
+    juce::Array<juce::URL> songFiles; juce::var songFileLoops;
+
+    void pushLoop (bool force, bool fresh = false)      // fresh: other loops than before (SONGS), the page builds its strips anew
     {
         auto& lo = proc.looper;
         const int st = lo.state.load(), n = lo.count.load(), seq = lo.msgSeq.load(); const float ps = lo.pos.load();
@@ -442,7 +513,7 @@ private:
             e->setProperty ("eq", eq); e->setProperty ("fx", fx); e->setProperty ("flt", (double) ly->strip.flt.load());      // the page shows the strips as the plugin has them (after the editor reopens)
             ls.add (juce::var (e));
         }
-        o->setProperty ("layers", ls);
+        o->setProperty ("layers", ls); if (fresh) o->setProperty ("fresh", true);
         web->emitEventIfBrowserIsVisible ("loop", juce::var (o));
     }
     // strip waveforms to the page ('loopWave'): every layer's peaks (0..100), sent again whenever the set of layers changes (new take, undo, clear, page reload)
@@ -568,7 +639,7 @@ private:
         }
         pushLoop (false); pushWaves (false); proc.looper.purge();      // waves after 'loop': the page makes the layers there
         { const int nl = proc.looper.count.load();      // strip meters (21 Nov): each layer's peak after its fader since the last tick
-          if (nl > 0) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); float fe = 0, fr = 0, fc = 0; proc.looper.takeFxPeaks (fe, fr, fc); juce::Array<juce::var> fxp; fxp.add ((double) fe); fxp.add ((double) fr); fxp.add ((double) fc); o->setProperty ("fx", fxp); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
+          if (nl > 0 || proc.looper.mstSends()) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); float fe = 0, fr = 0, fc = 0; proc.looper.takeFxPeaks (fe, fr, fc); juce::Array<juce::var> fxp; fxp.add ((double) fe); fxp.add ((double) fr); fxp.add ((double) fc); o->setProperty ("fx", fxp); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
         { const int sr2 = proc.takeSeqRec(); if (sr2 >= 0) { auto* o = new juce::DynamicObject(); o->setProperty ("go", sr2 == 1); web->emitEventIfBrowserIsVisible ("seqrec", juce::var (o)); } }
@@ -585,7 +656,7 @@ private:
               lastPlLo = lo; lastPlHi = hi;
               juce::Array<juce::var> ns; for (int k = 0; k < 128; ++k) if ((k < 64 ? lo : hi) >> (k & 63) & 1) ns.add (k);
               auto* o = new juce::DynamicObject(); o->setProperty ("notes", ns); web->emitEventIfBrowserIsVisible ("played", juce::var (o)); } }
-        { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); o->setProperty ("bpm", proc.manualBpm.load()); o->setProperty ("host", proc.hostLock.load()); o->setProperty ("song", (double) proc.looper.songPos.load()); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
+        { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); o->setProperty ("bpm", proc.manualBpm.load()); o->setProperty ("host", proc.hostLock.load()); o->setProperty ("song", (double) proc.looper.songPos.load()); o->setProperty ("m", (double) proc.looper.mst.peak.exchange (0.0f)); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
         { juce::Array<juce::var> wv; const int w = proc.scopePos.load();      // SCOPE: the newest samples as bytes (128 = silence), the form the page's scope draws
           for (int k = 0; k < proc.scopeLen; ++k) wv.add (juce::jlimit (0, 255, juce::roundToInt (128.0f + 128.0f * proc.scope[(w + k) % proc.scopeLen].load())));
           auto* o = new juce::DynamicObject(); o->setProperty ("w", wv); web->emitEventIfBrowserIsVisible ("scope", juce::var (o)); }
