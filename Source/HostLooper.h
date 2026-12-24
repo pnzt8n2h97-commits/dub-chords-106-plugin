@@ -44,6 +44,7 @@ public:
         std::atomic<double> pbpm { 0 };               // the tempo cur was made for (the original's tempo when cur is nullptr)
         std::shared_ptr<Buf> curOwner;                // guarded by HostLooper::lock
         Buf* active = nullptr; Buf* prev = nullptr; int xfLeft = 0;   // audio thread only: the swap crossfade
+        float songG = 1.0f;                            // audio thread only: ARRANGE's on / off gain
     };
 
     // status, read by the editor
@@ -56,7 +57,7 @@ public:
     std::atomic<float> pos { 0 };
     std::atomic<float> playPos { -1 };   // 0..1 through the playing loop (-1 = not playing): the page's waveform playhead
     void setPattern (double origin, double beats) { patOrg = origin; patBeats = beats; }   // audio thread: the running sequencer pattern (beats 0 = none)
-    void clockReset() { originPpq = 0; }                                                    // audio thread: our own clock went back to 0
+    void clockReset() { originPpq = 0; songOrg = 0; }                                                    // audio thread: our own clock went back to 0
     void userPlay (bool on) { autoStopped.store (false); playing.store (on); }               // the page's loop PLAY / STOP
     void transport (bool hostPlays, bool inDaw, bool ownRan)                                // audio thread: the host's transport started or stopped
     {
@@ -79,6 +80,7 @@ public:
     void setDelay (DubDelay::Settings s)       // audio thread, every block: tempo from the synth's settings, the rest is the loops' own ECHO (owner 14 Dec: separate from the synth's delay again)
     {
         s.div = echoDiv.load(); s.divR = 0; s.mode = echoMode.load(); s.fb = echoFb.load(); s.tone = echoTone.load(); s.hp = 180; s.spreadMs = 0; s.width = echoWidth.load();
+        { static constexpr double partner[6] = { 3, .75, 1, .75, 2.0 / 3.0, .375 }; s.rBeats = s.mode == 1 ? partner[s.div] : 0; }      // STEREO: the right ear plays a partner rhythm (web LP_ECHO_R, owner 22 Dec)
         fx.setDelay (s, loopThrow.load());
     }
 
@@ -270,6 +272,21 @@ public:
         publish (i);
         return true;
     }
+    // ARRANGE (web, 22 Dec): the song = which loop sounds on which bar. Each loop gets an on / off gain before its strip, so the mixer keeps working and echo tails ring on.
+    // rows[i] = '1' / '0' per bar for layer i; len 0 = no song, every loop plays. Message thread. shortcut: 64 loops x 128 bars (the page's limit is 128 bars); loops above 64 always play.
+    void setSong (int len, int loopBars, const juce::StringArray& rows)
+    {
+        songBars.store (juce::jmax (1, loopBars));
+        for (int i = 0; i < kSongRows; ++i)
+        {
+            uint64_t w[2] = { 0, 0 }; const juce::String r = i < rows.size() ? rows[i] : juce::String();
+            for (int b = 0; b < juce::jmin (128, r.length()); ++b) if (r[b] == '1') w[b >> 6] |= uint64_t (1) << (b & 63);
+            songBits[i][0].store (w[0]); songBits[i][1].store (w[1]);
+        }
+        songLen.store (juce::jlimit (0, 128, len));
+    }
+    void seekSong (int bar) { songSeek.store (juce::jlimit (0, 127, bar)); }      // PLAY SONG / a click on the bar numbers
+    std::atomic<float> songPos { -1 };                                            // the bar the song is on (-1 = not playing), for the page's playhead
     double loopLength() const { return count.load() > 0 ? loopBeats : 0.0; }      // message thread: the loop in beats (0 = no loop yet)
     void setLayer (int i, float v, bool m)
     {
@@ -287,6 +304,63 @@ public:
     }
     // the strip meter: the biggest peak (after the fader) since the last call
     float takePeak (int i) { const juce::ScopedLock sl (lock); return i >= 0 && i < count.load() && i < (int) owned.size() ? owned[(size_t) i]->strip.peak.exchange (0.0f) : 0.0f; }
+    // the echo / reverb / comp returns with the live settings, for a render (its reverb is loaded on a background thread: wait for it)
+    std::unique_ptr<loopmix::SendFx> offlineFx (int B)
+    {
+        auto f = std::make_unique<loopmix::SendFx>(); f->ds = fx.ds; f->prepare (sr, B); f->setDelay (fx.ds, false); setFxParams (*f);
+        std::vector<float> c0 ((size_t) B, 0.0f), c1 ((size_t) B, 0.0f), cl ((size_t) B), cr ((size_t) B), z0 ((size_t) B, 0.0f), z1 ((size_t) B, 0.0f), z2 ((size_t) B, 0.0f), z3 ((size_t) B, 0.0f), o0 ((size_t) B), o1 ((size_t) B);
+        for (int t = 0; t < 600 && f->irLength() == 0; ++t) { std::fill (z2.begin(), z2.end(), 0.0f); std::fill (z3.begin(), z3.end(), 0.0f); std::fill (c0.begin(), c0.end(), 0.0f); std::fill (c1.begin(), c1.end(), 0.0f); f->process (z0.data(), z1.data(), z2.data(), z3.data(), c0.data(), c1.data(), o0.data(), o1.data(), 64, bpm0.load()); juce::Thread::sleep (5); }      // the convolver loads its IR on a background thread
+        f->reset();
+        return f;
+    }
+    // WAV of the ARRANGE song (message thread, idle): every loop on its own bars through its strip, the returns once over the whole song, then their tail until it is silent (8 s at most).
+    bool renderSong (const juce::StringArray& rows, int loopBars, std::vector<float>& L, std::vector<float>& R)
+    {
+        if (state.load() != Idle) return false;
+        std::vector<std::shared_ptr<Layer>> snap;
+        { const juce::ScopedLock sl (lock); for (int i = 0; i < count.load() && i < (int) owned.size(); ++i) snap.push_back (owned[(size_t) i]); }
+        int end = 0; for (int i = 0; i < juce::jmin (rows.size(), (int) snap.size()); ++i) end = juce::jmax (end, juce::jmin (128, rows[i].lastIndexOfChar ('1') + 1));
+        if (snap.empty() || end == 0) return false;
+        const int N = snap[0]->N, B = 2048; const double bar = N / (double) juce::jmax (1, loopBars); const int S = (int) std::lround (end * bar), T = S + (int) (8 * sr);
+        L.assign ((size_t) T, 0.0f); R.assign ((size_t) T, 0.0f);
+        struct Lane { Layer* l; std::vector<char> on; std::unique_ptr<loopmix::StripDsp> d; float g; }; std::vector<Lane> lanes;
+        for (int i = 0; i < juce::jmin (rows.size(), (int) snap.size()); ++i)
+        {
+            if (snap[(size_t) i]->mute.load() || ! rows[i].containsChar ('1')) continue;
+            Lane a { snap[(size_t) i].get(), std::vector<char> ((size_t) end, 0), std::make_unique<loopmix::StripDsp>(), 0.0f };
+            for (int b = 0; b < juce::jmin (end, rows[i].length()); ++b) a.on[(size_t) b] = rows[i][b] == '1';
+            a.g = a.on[0] ? 1.0f : 0.0f; lanes.push_back (std::move (a));
+        }
+        if (lanes.empty()) return false;
+        auto f = offlineFx (B); const float step = (float) (1.0 / (.005 * sr)); const double look = .006 * sr;
+        std::vector<float> v[8]; for (auto& x : v) x.assign ((size_t) B, 0.0f); std::vector<float> a ((size_t) B), b ((size_t) B);
+        for (int o = 0; o < T; o += B)
+        {
+            const int m = juce::jmin (B, T - o); for (auto& x : v) std::fill (x.begin(), x.end(), 0.0f);
+            for (auto& q : lanes)
+            {
+                const Layer& l = *q.l; bool on = false;
+                for (int i = 0; i < m; ++i)
+                {
+                    const int t = o + i; if ((i & 15) == 0) on = t + look < S && q.on[(size_t) juce::jmin (end - 1, (int) ((t + look) / bar))];
+                    q.g = juce::jlimit (0.0f, 1.0f, q.g + (on ? step : -step)); const int k = t % N;
+                    a[(size_t) i] = k < l.N ? l.d[0][(size_t) k] * q.g : 0.0f; b[(size_t) i] = k < l.N ? l.d[1][(size_t) k] * q.g : 0.0f;
+                }
+                q.d->process (l.strip, sr, a.data(), b.data(), m, false);
+                const float vol = l.vol.load(), sg = l.strip.pre.load() ? 1.0f : vol, sd = l.strip.sendD.load() * sg, sv = l.strip.sendR.load() * sg, sc = l.strip.sendC.load() * sg;
+                for (int i = 0; i < m; ++i)
+                {
+                    const size_t z = (size_t) i; const float x = a[z], y = b[z];
+                    v[0][z] += x * sd; v[1][z] += y * sd; v[2][z] += x * sv; v[3][z] += y * sv; v[4][z] += x * sc; v[5][z] += y * sc; v[6][z] += x * vol; v[7][z] += y * vol;
+                }
+            }
+            f->process (v[0].data(), v[1].data(), v[2].data(), v[3].data(), v[4].data(), v[5].data(), v[6].data(), v[7].data(), m, bpm0.load());
+            std::copy (v[6].begin(), v[6].begin() + m, L.begin() + o); std::copy (v[7].begin(), v[7].begin() + m, R.begin() + o);
+        }
+        float pk = 0; for (int i = 0; i < T; ++i) pk = juce::jmax (pk, std::abs (L[(size_t) i]), std::abs (R[(size_t) i]));
+        int e = T; while (e > S && std::abs (L[(size_t) e - 1]) < pk * 3e-4f && std::abs (R[(size_t) e - 1]) < pk * 3e-4f) --e;
+        L.resize ((size_t) e); R.resize ((size_t) e); return true;
+    }
     // WAV mix export (message thread, idle): every audible layer through its EQ / FILTER (two loops in, the second out, so the filters are already running
     // at the seam), times its fader; the sends through a fresh delay + reverb over three loops, the last one out (the tails wrap round like they do live).
     bool renderMix (std::vector<float>& L, std::vector<float>& R)
@@ -313,10 +387,7 @@ public:
         if (! any) return false;
         if (sends)
         {
-            auto f = std::make_unique<loopmix::SendFx>(); f->ds = fx.ds; f->prepare (sr, B); f->setDelay (fx.ds, false); setFxParams (*f);
-            std::vector<float> c0 ((size_t) B, 0.0f), c1 ((size_t) B, 0.0f), cl ((size_t) B), cr ((size_t) B), z0 ((size_t) B, 0.0f), z1 ((size_t) B, 0.0f), z2 ((size_t) B, 0.0f), z3 ((size_t) B, 0.0f), o0 ((size_t) B), o1 ((size_t) B);
-            for (int t = 0; t < 600 && f->irLength() == 0; ++t) { std::fill (z2.begin(), z2.end(), 0.0f); std::fill (z3.begin(), z3.end(), 0.0f); std::fill (c0.begin(), c0.end(), 0.0f); std::fill (c1.begin(), c1.end(), 0.0f); f->process (z0.data(), z1.data(), z2.data(), z3.data(), c0.data(), c1.data(), o0.data(), o1.data(), 64, bpm0.load()); juce::Thread::sleep (5); }      // the convolver loads its IR on a background thread
-            f->reset();
+            auto f = offlineFx (B); std::vector<float> cl ((size_t) B), cr ((size_t) B);
             std::vector<float> dl ((size_t) B), dr ((size_t) B), rl ((size_t) B), rr ((size_t) B), ol ((size_t) B), orr ((size_t) B);
             for (int pass = 0; pass < 3; ++pass)
                 for (int o = 0; o < N; o += B)
@@ -373,7 +444,7 @@ public:
             return;
         }
         const int cnt = count.load (std::memory_order_acquire);
-        const double pps = tempo / 60.0 / sr;
+        const double pps = tempo / 60.0 / sr; const bool began = ! wasPlaying;
         int from = 0, pubAt = -1; Layer* pub = nullptr; double pubBeats = 0.0;
 
         // PLAY ALWAYS GOES BACK TO 1 (owner 18 Nov: the loop "resumed" mid phrase when GarageBand played from elsewhere): when the host starts playing,
@@ -399,7 +470,17 @@ public:
                     if (st == Armed) beatsLeft = -1.0e30;                          // an armed layer counts in to the new phrase start
                 }
             }
+            if (restart) songOrg = originPpq;                                      // a song starts at its bar 1 with the phrase
         }
+        const int sLen = songLen.load(); const double sBar = loopBeats / songBars.load();      // beats in one bar of the song
+        if (const int to = songSeek.load(); to >= 0 && cnt > 0 && st == Idle && sBar > 0)
+        {   // at once when the app is on its own; with a pattern or a DAW running, on the next bar line so everything stays together
+            const bool grid = ! freeClock.load() || patBeats > 0;
+            double at = ppq0; if (grid) { double d = std::fmod (ppq0 - originPpq, sBar); if (d < 0) d += sBar; at = ppq0 + (d < 1e-6 ? 0.0 : sBar - d); }
+            if (grid ? at < ppq0 + n * pps : began || songDip) { originPpq = songOrg = at - to * sBar; recOrigin.store (originPpq); waitStart = false; songDip = false; songSeek.store (-1); for (int k = 0; k < cnt; ++k) slots[(size_t) k]->songG = 0; }
+            else if (! grid) songDip = true;      // one block to fade out, then it jumps: no click
+        }
+        songPos.store (sLen > 0 && playing.load() && cnt > 0 ? (float) (wrapSong ((ppq0 - songOrg) / sBar, sLen)) : -1.0f);
 
         if (st == Armed)
         {
@@ -466,13 +547,14 @@ public:
             double p0 = std::fmod (ppq0 + m0 * pps - originPpq, loopBeats); if (p0 < 0) p0 += loopBeats;      // beats into the loop at sample m0
             const bool canMix = n <= cap; bool anySend = false;
             if (canMix) for (auto* v : { &sdL, &sdR, &srL, &srR, &scL, &scR }) std::fill (v->begin(), v->begin() + n, 0.0f);
-            auto one = [&] (Layer* l, int from, double beats)      // one layer: its buffer -> EQ + FILTER -> fader -> out, and into the sends
+            auto one = [&] (Layer* l, int row, int from, double beats)      // one layer: its buffer -> EQ + FILTER -> fader -> out, and into the sends
             {
                 if (l->mute.load()) return;
                 const float g = l->vol.load();
                 if (! canMix) { mixLayer (l, L, R, n, from, beats, pps, g); return; }      // a block bigger than prepared for: no mixer this block
                 std::fill (tL.begin(), tL.begin() + n, 0.0f); std::fill (tR.begin(), tR.begin() + n, 0.0f);
                 mixLayer (l, tL.data(), tR.data(), n, from, beats, pps, 1.0f);
+                songGate (l, row, from, n, ppq0, pps, sBar, sLen);
                 l->dsp.process (l->strip, sr, tL.data(), tR.data(), n);
                 const float sg = l->strip.pre.load (std::memory_order_relaxed) ? 1.0f : g, sd = l->strip.sendD.load (std::memory_order_relaxed) * sg, sv = l->strip.sendR.load (std::memory_order_relaxed) * sg, sc = l->strip.sendC.load (std::memory_order_relaxed) * sg; float pk = 0;      // PRE: the sends ignore the fader
                 const float dry = anySolo.load (std::memory_order_relaxed) ? 0.0f : 1.0f;      // owner 15 Dec: no DRY / WET, the returns are 100 % wet; a soloed return = only the effects      // DRY / WET: right fades the loops' own sound, their sends stay
@@ -487,8 +569,8 @@ public:
                 anySend = anySend || sd > 0 || sv > 0 || sc > 0;
             };
             playPos.store (m0 < n ? (float) (p0 / loopBeats) : -1.0f);
-            if (m0 < n) for (int k = 0; k < cnt; ++k) one (slots[(size_t) k], m0, p0);
-            if (pub && pubAt < n) one (pub, pubAt, pubBeats);
+            if (m0 < n) for (int k = 0; k < cnt; ++k) one (slots[(size_t) k], k, m0, p0);
+            if (pub && pubAt < n) one (pub, cnt, pubAt, pubBeats);
             if (canMix)
             {
                 if (anySend) fxTail = 1;      // something is sent: the effects run
@@ -529,6 +611,8 @@ public:
     }
 
 private:
+    static constexpr int kSongRows = 64; std::atomic<uint64_t> songBits[kSongRows][2] {}; std::atomic<int> songLen { 0 }, songBars { 4 }, songSeek { -1 };
+    double songOrg = 0; bool songDip = false;      // audio thread: host PPQ of the song's bar 1; fading out before a jump
     static constexpr int kMax = 1024;
 public:
     const std::atomic<uint64_t>* noteCounter = nullptr;   // DubSynth::notesStarted (set by the processor)
@@ -541,6 +625,24 @@ private:
         for (int ch = 0; ch < 2; ++ch) for (int k = 0; k < tailLen; ++k) r->d[ch][(size_t) (k % N)] += r->d[ch][(size_t) (N + k)];   // the tail rings into the start of the loop
     }
     // plays one layer from sample `from` of the block; beats = position in the loop (in beats) at that sample. Reads its current buffer (stretched or the original);
+    static double wrapSong (double b, int len) { b = std::fmod (b, (double) len); return b < 0 ? b + len : b; }
+    // the loop's on / off gain over tL / tR: 5 ms ramps that end right before the bar line, so the first hit of a bar is whole
+    void songGate (Layer* l, int row, int from, int n, double ppq0, double pps, double barB, int len)
+    {
+        const bool song = len > 0 && row < kSongRows; if (! song && ! songDip && l->songG >= 1.0f) return;
+        const float step = (float) (1.0 / (.005 * sr)); const double look = .006 * sr * pps; float g = l->songG; bool on = true;
+        for (int j = from; j < n; ++j)
+        {
+            if (((j - from) & 15) == 0)
+            {
+                on = ! songDip;
+                if (on && song) { const int b = juce::jlimit (0, len - 1, (int) wrapSong ((ppq0 + j * pps + look - songOrg) / barB, len)); on = (songBits[row][b >> 6].load (std::memory_order_relaxed) >> (b & 63)) & 1; }
+            }
+            g = juce::jlimit (0.0f, 1.0f, g + (on ? step : -step));
+            tL[(size_t) j] *= g; tR[(size_t) j] *= g;
+        }
+        l->songG = g;
+    }
     // when a new stretched buffer has just been published, the old and new ones are crossfaded over 30 ms.
     void mixLayer (Layer* l, float* L, float* R, int n, int from, double beats, double pps, float g)
     {

@@ -50,9 +50,12 @@ public:
     juce::String patchGroove, patchSeq, patchView;
     juce::String drumName;          // the drum / kit picked in the page's Drums tab, saved so a reopened song shows it
     juce::String presetName;        // the patch the sound came from (page's patch list or the host's program), cleared by an edit; saved so a reopened window / song shows it
+    juce::String songJson;          // the page's ARRANGE song, kept while the window is closed ("keep" = a project file was opened: the page has its own)
     juce::String drumProgJson;      // the Voice drum / kit the page sent (DrumVoice.h); saved with the song
     void setSynthSweep (float v) { synth.synthSweep.store (v); }
     void setSlotQueue (int k) { synth.slotQueue.store (k); }
+    void setInScale (bool on) { synth.inScale.store (on); }
+    bool getInScale() const { return synth.inScale.load(); }
     float getSynthSweep() const { return synth.synthSweep.load(); }
     void setDrumProgJson (const juce::String& j) { drumProgJson = j; synth.setDrumProgram (dvoice::parseProgram (j)); }
     void rebuildPatterns();
