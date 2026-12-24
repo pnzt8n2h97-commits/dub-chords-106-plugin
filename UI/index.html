@@ -1514,7 +1514,7 @@ html body .sstep.held[data-s="0"] .spad{background:linear-gradient(#a9532a,#9344
 html body .sstep.held[data-s="0"]:not(:has(+ .sstep.held[data-s="0"])) .spad{border-radius:0 5px 5px 0}
 html body .sstep.hold:has(+ .sstep.held[data-s="0"]) .spad{border-top-right-radius:0;border-bottom-right-radius:0}
 </style>
-<style>#hapticBtn{flex:none;align-self:center;height:31px;padding:0 8px;font-size:10px;font-weight:700;letter-spacing:.04em;color:#9aa0a8;background:none;border:1px solid #3a434a;border-radius:9px}#hapticBtn.on{color:#1b1d21;background:#f08a62;border-color:#f08a62}html.phone .seqtop>#hapticBtn{order:26}</style></head>
+<style>#hapticBtn{flex:none;min-width:58px;align-self:center;height:31px;padding:0 8px;font-size:10px;font-weight:700;letter-spacing:.04em;color:#9aa0a8;background:none;border:1px solid #3a434a;border-radius:9px}#hapticBtn.on{color:#1b1d21;background:#f08a62;border-color:#f08a62}html.phone .seqtop>#hapticBtn{order:26}</style></head>
 <body>
 <div id="start" style="display:none">CLICK / TAP TO START</div>
 <div id="rotateHint">Turn your phone sideways for a bigger keyboard<span style="color:var(--dim)"> (tap to dismiss)</span></div>
@@ -3645,8 +3645,8 @@ function kitPads(kit){ const ed=kitEdits[kit]; if(ed)return ed;
 // what the AU / VST plays for the drum in use (its page sends this as 'drumProg'; unused on the web): one Voice drum, or a kit's 12 pads, as plain data
 function drumProg(){ const n=drumVoice; if(!n)return null;
   if(DRUM_KITS[n]){ const pads=kitPads(n), solo=pads.some(p=>p.solo);
-    return {kit:true,pads:pads.map(p=>{ const v=p.voice||DRUM_VOICE[p.drum]; return {v,lvl:p.lvl,tune:p.tune,decay:p.decay,tone:p.tone,pan:p.pan,vs:p.vs,ds:p.ds||0,rs:p.rs||0,on:!p.mute&&(!solo||p.solo),choke:p.choke!==undefined?p.choke:(v&&v.choke||'')}; })}; }
-  return DRUM_VOICE[n]?{kit:false,v:dvGet(n)}:null; }
+    return {kit:true,pads:pads.map(p=>{ const v=p.voice||DRUM_VOICE[p.drum]; return {kick:/Kick/.test(p.drum),v,lvl:p.lvl,tune:p.tune,decay:p.decay,tone:p.tone,pan:p.pan,vs:p.vs,ds:p.ds||0,rs:p.rs||0,on:!p.mute&&(!solo||p.solo),choke:p.choke!==undefined?p.choke:(v&&v.choke||'')}; })}; }
+  return DRUM_VOICE[n]?{kit:false,kick:/Kick/.test(n),v:dvGet(n)}:null; }
 function kitHasSample(kit){ return !!DRUM_KITS[kit]&&kitPads(kit).some(p=>DRUM_SAMPLE_PRESETS[p.drum]||p.voice&&p.voice.sample); }
 function kitHit(kit,midi,t,vel){
   const i=((midi%12)+12)%12, pads=kitPads(kit), p=pads[i];
@@ -10177,12 +10177,12 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
     J.addEventListener('tipDone',e=>{ const p=document.querySelector('#tipBox p'); if(p)p.textContent=e&&e.ok?'Thank you! ♥':'No tip made. Thanks for playing.'; });
     J.emitEvent('tipInfo',{});
   })();
-  // HAPTIC (iPhone app only: it sends 'haptics'): a tap on every beat while the sequencer plays (Source/Haptics.mm). Off until pressed, then remembered.
+  // HAPTIC (iPhone app only: it sends 'haptics'): each press goes HAPTIC (off) > BEAT (a light tap on every beat while the sequencer plays) > KICK (a stronger tap on every kick drum). Remembered.
   J.addEventListener('haptics',()=>{ const f=document.getElementById('seqFreeze'); if(!f)return;
-    let b=document.getElementById('hapticBtn'), on=false; try{ on=localStorage.getItem('dubChords106.haptic')==='1'; }catch(e){}
-    if(!b){ b=document.createElement('button'); b.type='button'; b.id='hapticBtn'; b.textContent='HAPTIC'; b.title='Tap the phone on every beat while the sequencer plays'; f.after(b); }
-    const show=()=>{ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); J.emitEvent('haptic',{on:on}); };
-    b.onclick=()=>{ on=!on; try{ localStorage.setItem('dubChords106.haptic',on?'1':'0'); }catch(e){} show(); b.blur(); };
+    let b=document.getElementById('hapticBtn'), m=0; try{ m=Math.min(2,Math.max(0,parseInt(localStorage.getItem('dubChords106.haptic'))||0)); }catch(e){}
+    if(!b){ b=document.createElement('button'); b.type='button'; b.id='hapticBtn'; f.after(b); }
+    const show=()=>{ b.textContent=['HAPTIC','BEAT','KICK'][m]; b.setAttribute('aria-label',['Haptic off','Haptic: every beat','Haptic: every kick drum'][m]); b.classList.toggle('on',m>0); b.setAttribute('aria-pressed',m>0?'true':'false'); J.emitEvent('haptic',{mode:m}); };
+    b.onclick=()=>{ m=(m+1)%3; try{ localStorage.setItem('dubChords106.haptic',String(m)); }catch(e){} show(); b.blur(); };
     show(); });
   // IN SCALE (24 Dec): the engine does it and a saved song keeps it, so the engine's setting wins over the one this window remembers
   { const o=inScaleSet; inScaleSet=function(on){ o(on); J.emitEvent('inScale',{on:inScale.on}); };

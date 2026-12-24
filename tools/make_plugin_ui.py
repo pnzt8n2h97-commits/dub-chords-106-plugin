@@ -311,12 +311,12 @@ HOOKS = r'''
     J.addEventListener('tipDone',e=>{ const p=document.querySelector('#tipBox p'); if(p)p.textContent=e&&e.ok?'Thank you! ♥':'No tip made. Thanks for playing.'; });
     J.emitEvent('tipInfo',{});
   })();
-  // HAPTIC (iPhone app only: it sends 'haptics'): a tap on every beat while the sequencer plays (Source/Haptics.mm). Off until pressed, then remembered.
+  // HAPTIC (iPhone app only: it sends 'haptics'): each press goes HAPTIC (off) > BEAT (a light tap on every beat while the sequencer plays) > KICK (a stronger tap on every kick drum). Remembered.
   J.addEventListener('haptics',()=>{ const f=document.getElementById('seqFreeze'); if(!f)return;
-    let b=document.getElementById('hapticBtn'), on=false; try{ on=localStorage.getItem('dubChords106.haptic')==='1'; }catch(e){}
-    if(!b){ b=document.createElement('button'); b.type='button'; b.id='hapticBtn'; b.textContent='HAPTIC'; b.title='Tap the phone on every beat while the sequencer plays'; f.after(b); }
-    const show=()=>{ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); J.emitEvent('haptic',{on:on}); };
-    b.onclick=()=>{ on=!on; try{ localStorage.setItem('dubChords106.haptic',on?'1':'0'); }catch(e){} show(); b.blur(); };
+    let b=document.getElementById('hapticBtn'), m=0; try{ m=Math.min(2,Math.max(0,parseInt(localStorage.getItem('dubChords106.haptic'))||0)); }catch(e){}
+    if(!b){ b=document.createElement('button'); b.type='button'; b.id='hapticBtn'; f.after(b); }
+    const show=()=>{ b.textContent=['HAPTIC','BEAT','KICK'][m]; b.setAttribute('aria-label',['Haptic off','Haptic: every beat','Haptic: every kick drum'][m]); b.classList.toggle('on',m>0); b.setAttribute('aria-pressed',m>0?'true':'false'); J.emitEvent('haptic',{mode:m}); };
+    b.onclick=()=>{ m=(m+1)%3; try{ localStorage.setItem('dubChords106.haptic',String(m)); }catch(e){} show(); b.blur(); };
     show(); });
   // IN SCALE (24 Dec): the engine does it and a saved song keeps it, so the engine's setting wins over the one this window remembers
   { const o=inScaleSet; inScaleSet=function(on){ o(on); J.emitEvent('inScale',{on:inScale.on}); };
@@ -336,6 +336,9 @@ rep('const P = {};', 'const P = __makeP();')
 # 2 Dec 2026: the tip heart (HOOKS) stays in the PLAY / REC row when the pattern tools fold
 rep("'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#shareBtn',", "'.seqdemo','#igLink','#seqPlay','#seqFreeze','#hapticBtn','#seqRec','#tipApp','#shareBtn',")
 rep("'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#seqSlots',", "'.seqdemo','#igLink','#seqPlay','#seqFreeze','#hapticBtn','#seqRec','#tipApp','#seqSlots',")
+# 24 Dec: the engine learns which drums are kicks (HAPTIC > KICK)
+rep('return {v,lvl:p.lvl,','return {kick:/Kick/.test(p.drum),v,lvl:p.lvl,')
+rep('{kit:false,v:dvGet(n)}','{kit:false,kick:/Kick/.test(n),v:dvGet(n)}')
 # 2 Dec 2026 (App Store): no browser advice inside the app
 rep('This browser has no Web MIDI. Use the Mac app, or Chrome / Edge.', 'The Juno link is not in this app yet.')
 # 2 Dec 2026: scroll to turn: each knob type gets _wheel(fraction of its range); the wheel handler is in HOOKS
@@ -394,7 +397,7 @@ j = s.rindex('</script>')
 s = s[:j] + HOOKS + s[j:]
 os.makedirs(os.path.dirname(DST), exist_ok=True)
 # The ❄ character shows as a "?" box in the app's web view, so it goes from the texts (FREEZE's drawn snowflake is in the web page itself since 16 Dec)
-rep('</head>', '<style>#hapticBtn{flex:none;align-self:center;height:31px;padding:0 8px;font-size:10px;font-weight:700;letter-spacing:.04em;color:#9aa0a8;background:none;border:1px solid #3a434a;border-radius:9px}#hapticBtn.on{color:#1b1d21;background:#f08a62;border-color:#f08a62}html.phone .seqtop>#hapticBtn{order:26}</style></head>')
+rep('</head>', '<style>#hapticBtn{flex:none;min-width:58px;align-self:center;height:31px;padding:0 8px;font-size:10px;font-weight:700;letter-spacing:.04em;color:#9aa0a8;background:none;border:1px solid #3a434a;border-radius:9px}#hapticBtn.on{color:#1b1d21;background:#f08a62;border-color:#f08a62}html.phone .seqtop>#hapticBtn{order:26}</style></head>')
 s = s.replace('❄ ', '').replace('❄', '')
 open(DST, 'w', encoding='utf-8').write(s)
 print('wrote', os.path.abspath(DST), len(s), 'bytes')

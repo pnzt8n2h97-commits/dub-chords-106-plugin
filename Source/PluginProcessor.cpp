@@ -306,7 +306,8 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     auto* l = buf.getWritePointer (0);
     auto* r = buf.getWritePointer (1);
     const int n = buf.getNumSamples();
-    if (app && seqRun && haptic.on.load()) haptic.block (ppq, bpm / 60.0 / sr, n, sr, juce::Time::getMillisecondCounterHiRes());
+    const int hapMode = app ? haptic.mode.load() : HapticBeat::off; const double hapNow = hapMode != HapticBeat::off ? juce::Time::getMillisecondCounterHiRes() : 0.0; synth.kickAt = -1;
+    if (hapMode == HapticBeat::beat && seqRun) haptic.block (ppq, bpm / 60.0 / sr, n, sr, hapNow);
     if (appMidi && app) { midi.clear(); appMidi->collector.removeNextBlockOfMessages (midi, n); }      // the app: our own keyboard inputs (input + channel the page picked) replace the standalone wrapper's
     for (const auto ev : midi)      // before the page's own keys join: those the page already shows
     {
@@ -376,6 +377,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         if (! seqRun && seqRecArm.exchange (false)) { recTarget = -1.0e30; seqRecOut.store (0); }
         clickGen.process (l + start, r + start, len);
     }
+    if (hapMode == HapticBeat::kick && synth.kickAt >= 0) haptic.at (synth.kickAt, n, sr, hapNow);
     for (; it != midi.end(); ++it) synth.handleMidi ((*it).getMessage());   // events past the end (shouldn't happen)
     for (int ch = 2; ch < buf.getNumChannels(); ++ch) buf.clear (ch, 0, n);
 #if JucePlugin_ProducesMidiOutput

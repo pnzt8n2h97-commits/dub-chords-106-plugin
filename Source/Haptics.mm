@@ -3,15 +3,11 @@
 
 DubHaptics::DubHaptics (HapticBeat& b) : beat (b)
 {
-    generator = [[UIImpactFeedbackGenerator alloc] initWithStyle: UIImpactFeedbackStyleLight];
 }
 
 DubHaptics::~DubHaptics()
 {
-    setOn (false);
-   #if ! __has_feature(objc_arc)
-    [(UIImpactFeedbackGenerator*) generator release];      // a tap still queued on the main thread holds its own reference
-   #endif
+    setMode (HapticBeat::off);
 }
 
 bool DubHaptics::available()
@@ -19,11 +15,13 @@ bool DubHaptics::available()
     return [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone;
 }
 
-void DubHaptics::setOn (bool on)
+void DubHaptics::setMode (int mode)
 {
-    beat.on.store (on);
-    if (! on) { stopTimer(); return; }
-    seen = beat.count.load();      // no tap for a beat from before the button was pressed
+    beat.mode.store (mode); stopTimer();
+    [(UIImpactFeedbackGenerator*) generator release]; generator = nullptr;      // a tap still queued on the main thread holds its own reference
+    if (mode == HapticBeat::off) return;
+    generator = [[UIImpactFeedbackGenerator alloc] initWithStyle: mode == HapticBeat::kick ? UIImpactFeedbackStyleHeavy : UIImpactFeedbackStyleLight];
+    seen = beat.count.load();      // no tap from before the button was pressed
     [(UIImpactFeedbackGenerator*) generator prepare];
     startTimer (2);
 }

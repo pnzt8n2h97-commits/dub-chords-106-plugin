@@ -68,6 +68,7 @@ public:
     int outSent[128][8] {}, outSentN[128] {};      // what each held key sent, for its Note Offs
          // the app's MIDI note out: every sequenced / arp note, stamped at its sample in the block
     int outHere = 0;
+    int kickAt = -1;      // the first kick drum of this block (sample), -1 = none: HAPTIC > KICK
     std::atomic<uint64_t> seqLitLo { 0 }, seqLitHi { 0 };
     void setPatterns (const ArpPattern& a, const SeqPattern& s, const SeqSlots& sl);
     // ppq of the first pattern start (step 1 of the live pattern) at or after minPpq; before the sequencer runs, the next bar line (audio thread)

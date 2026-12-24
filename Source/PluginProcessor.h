@@ -95,6 +95,7 @@ public:
     std::atomic<bool> clickOn { true }, metroSeq { false };   // page: CLICK button, sequencer REC armed
     HostLooper looper;                            // LOOP / + LAYER, locked to the host's transport while it plays, on our own clock while it is stopped
     uint64_t notesPlayed() const { return synth.notesStarted.load(); }
+    int kickAt() const { return synth.kickAt; }      // tests: the kick of the last block
 
 private:
     DubParams::Refs refs;

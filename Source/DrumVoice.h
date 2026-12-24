@@ -97,8 +97,8 @@ struct Metal  { bool on = false, cow = false; double mult = 1, bpf = 10000, bq =
 struct Click  { bool on = false; double pulse = 0, phz = 400, ptau = .001, tick = 0, ttau = .003; };
 struct Sample { int idx = -1; double lvl = 0, atk = .001, tau = 1.5, hpf = 0, lpf = 0, rate = 1; };
 struct Voice  { double level = 1, drive = 0; bool key = false; int nt = 0, nn = 0; Tone tone[32]; Noise noise[4]; Metal metal; Click click; Sample sample; int choke = 0; };
-struct Pad    { Voice v; bool has = false, on = true; double lvl = 1, tune = 0, decay = 1, tone = 0, pan = 0, vs = 1, ds = 0, rs = 0; int choke = 0; };      // ds / rs: the pad's own ECHO / REVERB send
-struct Program { bool kit = false; Voice one; Pad pads[12]; };
+struct Pad    { Voice v; bool has = false, on = true, kick = false; double lvl = 1, tune = 0, decay = 1, tone = 0, pan = 0, vs = 1, ds = 0, rs = 0; int choke = 0; };      // ds / rs: the pad's own ECHO / REVERB send
+struct Program { bool kit = false, kickOne = false; Voice one; Pad pads[12]; };
 struct Macro  { double tune = 0, decay = 1, tone = 0, snap = 1, drive = 0, level = 1; };
 
 inline double num (const juce::var& o, const char* k, double d) { const auto v = o.getProperty (k, {}); return v.isVoid() || v.isUndefined() ? d : (double) v; }
@@ -137,14 +137,15 @@ inline std::unique_ptr<Program> parseProgram (const juce::String& json)
     const auto o = juce::JSON::parse (json);
     if (! o.isObject()) return nullptr;
     auto p = std::make_unique<Program>();
-    p->kit = (bool) o.getProperty ("kit", false);
+    p->kit = (bool) o.getProperty ("kit", false); p->kickOne = (bool) o.getProperty ("kick", false);
     if (! p->kit) { const auto v = o.getProperty ("v", {}); if (! v.isObject()) return nullptr; p->one = parseVoice (v); return p; }
     if (auto* a = o.getProperty ("pads", {}).getArray())
         for (int i = 0; i < 12 && i < a->size(); ++i)
         {
             const auto& q = (*a)[i]; auto& P = p->pads[i]; const auto v = q.getProperty ("v", {});
             if (! v.isObject()) continue;
-            P.has = true; P.v = parseVoice (v); P.on = (bool) q.getProperty ("on", true);
+            P.has = true; P.v = parseVoice (v); P.on = (bool) q.getProperty ("on", true); P.kick = (bool) q.getProperty ("kick", i == 0);      // older songs do not say: the first pad is the kick
+           
             P.lvl = num (q, "lvl", 1); P.tune = num (q, "tune", 0); P.decay = num (q, "decay", 1); P.tone = num (q, "tone", 0); P.pan = num (q, "pan", 0); P.vs = num (q, "vs", 1); P.ds = num (q, "ds", 0); P.rs = num (q, "rs", 0);
             P.choke = chokeOf (q.getProperty ("choke", {}));
         }

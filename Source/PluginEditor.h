@@ -59,7 +59,7 @@ public:
             .withEventListener ("haptic", [this] (juce::var v)
             {
                #if JUCE_IOS
-                if (haptics != nullptr) haptics->setOn ((bool) v.getProperty ("on", false));
+                if (haptics != nullptr) haptics->setMode (juce::jlimit (0, 2, (int) v.getProperty ("mode", 0)));
                #else
                 juce::ignoreUnused (this, v);
                #endif

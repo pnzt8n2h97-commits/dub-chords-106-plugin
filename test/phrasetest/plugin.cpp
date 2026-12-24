@@ -139,5 +139,19 @@ int pluginChecks()
         MemoryBlock st; q->getStateInformation (st); auto z = std::make_unique<DubChordsProcessor> (true); z->setStateInformation (st.getData(), (int) st.getSize());
         check ("MASTER and your own song are saved with the DAW song", z->looper.mstVol.load() == .25f && z->looper.mst.flt.load() == -60 && z->songMine == q->songMine);
     }
+    {   // HAPTIC > KICK (24 Dec): a tap when a kick sounds, at its own sample; no tap for other drums or a muted kick
+        auto q = std::make_unique<DubChordsProcessor> (true); q->setPlayConfigDetails (0, 2, 48000, 512); q->prepareToPlay (48000, 512);
+        auto* d = q->apvts.getParameter ("drum"); AudioBuffer<float> b (2, 512); MidiBuffer m;
+        auto hit = [&] (int note) { b.clear(); m.clear(); m.addEvent (MidiMessage::noteOn (1, note, (uint8) 100), 200); q->processBlock (b, m); const int at = q->kickAt(); b.clear(); m.clear(); m.addEvent (MidiMessage::noteOff (1, note), 0); q->processBlock (b, m); return at; };
+        q->apvts.getParameter ("chordOn")->setValueNotifyingHost (0.0f);      // one key = one drum
+        d->setValueNotifyingHost (d->convertTo0to1 ((float) drums::kVoiceKit));
+        const auto kit = [&] (const char* p0, const char* p1) { q->setDrumProgJson (String (R"({"kit":true,"pads":[)") + p0 + "," + p1 + "]}"); b.clear(); m.clear(); q->processBlock (b, m); };
+        const char* v = R"("v":{"level":1,"tone":[{"w":"sine","p":[50],"lvl":1,"tau":0.1}]})";
+        kit ((String ("{\"kick\":true,") + v + "}").toRawUTF8(), (String ("{\"kick\":false,") + v + "}").toRawUTF8());
+        const int k = hit (60), s = hit (61); std::printf ("kick at %d, snare %d\n", k, s); check ("HAPTIC KICK: the kick taps at its own time, another drum does not", k == 200 && s == -1);
+        kit ((String ("{\"on\":false,") + v + "}").toRawUTF8(), (String ("{") + v + "}").toRawUTF8()); check ("HAPTIC KICK: a muted kick does not tap", hit (60) == -1);
+        d->setValueNotifyingHost (0.0f); check ("HAPTIC KICK: a synth note does not tap", hit (60) == -1);
+        HapticBeat h; h.at (200, 512, 48000, 1000); check ("HAPTIC: the tap waits for the sound", std::abs (h.dueMs.load() - (1000 + 712 / 48.0)) < .01 && h.count.load() == 1);
+    }
     return bad;
 }

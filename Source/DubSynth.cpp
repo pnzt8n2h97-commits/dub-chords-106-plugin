@@ -1,4 +1,5 @@
 #include "DubSynth.h"
+#include <cstring>
 
 using namespace DubParams;
 
@@ -111,9 +112,10 @@ int DubSynth::chordNotes (int midi, int* out) const
 bool DubSynth::drumHit (int midi, double accOct, double amp)
 {
     const int d = set.i (drum); if (d <= 0) return false;
+    const auto kickHere = [this] (bool k) { if (k && kickAt < 0) kickAt = outHere; };
     if (d > drums::kCount && d <= drums::kCount + drums::kPatchCount)      // a synth-patch drum: one voice, the pitch gliding down, let go after its hold
     {
-        const auto& pt = drums::patch (d - 1 - drums::kCount);
+        const auto& pt = drums::patch (d - 1 - drums::kCount); kickHere (std::strstr (drums::kPatchNames[d - 1 - drums::kCount], "Kick") != nullptr);
         // The Drum view macros on a synth drum (web makeVoice): Tune in semitones, Decay stretches the amp / filter decay and the hold, Tone moves the filter and high-pass,
         // Snap scales the noise, Level the volume (Drive has nothing to act on). The voice copies these settings when it starts, so this copy only lives for this hit.
         const double dec = set[dmDecay], br = std::pow (2.0, (double) set[dmTone]), sweep = synthSweep.load() >= 0.0f ? (double) synthSweep.load() : pt.sweep;
@@ -148,13 +150,14 @@ bool DubSynth::drumHit (int midi, double accOct, double amp)
         {
             const auto& p = prog->pads[((midi % 12) + 12) % 12];
             if (! p.has || ! p.on) return true;
+            kickHere (p.kick);
             voiceEng.trigger (p.v, 60, std::max (0.0, .9 + (vel - .9) * p.vs), m, &p);     // a pad plays at its stock tuning; vel sens 1 = as played
         }
-        else voiceEng.trigger (prog->one, midi, vel, m, nullptr);
+        else { kickHere (prog->kickOne); voiceEng.trigger (prog->one, midi, vel, m, nullptr); }
         notesStarted.fetch_add (1);
         return true;
     }
-    drumEng.trigger (d, midi, vel);
+    kickHere (std::strstr (drums::kNames[d - 1], "Kick") != nullptr); drumEng.trigger (d, midi, vel);
     notesStarted.fetch_add (1);
     return true;
 }
