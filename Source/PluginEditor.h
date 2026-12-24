@@ -15,6 +15,8 @@
  #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
 #endif
 
+juce::String& dubPending(); void dubAppStart();      // PluginProcessor.cpp: a double-clicked .dub
+
 class DubChordsEditor : public juce::AudioProcessorEditor, private juce::Timer, private juce::KeyListener
 {
 public:
@@ -31,14 +33,17 @@ public:
             .withResourceProvider ([] (const juce::String& url) { return resource (url); })
             .withEventListener ("ready", [this] (juce::var)
             {
-                sent.clear(); pushChanged();
+                sent.clear(); pushChanged(); pushInScale();
                 if (proc.patchGroove.isNotEmpty() || proc.patchSeq.isNotEmpty()) pushPattern();
                 seenVer = proc.patternVersion();
                 if (proc.presetName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.presetName); web->emitEventIfBrowserIsVisible ("presetName", juce::var (o)); }
                 if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
                 { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); o->setProperty ("app", proc.appMidi != nullptr); o->setProperty ("midiWait", proc.appMidi != nullptr && ! proc.appMidi->isOpen()); midiVer = -1; web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE + PASTE LINK
-                pushLoop (true); pushWaves (true);
+                { auto* o = new juce::DynamicObject(); o->setProperty ("json", proc.songJson); web->emitEventIfBrowserIsVisible ("song", juce::var (o)); }
+                { auto* o = new juce::DynamicObject(); o->setProperty ("json", proc.mstJson); o->setProperty ("app", proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone); web->emitEventIfBrowserIsVisible ("master", juce::var (o)); }
+                { auto* o = new juce::DynamicObject(); o->setProperty ("on", proc.songMine.isNotEmpty()); web->emitEventIfBrowserIsVisible ("songsMine", juce::var (o)); }
+                pushLoop (true); pushWaves (true); upTicks = 0;
                #if JUCE_IOS
                 if (proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone && DubHaptics::available())      // the page adds its HAPTIC button
                     web->emitEventIfBrowserIsVisible ("haptics", juce::var (new juce::DynamicObject()));
@@ -52,6 +57,14 @@ public:
                 juce::ignoreUnused (this, v);
                #endif
             })
+            .withEventListener ("song", [this] (juce::var v)      // ARRANGE: the song as rows of 0 / 1 per bar + the page's own copy of it
+            {
+                juce::StringArray rows; if (auto* a = v.getProperty ("rows", {}).getArray()) for (auto& r : *a) rows.add (r.toString());
+                proc.looper.setSong ((int) v.getProperty ("len", 0), (int) v.getProperty ("bars", 4), rows); proc.songJson = v.getProperty ("json", {}).toString();
+            })
+            .withEventListener ("loopMaster", [this] (juce::var v) { proc.setMaster (v.getProperty ("json", {}).toString()); })      // the MASTER strip (24 Dec)
+            .withEventListener ("songs", [this] (juce::var v) { songs (v); })
+            .withEventListener ("songSeek", [this] (juce::var v) { proc.looper.seekSong ((int) v.getProperty ("bar", 0)); })
             .withEventListener ("note", [this] (juce::var v)
             {
                 const int n = juce::jlimit (0, 127, (int) v.getProperty ("note", 60));
@@ -114,11 +127,12 @@ public:
                 L.compRet.store (juce::jlimit (0.0f, 1.25f, f ("ret", .5))); L.compOn.store ((int) v.getProperty ("on", 1) != 0); L.compMute.store ((int) v.getProperty ("mute", 0) != 0); L.compSPre.store ((int) v.getProperty ("sPre", 0) != 0);
                 L.compSolo.store ((int) v.getProperty ("solo", 0) != 0); L.anySolo.store ((int) v.getProperty ("anySolo", 0) != 0);
             })
-            .withEventListener ("loopLoad", [this] (juce::var v) { if (proc.looper.loadLoops (v)) { pushLoop (true); pushWaves (true); } })      // opening a project: its loop layers into the engine      // the page's CHOOSE FILE (patch backup): opened and read here; iOS WebKit's own file input deadlocked / lost the file (11 Dec)
+            .withEventListener ("loopLoad", [this] (juce::var v) { if (proc.looper.loadLoops (v)) { proc.looper.setSong (0, 4, {}); proc.songJson = "keep"; pushLoop (true); pushWaves (true); } })      // opening a project: its loop layers into the engine      // the page's CHOOSE FILE (patch backup): opened and read here; iOS WebKit's own file input deadlocked / lost the file (11 Dec)
             .withEventListener ("midiOpen", [this] (juce::var) { if (proc.appMidi) proc.appMidi->open(); })      // Windows plugin: ENABLE MIDI opens the devices
             .withEventListener ("btMidi",  [] (juce::var) { juce::BluetoothMidiDevicePairingDialogue::open(); })      // iOS: Bluetooth MIDI is paired from inside the app
             .withEventListener ("presetPicked", [this] (juce::var v) { proc.presetName = v.getProperty ("name", {}).toString(); })
             .withEventListener ("drumProg", [this] (juce::var v) { proc.setDrumProgJson (v.getProperty ("json", {}).toString()); proc.drumName = v.getProperty ("name", {}).toString(); })
+            .withEventListener ("inScale",    [this] (juce::var v) { proc.setInScale ((bool) v.getProperty ("on", false)); })
             .withEventListener ("synthSweep", [this] (juce::var v) { proc.setSynthSweep ((float) (double) v.getProperty ("v", -1.0)); })
             .withEventListener ("manualBpm", [this] (juce::var v) { proc.manualBpm.store (juce::jlimit (20.0, 400.0, (double) v.getProperty ("v", 120.0))); })
             .withEventListener ("bend", [this] (juce::var v)
@@ -148,7 +162,7 @@ public:
             })
             .withEventListener ("loopFreeze", [this] (juce::var v) { freeze ((int) v.getProperty ("at", -1)); })      // ❄ FREEZE (owner 16 Dec)
             .withEventListener ("loopDel",    [this] (juce::var v) { proc.looper.removeAt ((int) v.getProperty ("i", -1)); pushLoop (true); pushWaves (true); })      // the ⋯ menu's DELETE / UNFREEZE
-            .withEventListener ("loopExport", [this] (juce::var v) { exportLoop (v.getProperty ("mode", "wav").toString() == "stems"); })
+            .withEventListener ("loopExport", [this] (juce::var v) { juce::StringArray rows; if (auto* a = v.getProperty ("rows", {}).getArray()) for (auto& r : *a) rows.add (r.toString()); exportLoop (v.getProperty ("mode", "wav").toString() == "stems", rows, (int) v.getProperty ("bars", 4), (int) v.getProperty ("end", 0)); })
             .withEventListener ("winH", [this] (juce::var v)      // keyboard and / or STEPS folded: the window shrinks to the synth (you see more of the DAW); unfolded: the height you had comes back
             {
                 if (onMobile) return;      // iPhone / iPad: the app always fills the screen
@@ -184,24 +198,26 @@ public:
         addAndMakeVisible (*web);
         addChildComponent (generic);
         addAndMakeVisible (imp); addAndMakeVisible (exp); addAndMakeVisible (mode); addAndMakeVisible (status);
-        imp.setButtonText ("Import patch (.json)"); exp.setButtonText ("Export patch (.json)"); mode.setButtonText ("Generic view");
+        imp.setButtonText ("Import patch (.dub)"); exp.setButtonText ("Export patch (.dub)"); mode.setButtonText ("Generic view");
         status.setJustificationType (juce::Justification::centredLeft);
         mode.onClick = [this] { showGeneric = ! showGeneric; web->setVisible (! showGeneric); generic.setVisible (showGeneric);
                                 mode.setButtonText (showGeneric ? "Web view" : "Generic view"); };
         imp.onClick = [this]
         {
-            chooser = std::make_unique<juce::FileChooser> ("Import a Dub Chords patch", juce::File(), "*.json");
+            chooser = std::make_unique<juce::FileChooser> ("Import a Dub Chords patch", juce::File(), "*.dub;*.json");
             chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
             {
                 if (! fc.getResult().existsAsFile()) return;
-                const auto name = proc.importPatchJson (fc.getResult().loadFileAsString());
+                const auto text = fc.getResult().loadFileAsString();
+                if (web && juce::JSON::parse (text).getProperty ("kind", {}).toString() == "project") { sendText (text.toRawUTF8(), text.getNumBytesAsUTF8()); return; }      // a whole song: the page opens it
+                const auto name = proc.importPatchJson (text);
                 status.setText (name.isEmpty() ? "Could not read that file" : "Loaded: " + name, juce::dontSendNotification);
                 if (name.isNotEmpty() && web) { proc.presetName.clear(); web->emitEventIfBrowserIsVisible ("patchImported", juce::var (new juce::DynamicObject())); }      // the preset menu no longer names the sound
             });
         };
         exp.onClick = [this]
         {
-            chooser = std::make_unique<juce::FileChooser> ("Export patch", juce::File::getSpecialLocation (juce::File::userDesktopDirectory).getChildFile ("dub-chords-patch-" + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") + ".json"), "*.json");
+            chooser = std::make_unique<juce::FileChooser> ("Export patch", juce::File::getSpecialLocation (juce::File::userDesktopDirectory).getChildFile ("dub-chords-patch-" + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") + ".dub"), "*.dub");
             chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this] (const juce::FileChooser& fc)
             {
                 auto f = fc.getResult(); if (f == juce::File()) return;
@@ -237,6 +253,7 @@ public:
         }
         keepSize = true;
         }
+        if (proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone) dubAppStart();
         startTimerHz (30);
        #if JUCE_IOS
         haptics = std::make_unique<DubHaptics> (proc.haptic);
@@ -428,7 +445,74 @@ private:
             });
         });
     }
-    void pushLoop (bool force)
+    // SONGS (24 Dec): the page asks, this answers with 'songsRe' {id}. Files are read here; a file's loops wait in songFileLoops until 'put'.
+    void songs (const juce::var& v)
+    {
+        const int id = v.getProperty ("id", 0); const auto op = v.getProperty ("op", {}).toString(); auto& lo = proc.looper;
+        auto answer = [this, id] (std::function<void (juce::DynamicObject&)> fill, bool err = false)
+        { auto* o = new juce::DynamicObject(); o->setProperty ("id", id); if (err) o->setProperty ("err", true); if (fill) fill (*o); web->emitEventIfBrowserIsVisible ("songsRe", juce::var (o)); };
+        if (op == "keep") proc.songLoops[v.getProperty ("key", {}).toString()] = lo.shelve();
+        else if (op == "mine") { proc.songMine = v.getProperty ("json", {}).toString(); answer (nullptr); }
+        else if (op == "mineGet") answer ([this] (juce::DynamicObject& o) { o.setProperty ("b64", juce::Base64::toBase64 (proc.songMine)); });      // b64: JUCE escapes long text with many quotes very slowly (7 s for one real song)
+        else if (op == "put")
+        {
+            const auto key = v.getProperty ("key", {}).toString(); bool ok = true;
+            if ((bool) v.getProperty ("none", false)) ok = lo.unshelve ({});
+            else if (key.isNotEmpty()) { const auto it = proc.songLoops.find (key); ok = lo.unshelve (it != proc.songLoops.end() ? it->second : HostLooper::Shelf()); }      // not found (closed and opened again): no loops
+            else { ok = lo.unshelve ({}); lo.loadLoops (songFileLoops); songFileLoops = juce::var(); }
+            lo.setSong (0, 4, {}); proc.songJson.clear();
+            pushLoop (true, true); pushWaves (true); answer (nullptr, ! ok);
+        }
+        else if (op == "read")
+        {
+            const int i = v.getProperty ("i", -1); juce::var o;
+            if (i >= 0 && i < songFiles.size()) if (auto in = songFiles.getReference (i).createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress))) o = juce::JSON::parse (in->readEntireStreamAsString());
+            auto* d = o.getDynamicObject(); if (d == nullptr) { answer (nullptr, true); return; }
+            songFileLoops = o.getProperty ("loops", {}); d->removeProperty ("loops");
+            if (auto* ls = songFileLoops.getProperty ("layers", {}).getArray(); ls != nullptr && ! ls->isEmpty())
+            {   // the page gets the names and switches, never the audio
+                juce::Array<juce::var> t;
+                for (auto& l : *ls) { auto* e = new juce::DynamicObject(); for (auto* k : { "tag", "mute", "solo", "notes" }) e->setProperty (k, l.getProperty (k, {})); t.add (juce::var (e)); }
+                auto* m = new juce::DynamicObject(); m->setProperty ("bars", songFileLoops.getProperty ("bars", 4)); m->setProperty ("layers", t); d->setProperty ("loopTags", juce::var (m));
+            }
+            const auto text = juce::JSON::toString (o, true); answer ([&text] (juce::DynamicObject& r) { r.setProperty ("b64", juce::Base64::toBase64 (text)); });
+        }
+        else if (op == "pick")
+        {
+           #if JUCE_IOS || JUCE_ANDROID
+            const int flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems;
+            chooser = std::make_unique<juce::FileChooser> ("Choose your saved songs", juce::File(), "*.dub;*.json");
+           #else
+            const int flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories;
+            chooser = std::make_unique<juce::FileChooser> ("Choose the folder with your saved songs", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory));
+           #endif
+            chooser->launchAsync (flags, [this, answer] (const juce::FileChooser& fc) { songsFrom (fc.getURLResults(), answer); });
+        }
+    }
+    template <typename Answer> void songsFrom (const juce::Array<juce::URL>& picked, Answer answer)      // a folder, or the files themselves (iPhone)
+    {
+        juce::Array<juce::URL> all;
+        for (auto& u : picked)
+        {
+            if (! u.isLocalFile() || ! u.getLocalFile().isDirectory()) { all.add (u); continue; }
+            auto fs = u.getLocalFile().findChildFiles (juce::File::findFiles, false, "*.dub;*.json");      // the folder itself, not the ones inside it
+            std::sort (fs.begin(), fs.end(), [] (const juce::File& a, const juce::File& b) { return a.getLastModificationTime() > b.getLastModificationTime(); });
+            for (auto& f : fs) all.add (juce::URL (f));
+        }
+        if (picked.isEmpty()) { answer (nullptr); return; }      // cancelled: nothing changes
+        songFiles.clear(); juce::Array<juce::var> names;
+        for (auto& u : all)      // saved songs only: the marks are in the first or last part of the file
+            if (auto in = u.createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)))
+            {
+                juce::MemoryBlock b; in->readIntoMemoryBlock (b); const char* p = static_cast<const char*> (b.getData()); const size_t n = b.getSize(), k = juce::jmin (n, (size_t) 400000);
+                auto part = juce::String::fromUTF8 (p, (int) k) + juce::String::fromUTF8 (p + (n - k), (int) k); part = part.removeCharacters (" \t\r\n");
+                if (part.contains ("\"app\":\"dub-chords-106\"") && part.contains ("\"kind\":\"project\"")) { songFiles.add (u); names.add (u.isLocalFile() ? u.getLocalFile().getFileName() : juce::URL::removeEscapeChars (u.getFileName())); }
+            }
+        answer ([&names] (juce::DynamicObject& o) { o.setProperty ("names", names); });
+    }
+    juce::Array<juce::URL> songFiles; juce::var songFileLoops;
+
+    void pushLoop (bool force, bool fresh = false)      // fresh: other loops than before (SONGS), the page builds its strips anew
     {
         auto& lo = proc.looper;
         const int st = lo.state.load(), n = lo.count.load(), seq = lo.msgSeq.load(); const float ps = lo.pos.load();
@@ -447,7 +531,7 @@ private:
             e->setProperty ("eq", eq); e->setProperty ("fx", fx); e->setProperty ("flt", (double) ly->strip.flt.load());      // the page shows the strips as the plugin has them (after the editor reopens)
             ls.add (juce::var (e));
         }
-        o->setProperty ("layers", ls);
+        o->setProperty ("layers", ls); if (fresh) o->setProperty ("fresh", true);
         web->emitEventIfBrowserIsVisible ("loop", juce::var (o));
     }
     // strip waveforms to the page ('loopWave'): every layer's peaks (0..100), sent again whenever the set of layers changes (new take, undo, clear, page reload)
@@ -470,22 +554,23 @@ private:
         for (int i = 0; i < n; ++i) { buf.setSample (0, i, a[i] * gain); buf.setSample (1, i, b[i] * gain); }
         w->writeFromAudioSampleBuffer (buf, 0, n);
     }
-    void exportLoop (bool stems)
+    void exportLoop (bool stems, const juce::StringArray& song = {}, int loopBars = 4, int songEnd = 0)      // song = the ARRANGE rows: save the whole song (owner 24 Dec)
     {
         auto& lo = proc.looper; const int nl = lo.numLayers();
         if (nl == 0) { status.setText ("Nothing to export yet", juce::dontSendNotification); return; }
-        const auto base = "dub-chords-loop-" + juce::String (juce::roundToInt (lo.bpm0.load())) + "bpm-" + juce::String (lo.bars.load()) + "bars-" + juce::Time::getCurrentTime().formatted ("%Y-%m-%d");
-        const double rate = lo.sampleRate(); const int N = lo.layer (0)->N;
+        const bool whole = ! song.isEmpty();
+        const auto base = (whole ? "dub-chords-song-" : "dub-chords-loop-") + juce::String (juce::roundToInt (lo.bpm0.load())) + "bpm-" + juce::String (whole ? songEnd : lo.bars.load()) + "bars-" + juce::Time::getCurrentTime().formatted ("%Y-%m-%d");
+        const double rate = lo.sampleRate();
         auto desk = juce::File::getSpecialLocation (juce::File::userDesktopDirectory);
         if (! stems)
         {
-            chooser = std::make_unique<juce::FileChooser> ("Save the loop mix", desk.getChildFile (base + ".wav"), "*.wav");
-            chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, nl, N, rate] (const juce::FileChooser& fc)
+            chooser = std::make_unique<juce::FileChooser> (whole ? "Save the song" : "Save the loop mix", desk.getChildFile (base + ".wav"), "*.wav");
+            chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, nl, rate, whole, song, loopBars] (const juce::FileChooser& fc)
             {
                 auto f = fc.getResult(); if (f == juce::File()) return;
                 auto& lo2 = proc.looper; if (lo2.numLayers() != nl) return;
                 std::vector<float> L, R; float pk = 0;
-                const bool any = lo2.renderMix (L, R);      // EQ / FILTER / fader / DELAY + REVERB, like the live mix
+                const bool any = whole ? lo2.renderSong (song, loopBars, L, R) : lo2.renderMix (L, R); const int N = (int) L.size();      // EQ / FILTER / fader / DELAY + REVERB, like the live mix
                 if (! any) { status.setText ("Every layer is muted, so the mix would be silent", juce::dontSendNotification); return; }
                 for (int i = 0; i < N; ++i) pk = juce::jmax (pk, std::abs (L[(size_t) i]), std::abs (R[(size_t) i]));
                 writeWav (f.withFileExtension ("wav"), L.data(), R.data(), N, rate, pk > 0 ? 0.891f / pk : 1.0f);   // peak at -1 dBFS
@@ -508,15 +593,15 @@ private:
     {
         juce::var obj = juce::JSON::parse (json); auto* d = obj.getDynamicObject(); if (d == nullptr) { status.setText ("Could not save the project", juce::dontSendNotification); return; }
         const juce::var loops = proc.looper.dumpLoops (d->getProperty ("loopMeta")); d->removeProperty ("loopMeta"); if (! loops.isVoid()) d->setProperty ("loops", loops);
-        const auto name = "dub-chords-project-" + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") + ".json";
+        const auto name = "dub-chords-project-" + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") + ".dub";
         auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (name);
         if (! tmp.replaceWithText (juce::JSON::toString (obj, true))) { status.setText ("Could not save the project", juce::dontSendNotification); return; }
-        chooser = std::make_unique<juce::FileChooser> ("Save the project", tmp, "*.json");      // iOS: the file must exist; the picker copies it where the person chooses
+        chooser = std::make_unique<juce::FileChooser> ("Save the project", tmp, "*.dub");      // iOS: the file must exist; the picker copies it where the person chooses
         chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, tmp] (const juce::FileChooser& fc)
         {
             auto f = fc.getResult(); if (f == juce::File()) return;
            #if ! JUCE_IOS
-            if (f != tmp && ! tmp.copyFileTo (f.withFileExtension ("json"))) { status.setText ("Could not save the project", juce::dontSendNotification); return; }
+            if (f != tmp && ! tmp.copyFileTo (f.withFileExtension ("dub"))) { status.setText ("Could not save the project", juce::dontSendNotification); return; }
            #endif
             status.setText ("Saved " + f.getFileName(), juce::dontSendNotification);
         });
@@ -525,6 +610,7 @@ private:
     {
         proc.queueUiMidi (m);
     }
+    void pushInScale() { auto* o = new juce::DynamicObject(); o->setProperty ("on", proc.getInScale()); web->emitEventIfBrowserIsVisible ("inScale", juce::var (o)); }
     void pushPattern()
     {
         auto* o = new juce::DynamicObject();
@@ -552,6 +638,7 @@ private:
     void timerCallback() override
     {
         if (showGeneric) return;
+        if (upTicks >= 0 && ++upTicks > 45 && dubPending().isNotEmpty() && proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone) openPending();
         pushChanged();
         if (auto* am = proc.appMidi.get())      // the app's MIDI keyboards: the list when it changes, then a copy of every message (the engine already played the notes)
         {
@@ -570,7 +657,7 @@ private:
         }
         pushLoop (false); pushWaves (false); proc.looper.purge();      // waves after 'loop': the page makes the layers there
         { const int nl = proc.looper.count.load();      // strip meters (21 Nov): each layer's peak after its fader since the last tick
-          if (nl > 0) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); float fe = 0, fr = 0, fc = 0; proc.looper.takeFxPeaks (fe, fr, fc); juce::Array<juce::var> fxp; fxp.add ((double) fe); fxp.add ((double) fr); fxp.add ((double) fc); o->setProperty ("fx", fxp); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
+          if (nl > 0 || proc.looper.mstSends()) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); float fe = 0, fr = 0, fc = 0; proc.looper.takeFxPeaks (fe, fr, fc); juce::Array<juce::var> fxp; fxp.add ((double) fe); fxp.add ((double) fr); fxp.add ((double) fc); o->setProperty ("fx", fxp); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }
         const double sp = proc.seqPosition();
         if (sp != lastPos) { lastPos = sp; auto* o = new juce::DynamicObject(); o->setProperty ("pos", sp); o->setProperty ("abs", (juce::int64) proc.seqAbsolute()); web->emitEventIfBrowserIsVisible ("seqpos", juce::var (o)); }
         { const int sr2 = proc.takeSeqRec(); if (sr2 >= 0) { auto* o = new juce::DynamicObject(); o->setProperty ("go", sr2 == 1); web->emitEventIfBrowserIsVisible ("seqrec", juce::var (o)); } }
@@ -587,12 +674,12 @@ private:
               lastPlLo = lo; lastPlHi = hi;
               juce::Array<juce::var> ns; for (int k = 0; k < 128; ++k) if ((k < 64 ? lo : hi) >> (k & 63) & 1) ns.add (k);
               auto* o = new juce::DynamicObject(); o->setProperty ("notes", ns); web->emitEventIfBrowserIsVisible ("played", juce::var (o)); } }
-        { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); o->setProperty ("bpm", proc.manualBpm.load()); o->setProperty ("host", proc.hostLock.load()); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
+        { auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) proc.takePeak (0)); o->setProperty ("r", (double) proc.takePeak (1)); o->setProperty ("bpm", proc.manualBpm.load()); o->setProperty ("host", proc.hostLock.load()); o->setProperty ("song", (double) proc.looper.songPos.load()); o->setProperty ("m", (double) proc.looper.mst.peak.exchange (0.0f)); web->emitEventIfBrowserIsVisible ("level", juce::var (o)); }
         { juce::Array<juce::var> wv; const int w = proc.scopePos.load();      // SCOPE: the newest samples as bytes (128 = silence), the form the page's scope draws
           for (int k = 0; k < proc.scopeLen; ++k) wv.add (juce::jlimit (0, 255, juce::roundToInt (128.0f + 128.0f * proc.scope[(w + k) % proc.scopeLen].load())));
           auto* o = new juce::DynamicObject(); o->setProperty ("w", wv); web->emitEventIfBrowserIsVisible ("scope", juce::var (o)); }
         if (! onMobile && showBar.isVisible() != barHidden()) resized();      // a song was reopened with the window already up
-        if (seenVer != proc.patternVersion()) { seenVer = proc.patternVersion(); pushPattern(); }   // a patch file was imported or the state restored
+        if (seenVer != proc.patternVersion()) { seenVer = proc.patternVersion(); pushPattern(); pushInScale(); }   // a patch file was imported or the state restored
     }
 
     DubChordsProcessor& proc;
@@ -619,7 +706,7 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
     void pickText()
     {
-        chooser = std::make_unique<juce::FileChooser> ("Import patches", juce::File(), "*.json");
+        chooser = std::make_unique<juce::FileChooser> ("Open a Dub Chords file", juce::File(), "*.dub;*.json");
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
         {
             juce::MemoryBlock bytes;   // empty = cancelled or unreadable: the page still resumes its sound
@@ -627,10 +714,20 @@ private:
             if (! u.isEmpty())
                 if (auto in = u.createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)))
                     in->readIntoMemoryBlock (bytes);
-            // base64, not plain text: emitEvent's escaping (String::replace per quote/backslash) is quadratic and hung on an 11 MB project
-            if (web) { auto* o = new juce::DynamicObject(); o->setProperty ("b64", juce::Base64::toBase64 (bytes.getData(), bytes.getSize())); web->emitEventIfBrowserIsVisible ("pickedText", juce::var (o)); }
+            sendText (bytes.getData(), bytes.getSize());
         });
     }
+    // base64, not plain text: emitEvent's escaping (String::replace per quote/backslash) is quadratic and hung on an 11 MB project
+    void sendText (const void* d, size_t n) { if (web) { auto* o = new juce::DynamicObject(); o->setProperty ("b64", juce::Base64::toBase64 (d, n)); web->emitEventIfBrowserIsVisible ("pickedText", juce::var (o)); } }
+    void openPending()      // a double-clicked .dub (dubOpenFile), once the page is up; loops you have now are only replaced after a yes
+    {
+        const juce::File f (std::exchange (dubPending(), {}));
+        juce::MemoryBlock bytes; if (! f.loadFileAsData (bytes)) { status.setText ("Could not read " + f.getFileName(), juce::dontSendNotification); return; }
+        if (proc.looper.numLayers() == 0) { sendText (bytes.getData(), bytes.getSize()); return; }
+        juce::AlertWindow::showAsync (juce::MessageBoxOptions::makeOptionsOkCancel (juce::MessageBoxIconType::QuestionIcon, "Open " + f.getFileName() + "?", "It replaces your song and the loops you have now. Save them first if you want to keep them.", "Open", "Cancel", this),
+            [safe = juce::Component::SafePointer<DubChordsEditor> (this), bytes] (int ok) { if (ok == 1 && safe != nullptr) safe->sendText (bytes.getData(), bytes.getSize()); });
+    }
+    int upTicks = -1;      // timer ticks since the page came up
     juce::ScopedMessageBox shareBox;      // the open share sheet (iOS)
     std::map<juce::String, float> sent;
     bool showGeneric = false;

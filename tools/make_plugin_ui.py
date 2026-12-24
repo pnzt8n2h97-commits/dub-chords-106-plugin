@@ -59,7 +59,7 @@ HOOKS = r'''
   const inbound=fn=>{ window.__INBOUND=true; try{ fn(); }finally{ window.__INBOUND=false; } };
   function applyIn(id,v){ if(id==='chordOn'||id==='seqOn') v=(v===true||v==='On'||v===1); inbound(()=>{
     if(id==='chordOn'){ P.chordOn=!!v; chordBtn.classList.toggle('on',P.chordOn); }
-    else if(id==='seqOn'){ seqOnNow=!!v; seqEl.play.classList.toggle('on',seqOnNow); if(!seqOnNow&&seq.rec){ seq.rec=false; document.getElementById('seqRec').classList.remove('on'); } }
+    else if(id==='seqOn'){ seqOnNow=!!v; seqEl.play.classList.toggle('on',seqOnNow); if(!seqOnNow&&seq.rec){ seqRecOffAll(); seq.rec=false; document.getElementById('seqRec').classList.remove('on'); } }
     else if(setters[id]) setters[id](v);
     if(id==='scale'||id==='rootKey'){ try{ refreshKeys(); seqDraw(); }catch(e){} }
   }); if(!jsyncT) jsyncT=setTimeout(()=>{ jsyncT=0; try{ junoSync(); queueIR(); }catch(e){} },30); }      // Juno / DeepMind view menus are copies of P: refresh them after a value from the plugin (Import patch left LFO "triangle" while the engine had "sine", 11 Dec)
@@ -69,6 +69,9 @@ HOOKS = r'''
   try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
   // untouched built-in start: load the page's opening demo (name and sound agree, like the web); a pattern the plugin already has is kept
   J.addEventListener('initDone',e=>{ if(!(e&&e.opening))return; const s=gotPat?seqState():null; demoLoad('Groove 04'); if(s)seqApply(s); });
+  // OPEN FILE / a double-clicked .dub: the page reloads and the engine announces its old sound, so the file's own sound, pattern and tempo go on top once everything has arrived (24 Dec)
+  J.addEventListener('initDone',()=>setTimeout(()=>{ let t=null; try{ t=localStorage.getItem('dc106open'); localStorage.removeItem('dc106open'); }catch(x){} if(!t)return;
+    try{ const o=JSON.parse(t), snap=cleanPatch(o.snap); if(!snap)return; loadSnapshot(snap); const u=o.ui||{}; if(u.pre)presetSel.value=u.pre; if(u.demo)document.getElementById('demoSel').value=u.demo; patchCountUpd(); }catch(x){} },400));
   // a reopened song: show the drum / kit it has (the plugin already plays it; lastDP stays unset so the page's own copy is not sent back over it)
   J.addEventListener('drumName',e=>{ const n=e&&e.name; if(!n||![...drumSel.options].some(o=>o.value===n))return;
     try{ drumSel.value=n; drumSet(n); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(n))dvLoadSamples(); drumViewsSync(); patchCountUpd(); }catch(x){} });
@@ -87,8 +90,8 @@ HOOKS = r'''
   };
   // keys: the plugin makes the sound (its chord engine, arp and sequencer take it from here)
   const down={};
-  press=function(id,midi,el){ if(down[id])return; recNote(midi); lpHearNote(drumPatch?'DRUMS':null,midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); try{ np.textContent=chordName(getNotes(midi)); }catch(x){} };      // the CHORD box, like the website (owner 11 Dec)
-  release=function(id){ const d=down[id]; if(!d)return; delete down[id]; J.emitEvent('note',{on:false,note:d.m}); d.el&&d.el.classList.remove('act'); };
+  press=function(id,midi,el){ if(down[id])return; recNote(midi,id); lpHearNote(drumPatch?'DRUMS':null,midi); down[id]={m:midi,el}; J.emitEvent('note',{on:true,note:midi}); el&&el.classList.add('act'); try{ np.textContent=chordName(getNotes(midi)); }catch(x){} };      // the CHORD box, like the website (owner 11 Dec)
+  release=function(id){ const d=down[id]; if(!d)return; delete down[id]; seqRecOff(id); J.emitEvent('note',{on:false,note:d.m}); d.el&&d.el.classList.remove('act'); };
   // notes from the DAW / MIDI keyboards (the engine plays them): light the keys and name the chord. CHORDS on = the newest key's chord, off = the held notes together
   { let held=[]; J.addEventListener('played',d=>{ try{ const ns=(d&&d.notes)||[], st=startMidi(), fresh=ns.filter(n=>!held.includes(n));
       held.forEach(n=>{ if(!ns.includes(n)){ const el=keyEls[n-st]; if(el&&!Object.values(down).some(x=>x.el===el))el.classList.remove('act'); } });
@@ -117,7 +120,11 @@ HOOKS = r'''
   let hostLocked=false;
   try{ const st=document.createElement('style'); st.textContent='.hostlock .bpmrow,.hostlock #tapBtn{pointer-events:none;opacity:.8} html:not(.nshare) #shareBtn,html:not(.nshare) #pasteBtn,#clipBtn,#fsBtn{display:none!important}'; document.head.appendChild(st); }catch(e){}
   { const ob=setters.bpm; setters.bpm=function(v){ ob(v); if(!window.__INBOUND&&!hostLocked) J.emitEvent('manualBpm',{v:P.bpm}); }; }
-  window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r];
+  // ARRANGE (24 Dec): the engine holds the song while this window is closed, and says which bar it is on
+  J.addEventListener('song',e=>{ const j=e&&e.json||''; if(j==='keep')return; let o=null; try{ o=JSON.parse(j); }catch(x){} ARR.load(o); if(o&&o.open){ window.__songKeep=true; ARR.A.reopen=true; } });
+  let mstPk=0; lp.mstN={met:{fftSize:512,getFloatTimeDomainData(b){ b.fill(0); b[0]=mstPk; }}};      // MASTER (24 Dec): the engine's strip; its settings live in the DAW song / the app, not in the page
+  J.addEventListener('master',e=>{ let o=null; try{ o=JSON.parse(e.json); }catch(x){} lp.mst=Object.assign({eq:[0,0,0],flt:0,fx:[0,0,0],vol:1,mute:false,pre:false},o||{}); if(e.app)lp.mst.mute=false;      /* the app never opens silent */ lpMstApply(); lpMixUI(); });
+  window.__lvl=[0,0]; J.addEventListener('level',e=>{ window.__lvl=[e.l,e.r]; window.__songBar=e.song; mstPk=+e.m||0;
     if(!!e.host!==hostLocked){ hostLocked=!!e.host; document.documentElement.classList.toggle('hostlock',hostLocked); bpmNum.readOnly=hostLocked; bpmNum.title=hostLocked?'Tempo follows the DAW while it plays':'Tempo: drag the number, click to type, or use - / +  (Shift = 5). Follows the DAW once it plays.'; }
     if(hostLocked&&e.bpm>0&&Math.abs(e.bpm-P.bpm)>=.05) inbound(()=>setters.bpm(Math.round(e.bpm*10)/10)); });
   // DELAY / REVERB pictures (owner 11 Dec: no animation in the plugin): the page's own audio is a silent stand-in, so its level and note times stayed 0.
@@ -138,15 +145,16 @@ HOOKS = r'''
   try{ const sl=document.createElement('style'); sl.textContent='.key.seqlit{background:linear-gradient(#ffc7b0,#f08a62)}'; document.head.appendChild(sl); }catch(e){}
   J.addEventListener('seqnotes',e=>{ seqLitNotes=(e&&e.notes)||[]; if(seqLitNotes.length)lpHearNote(drumPatch?'DRUMS':null,Math.min(...seqLitNotes)); seqLitApply(); });
   { const orf=refreshKeys; refreshKeys=function(){ const r=orf.apply(this,arguments); seqLitApply(); return r; }; }
-  function recNote(midi){
+  function recNote(midi,id){
     if(!seq.rec||hostPos<0)return;
     const len=seq.len, i=((Math.round(hostPos)%len)+len)%len, n=hostAbs, ms=getNotes(midi).map(x=>clamp(x-12*seq.oct,0,127)), st=seq.steps[i];      /* what you hear: with CHORDS on one key is a whole chord */
     if(seq.recPass.get(i)===n&&st.n){ ms.forEach(m=>{ if(!st.n.includes(m)&&st.n.length<8)st.n.push(m); }); st.n.sort((a,b)=>a-b); }
     else{ seq.steps[i]={s:1,d:st.d,n:ms.slice(0,8)}; seq.recPass.set(i,n); }
+    if(!drumVoice&&!drumPatch)seq.recHeld.set(id,{i,st:seq.steps[i],stepDur:60/P.bpm*ARP_RATES[seq.rate],t:ctx.currentTime});      // letting go writes the HOLD (web seqRecOff, 22 Dec)
     seqDraw(); clearTimeout(recNote.t); recNote.t=setTimeout(seqSave,400);
   }
   seqRecBtn.onclick=function(){
-    if(seq.rec){ seq.rec=false; this.classList.remove('on'); J.emitEvent('metroSeq',{on:false}); }
+    if(seq.rec){ seqRecOffAll(); seq.rec=false; this.classList.remove('on'); J.emitEvent('metroSeq',{on:false}); }
     else if(seq.recArm){ seq.recArm=false; this.classList.remove('arm'); J.emitEvent('seqRecArm',{on:false}); }
     else{ seq.recArm=true; this.classList.add('arm'); seq.recPass.clear(); seq.recSkip.clear(); J.emitEvent('seqRecArm',{on:true});       // four clicks, then it records from the next step 1 (the plugin tells the page)
       if(!seqOnNow) J.emitEvent('setParam',{id:'seqOn',value:true}); }
@@ -161,7 +169,8 @@ HOOKS = r'''
   J.addEventListener('loop',e=>{
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm; lp.ph=e.ph==null?-1:+e.ph;
     if(e.state===2&&!lp.collect)lpHear={}; lp.collect=e.state===2;
-    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:false,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
+    if(e.fresh){ lp.layers.length=0; lpKey='|||||1'; }
+    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:!!LL[lp.layers.length].mute,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
     const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|');
     if(key!==lpKey){ const had=lpKey?+lpKey.split('|')[5]:0; lpKey=key;
@@ -181,7 +190,7 @@ HOOKS = r'''
   loopPlay.onclick=()=>{ lpSay(lp.playing?'Loop stopped.':'Looping.'); J.emitEvent('loopPlay',{on:!lp.playing}); loopPlay.blur(); };
   loopUndo.onclick=()=>{ lpSay(lp.layers.length>1?'Removed the last layer  ·  '+(lp.layers.length-1)+' left.':'Removed the last layer. Press LOOP to start again.'); J.emitEvent('loopUndo',{}); loopUndo.blur(); };
   loopClear.onclick=()=>{ lpSay('Cleared. Press LOOP, then play.'); J.emitEvent('loopClear',{}); loopClear.blur(); };
-  loopWav.onclick=()=>{ J.emitEvent('loopExport',{mode:'wav'}); loopWav.blur(); };
+  loopWav.onclick=()=>{ loopWav.blur(); wavAsk(song=>J.emitEvent('loopExport',song?{mode:'wav',bars:lp.bars,end:song.end,rows:lp.layers.map((l,i)=>Array.from({length:song.end},(_,b)=>song.on(i,b)?'1':'0').join(''))}:{mode:'wav'})); };
   loopStems.onclick=()=>{ J.emitEvent('loopExport',{mode:'stems'}); loopStems.blur(); };
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   // mixer strips (21 Nov): level, mute, EQ, FILTER, DELAY / REVERB of a layer go to the plugin; the knobs call lpPersist, which the plugin has no use for otherwise
@@ -194,7 +203,8 @@ HOOKS = r'''
       frzBtn.blur(); if(frzBusy)return;
       if(lp.state!=='idle'){ lpSay('Wait for the recording to finish first.'); return; }
       if(!seq.steps.slice(0,seq.len).some(x=>x.s)){ lpSay('The pattern is empty: nothing to freeze.'); return; }
-      const f={snap:snapshot(),drum:drumVoice||drumPatchName||null,tab:curTab(),preset:presetSel.value,tag:drumVoice||drumPatch?'DRUMS':'SYNTH'};      // UNFREEZE puts this back (sound + pattern + kit)
+      const f={snap:snapshot(),drum:drumVoice||drumPatchName||null,tab:curTab(),preset:presetSel.value,tag:frzTag(seq.steps.slice(0,seq.len).flatMap((x,i)=>x.s?(x.n||getNotes(seqMidi(x.d))).map(m=>({midi:m,t0:i})):[]))};      // named like the website's (BASS / PAD / CHORDS ...): here from the pattern, the engine renders the notes
+           // UNFREEZE puts this back (sound + pattern + kit)
       if(f.drum&&kitEdits[f.drum])f.kit=JSON.parse(JSON.stringify(kitEdits[f.drum]));
       frzPend=f; frzBusy=true; frzBtn.classList.add('busy'); lpSay('Freezing the pattern…');
       J.emitEvent('loopFreeze',{at:lp.refreezeAt!=null&&lp.refreezeAt<=lp.layers.length?lp.refreezeAt:-1});
@@ -202,7 +212,7 @@ HOOKS = r'''
     J.addEventListener('loopFrozen',e=>{      // comes before the engine's 'loop' update, so the page's list already matches it
       frzBusy=false; frzBtn.classList.remove('busy');
       if(!e.ok){ frzPend=null; lpSay(e.msg||'FREEZE failed.'); return; }
-      const f=frzPend; frzPend=null; lp.refreezeAt=null; lp.del=[];
+      const f=frzPend, back=lp.refreezeAt!=null?(lp.del||[]).filter(d=>d.i===e.at).pop():null; frzPend=null; lp.refreezeAt=null; lp.del=[]; if(window.arrIns&&(e.at<lp.layers.length||back))arrIns(e.at,back&&back.song);      // an unfrozen loop comes back with its parts of the song
       lp.layers.splice(e.at,0,{vol:1,mute:false,tag:f?f.tag:'SYNTH',frz:f});
       if(seq.on)document.getElementById('seqPlay').click();      // the frozen layer takes over: the pattern would play twice otherwise
       lpPersist();
@@ -212,13 +222,13 @@ HOOKS = r'''
   }
   lpAction=function(i,what){      // ⋯ DELETE / ❄ UNFREEZE: the engine drops layer i (UNDO brings it back)
     const l=lp.layers[i]; if(!l||lp.state!=='idle'||frzBusy)return;
-    lp.layers.splice(i,1); (lp.del=lp.del||[]).push({l,i}); J.emitEvent('loopDel',{i});
+    lp.layers.splice(i,1); (lp.del=lp.del||[]).push({l,i,song:window.arrDel?arrDel(i):[]}); J.emitEvent('loopDel',{i});
     if(what==='unf'&&l.frz){ lp.refreezeAt=i; lpUnfreezeApply(l.frz); }
     lpPersist(); lpUI();
     lpSay(what==='unf'?'❄ Unfrozen: the pattern and its sound are back. Change it, then FREEZE puts it back as layer '+(i+1)+'.':'Layer '+(i+1)+' deleted. UNDO brings it back.');
   };
   { const u0=loopUndo.onclick, c0=loopClear.onclick, b0=loopBtn.onclick, a0=loopAdd.onclick;
-    loopUndo.onclick=()=>{ if(lp.del&&lp.del.length){ const d=lp.del.pop(), at=Math.min(d.i,lp.layers.length); lp.layers.splice(at,0,d.l); if(lp.refreezeAt===d.i)lp.refreezeAt=null; J.emitEvent('loopUndo',{}); lpPersist(); lpUI(); lpSay('Layer '+(at+1)+' is back.'); loopUndo.blur(); return; } u0(); };      // the engine's UNDO also brings a deleted layer back first
+    loopUndo.onclick=()=>{ if(lp.del&&lp.del.length){ const d=lp.del.pop(), at=Math.min(d.i,lp.layers.length); lp.layers.splice(at,0,d.l); if(window.arrIns)arrIns(at,d.song); if(lp.refreezeAt===d.i)lp.refreezeAt=null; J.emitEvent('loopUndo',{}); lpPersist(); lpUI(); lpSay('Layer '+(at+1)+' is back.'); loopUndo.blur(); return; } u0(); };      // the engine's UNDO also brings a deleted layer back first
     loopClear.onclick=()=>{ lp.del=[]; lp.refreezeAt=null; c0(); };
     loopBtn.onclick=()=>{ if(lp.state==='idle')lp.del=[]; b0(); }; loopAdd.onclick=()=>{ if(lp.state==='idle')lp.del=[]; a0(); }; }      // a new take: a DELETE can't be undone any more (the engine forgets it too)
   lpFollow=function(){};      // the plugin follows the host tempo itself (HostLooper time stretch); the page's own follow would re-time audio it does not have
@@ -303,6 +313,9 @@ HOOKS = r'''
     const show=()=>{ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); J.emitEvent('haptic',{on:on}); };
     b.onclick=()=>{ on=!on; try{ localStorage.setItem('dubChords106.haptic',on?'1':'0'); }catch(e){} show(); b.blur(); };
     show(); });
+  // IN SCALE (24 Dec): the engine does it and a saved song keeps it, so the engine's setting wins over the one this window remembers
+  { const o=inScaleSet; inScaleSet=function(on){ o(on); J.emitEvent('inScale',{on:inScale.on}); };
+    J.addEventListener('inScale',e=>{ inScale.on=!!(e&&e.on); try{ inScaleUI(); refreshKeys(); seqDraw(); }catch(x){} }); }
   J.emitEvent('ready',{});
 })();
 '''
@@ -361,18 +374,22 @@ rep("if(want&&user&&!focusSt){ focusOn('record',{keys:false}); st.auto=true; }",
 rep("  document.getElementById('userFile').click(); }",
     "  if(window.__JUCE__){ window.__JUCE__.backend.emitEvent('pickText',{}); return; }  document.getElementById('userFile').click(); }\n"
     "if(window.__JUCE__)window.__JUCE__.backend.addEventListener('pickedText',e=>{ impDone(); impResume(); const b=atob((e&&e.b64)||''), u8=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u8[i]=b.charCodeAt(i); const t=new TextDecoder().decode(u8); if(!t)return; try{ importText(t); }catch(x){ updNote('Could not read that file.'); } });")
+rep("  if(nL&&J){ try{ localStorage.setItem('dc106tags'", "  if(J)try{ if(typeof o.session==='string')localStorage.setItem('dc106open',o.session); if(o.fx)lpFxPut(o.fx); }catch(e){}\n  if(nL&&J){ try{ localStorage.setItem('dc106tags'")
+# 24 Dec 2026: ARRANGE in the app: same page, the engine plays the song (HostLooper::setSong / seekSong); the page sends rows of 0 / 1 per bar and reads the bar back from 'level'
+rep("function setOn(on) { if (window.__J || (on && PHONE)) return;", "function setOn(on) { if (on && PHONE) return;")
+rep("hint(); if (lp.playing) seek(0) }", "hint(); if (lp.playing && !window.__songKeep) seek(0); window.__songKeep = false; gates() }")
+rep("openB.hidden = !!window.__J || PHONE ||", "openB.hidden = PHONE ||")
+rep("pos = t => (t - A.t0) / bar(),", "pos = t => window.__J ? Math.max(0, window.__songBar || 0) : (t - A.t0) / bar(),")
+rep("function gates() { if (!ctx) return;", "function gates() { if (window.__J) { A.until = 1e15; window.__J.emitEvent('song', { len: A.on ? A.len : 0, bars: lp.bars, rows: A.on ? layers().map((l, i) => Array.from({ length: A.len }, (_, b) => covers(i, b) ? '1' : '0').join('')) : [], json: JSON.stringify({ len: A.len, clips: A.clips, open: A.on }) }); return } if (!ctx) return;")
+rep("function seek(b) { ensureAudio();", "function seek(b) { if (window.__J) { gates(); window.__J.emitEvent('songSeek', { bar: b }); if (!lp.playing) loopPlay.click(); return } ensureAudio();")
 # (17 Nov night) BIG_PREF stays 'auto' like the web: the synth-first fit (sfFit: one-row synth, compact effects row, keyboard folds) only runs in Big view. Was forced '0' since 11 Nov.
 i = s.index('<script>\n// Phone layout')           # the main script block
 s = s[:i] + SHIM + s[i:]
 j = s.rindex('</script>')
 s = s[:j] + HOOKS + s[j:]
 os.makedirs(os.path.dirname(DST), exist_ok=True)
-# owner 16 Dec: on the phone SHARE lives only in the ••• menu (it was already there) and FREEZE takes its place: snowflake + the word.
-# The snowflake is drawn (SVG): the ❄ character shows as a "?" box in the app's web view, so it goes from the texts too
-rep('>❄ FREEZE</button>', ' aria-label="FREEZE"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-3px;margin-right:6px"><path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5M3.6 10.5l3.4-.7-1-3.3M20.4 13.5l-3.4.7 1 3.3M3.6 13.5l3.4.7-1 3.3M20.4 10.5l-3.4-.7 1-3.3"/></svg>FREEZE</button>')
-rep(':not(#shareBtn):not(.tbMore):not(.ptm)', ':not(#shareBtn):not(#seqFreeze):not(.tbMore):not(.ptm)')      # FREEZE is no longer sent to the end of the phone's button rows
+# The ❄ character shows as a "?" box in the app's web view, so it goes from the texts (FREEZE's drawn snowflake is in the web page itself since 16 Dec)
 rep('</head>', '<style>#hapticBtn{flex:none;align-self:center;height:31px;padding:0 8px;font-size:10px;font-weight:700;letter-spacing:.04em;color:#9aa0a8;background:none;border:1px solid #3a434a;border-radius:9px}#hapticBtn.on{color:#1b1d21;background:#f08a62;border-color:#f08a62}html.phone .seqtop>#hapticBtn{order:26}</style></head>')
-rep('</head>', '<style>html.phone .seqtop>#shareBtn{display:none!important}html.phone .seqtop>#seqFreeze{order:26!important;flex:1 1 auto;justify-content:center;text-align:center;white-space:nowrap}html.phone body.dgon .seqtop{column-gap:6px}html.phone body.dgon .seqtop>#seqPlay{min-width:64px}html.phone body.dgon .seqtop>#seqFreeze{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7px;font-size:9px;line-height:1}html.phone body.dgon #seqFreeze svg{margin:0 0 3px!important;vertical-align:0!important}</style>\n</head>')
 s = s.replace('❄ ', '').replace('❄', '')
 open(DST, 'w', encoding='utf-8').write(s)
 print('wrote', os.path.abspath(DST), len(s), 'bytes')

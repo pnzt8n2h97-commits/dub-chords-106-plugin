@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(DubChordsPlugin VERSION 0.6.8)
+project(DubChordsPlugin VERSION 0.6.10)
 set(CMAKE_CXX_STANDARD 17)
 # Windows: the C++ runtime is built into the plugin (no "Visual C++ Redistributable" needed on the user's PC)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -8,11 +8,16 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
 else()
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0")
 endif()
-if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+if(APPLE)
     # Dub Chords only plays sound: JUCE's start-up check opens iOS audio in play-AND-record mode, which asks for the
     # microphone (and hangs the Simulator). This one-line patch makes that check play-only. Skipped if already applied.
     # juce-ios-webupload: choosing a file for the page (Import > CHOOSE FILE) deadlocked inside the Files picker and iOS killed the app (11 Dec).
-    foreach(DUB_PATCH juce-ios-playback-only juce-ios-webupload)
+    # juce-open-file: a double-clicked .dub reaches the app (24 Dec; Windows and Linux get it on the command line, no patch).
+    set(DUB_PATCHES juce-open-file)
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        list(APPEND DUB_PATCHES juce-ios-playback-only juce-ios-webupload)
+    endif()
+    foreach(DUB_PATCH ${DUB_PATCHES})
         execute_process(COMMAND git apply --reverse --check ${CMAKE_CURRENT_SOURCE_DIR}/patches/${DUB_PATCH}.patch
                         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/JUCE RESULT_VARIABLE DUB_JUCE_PATCHED OUTPUT_QUIET ERROR_QUIET)
         if(NOT DUB_JUCE_PATCHED EQUAL 0)
@@ -27,14 +32,18 @@ if(NOT MSVC)
 endif()
 add_subdirectory(JUCE)
 
+# .dub = our song file (JSON inside), shown with our logo; the app is offered for older .json files too, but never becomes their default
+set(DUB_TYPES "<key>UTExportedTypeDeclarations</key><array><dict><key>UTTypeIdentifier</key><string>com.dubchords.dub</string><key>UTTypeDescription</key><string>Dub Chords song</string><key>UTTypeIconFile</key><string>Icon.icns</string><key>UTTypeConformsTo</key><array><string>public.json</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>dub</string></array></dict></dict></array><key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeName</key><string>Dub Chords song</string><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Owner</string><key>CFBundleTypeIconFile</key><string>Icon.icns</string><key>LSItemContentTypes</key><array><string>com.dubchords.dub</string></array></dict><dict><key>CFBundleTypeName</key><string>Dub Chords song (older)</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>public.json</string></array></dict></array>")
+
 # Mac: AU + VST3. Windows: VST3 + Standalone, with the Edge WebView2 browser linked statically (no extra DLL to ship).
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(DUB_FORMATS AUv3 Standalone)  # iPhone / iPad: an app, plus an AUv3 plugin for GarageBand, AUM, Cubasis...
-    set(DUB_PLIST "<plist><dict><key>CFBundleDisplayName</key><string>Dub 106</string><key>ITSAppUsesNonExemptEncryption</key><false/></dict></plist>")  # home-screen name; the full name is cut off there
+    set(DUB_PLIST "<plist><dict><key>CFBundleDisplayName</key><string>Dub 106</string><key>ITSAppUsesNonExemptEncryption</key><false/><key>LSSupportsOpeningDocumentsInPlace</key><false/>${DUB_TYPES}</dict></plist>")  # home-screen name; the full name is cut off there
     set(DUB_WEBVIEW2 FALSE)
     set(DUB_MIDI_OUT FALSE)
 elseif(APPLE)
     set(DUB_FORMATS AU VST3 Standalone)   # owner 11 Dec: the Mac app is the C++ standalone too (same engine as the plugin), not Electron
+    set(DUB_PLIST "<plist><dict>${DUB_TYPES}</dict></plist>")
     set(DUB_WEBVIEW2 FALSE)
     set(DUB_MIDI_OUT TRUE)      # on-screen keys are also sent out as MIDI so the host can record them
 elseif(UNIX)

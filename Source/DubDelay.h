@@ -10,7 +10,7 @@ class DubDelay
 public:
     static constexpr double kDivs[6] = { 2, 1, .75, .5, 1.0 / 3.0, .25 };   // 1/2, 1/4, Dotted 1/8, 1/8, 1/8 triplet, 1/16
 
-    struct Settings { int mode = 2, div = 2, divR = 0; float fb = .68f, tone = 2200, mix = .4f, width = .85f, hp = 180, spreadMs = 0; double bpm = 120; };
+    struct Settings { int mode = 2, div = 2, divR = 0; float fb = .68f, tone = 2200, mix = .4f, width = .85f, hp = 180, spreadMs = 0; double bpm = 120; double rBeats = 0; };      // rBeats > 0: the right ear's own time in beats (the loop ECHO's STEREO)
 
     void prepare (double sampleRate, const Settings& s)
     {
@@ -42,7 +42,7 @@ public:
     void set (const Settings& s)
     {
         const double tl = wa::clampd (60.0 / s.bpm * kDivs[s.div], .01, 4.9);
-        const double tr = wa::clampd (60.0 / s.bpm * kDivs[s.divR == 0 ? s.div : s.divR - 1], .01, 4.9);
+        const double tr = wa::clampd (60.0 / s.bpm * (s.rBeats > 0 ? s.rBeats : kDivs[s.divR == 0 ? s.div : s.divR - 1]), .01, 4.9);
         auto& L = line[0]; auto& R = line[1];
         const double fb = s.fb, wd = s.width;
         L.time.target = tl;

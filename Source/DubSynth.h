@@ -47,6 +47,8 @@ public:
     void render (float* out, float* side, int numSamples, float* dsend = nullptr, float* rsend = nullptr);     // out = mono (written), side = (L - R) / 2 of panned drum pads (written)
     // the Voice drum / kit the page sent (message thread); picked up by the audio thread at the next render
     std::atomic<float> synthSweep { -1.0f };      // the page's SWEEP knob for the synth drum in use (semitones above the settled note); < 0 = the drum's own value
+    std::atomic<bool> inScale { false };          // IN SCALE (web, owner 22 Dec): a note outside the scale plays the nearest one inside it; patterns keep their own notes
+    int snapNote (int midi) const;
     void setDrumProgram (std::unique_ptr<dvoice::Program> p) { const juce::SpinLock::ScopedLockType l (progLock); progPending = std::move (p); progNew = true; }
     // host transport at the start of the next render() span; the step clock advances sample by sample from there
     void setTransport (double ppq, double bpm, bool playing, double barBeats);

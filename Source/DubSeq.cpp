@@ -58,6 +58,18 @@ int DubSynth::degreeFor (int midi) const
     return lo;
 }
 
+// web snapNote: the nearest note of the scale, a tie goes down; not for drums (every key is another drum) or without a scale
+int DubSynth::snapNote (int midi) const
+{
+    const int sc = set.i (scale), root = set.i (rootKey);
+    if (! inScale.load (std::memory_order_relaxed) || sc == 0 || set.i (drum) > 0) return midi;
+    for (int k = 0; k < 12; ++k)
+        for (int v : { midi - k, midi + k })
+            for (int j = 0; j < kScaleLen[sc]; ++j)
+                if (v >= 0 && v <= 127 && ((v - root) % 12 + 12) % 12 == kScales[sc][j]) return v;
+    return midi;
+}
+
 // a step's pitch: scale steps from the tonic around C3 (+ the sequencer's own octave)  (seqMidi, L3243)
 int DubSynth::seqMidi (int d) const
 {
@@ -266,8 +278,12 @@ void DubSynth::seqPlay (const SeqPattern::Step& st, bool accent, double holdSamp
     const bool fixed = st.nCount > 0, drumOn = set.i (drum) > 0;
     if (fixed)          // an exact chord, played as written (the sequencer's octave shifts it)
     {
-        cnt = std::min (st.nCount, (int) kMaxChord);
-        for (int k = 0; k < cnt; ++k) notes[k] = juce::jlimit (0, 127, st.n[k] + 12 * seqPat.oct);
+        cnt = 0;
+        for (int k = 0; k < std::min (st.nCount, (int) kMaxChord); ++k)
+        {
+            const int m = juce::jlimit (0, 127, snapNote (st.n[k]) + 12 * seqPat.oct);
+            if (! inScale.load (std::memory_order_relaxed) || std::find (notes, notes + cnt, m) == notes + cnt) notes[cnt++] = m;      // two notes snapped onto one play once
+        }
     }
     else cnt = chordNotes (seqMidi (st.d), notes);
     int rootIdx = 0;
