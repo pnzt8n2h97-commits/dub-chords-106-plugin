@@ -154,17 +154,23 @@ public:
         owned.clear(); deleted.clear();
     }
     // SAVE EVERYTHING (owner 14 Dec): the loop layers into / out of the page's project file. 16-bit PCM, base64, same as the web page writes.
+    struct Shelf { std::vector<std::shared_ptr<Layer>> owned; double bpm0 = 120, spb0 = 0, loopBeats = 16; int bars = 4; };
     // dumpLoops: message thread; meta = the page's per-layer extras (tag, solo, notes) merged in by index.
     juce::var dumpLoops (const juce::var& meta)
     {
-        const juce::ScopedLock sl (lock); const int n = juce::jmin (count.load(), (int) owned.size()); if (n == 0) return {};
-        auto* o = new juce::DynamicObject(); o->setProperty ("bars", bars.load()); o->setProperty ("bpm0", bpm0.load()); o->setProperty ("period", loopBeats * 60.0 / bpm0.load());
+        return dumpShelf (shelve(), sr, meta);
+    }
+    static juce::var dumpShelf (const Shelf& s, double sr, const juce::var& meta)      // any thread: a layer's audio never changes once it is a layer
+    {
+        const int n = (int) s.owned.size(); if (n == 0) return {};
+        auto* o = new juce::DynamicObject(); o->setProperty ("bars", s.bars); o->setProperty ("bpm0", s.bpm0); o->setProperty ("period", s.loopBeats * 60.0 / s.bpm0);
         juce::Array<juce::var> ls;
         for (int i = 0; i < n; ++i)
         {
-            const Layer& l = *owned[(size_t) i]; auto* e = new juce::DynamicObject();
+            const Layer& l = *s.owned[(size_t) i]; auto* e = new juce::DynamicObject();
             if (meta.isArray() && i < meta.size()) if (auto* m = meta[i].getDynamicObject()) for (auto& pr : m->getProperties()) e->setProperty (pr.name, pr.value);
-            e->setProperty ("sr", sr); e->setProperty ("bpm", l.obpm); e->setProperty ("vol", (double) l.vol.load()); e->setProperty ("mute", l.mute.load());
+            e->setProperty ("sr", sr); e->setProperty ("bpm", l.obpm); e->setProperty ("vol", (double) l.vol.load()); if (! e->hasProperty ("mute")) e->setProperty ("mute", l.mute.load());      // the page knows the MUTE button; the engine's one is also on while another loop is on SOLO
+           
             juce::Array<juce::var> eq, fx; for (auto& g : l.strip.eq) eq.add ((double) g.load()); fx.add ((double) l.strip.sendD.load() * 100.0); fx.add ((double) l.strip.sendR.load() * 100.0); fx.add ((double) l.strip.sendC.load() * 100.0); e->setProperty ("pre", l.strip.pre.load());
             e->setProperty ("eq", eq); e->setProperty ("fx", fx); e->setProperty ("flt", (double) l.strip.flt.load());
             for (int ch = 0; ch < 2; ++ch)
@@ -220,7 +226,6 @@ public:
         return n > 0;
     }
     // SONGS (24 Dec): the loops put aside and brought back as they are (the same layers, nothing re-coded). Message thread, idle only.
-    struct Shelf { std::vector<std::shared_ptr<Layer>> owned; double bpm0 = 120, spb0 = 0, loopBeats = 16; int bars = 4; };
     Shelf shelve()
     {
         const juce::ScopedLock sl (lock); Shelf s; const int n = juce::jmin (count.load(), (int) owned.size());

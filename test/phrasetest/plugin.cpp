@@ -131,6 +131,13 @@ int pluginChecks()
         const auto* first = h->layer (0); auto shelf = h->shelve(); check ("SONGS: put aside", shelf.owned.size() == 2);
         check ("SONGS: no loops", h->unshelve ({}) && h->count.load() == 0 && h->loopLength() == 0);
         h->addFrozen (L, R, 8, 90, -1); check ("SONGS: your loops come back as they were", h->unshelve (shelf) && h->count.load() == 2 && h->layer (0) == first && h->loopLength() == 4 && h->bpm0.load() == 120);
+        {   // AUTOSAVE (24 Dec): packed off the message thread, put back into a fresh app; the page's MUTE wins over a mute that only comes from SOLO
+            h->setLayer (0, .4f, true); const auto text = JSON::toString (HostLooper::dumpShelf (h->shelve(), 48000, JSON::parse (R"([{"tag":"BASS","mute":false,"solo":false},{"mute":false,"solo":true}])")), true);
+            const auto o = JSON::parse (text); auto h2 = std::make_unique<HostLooper>(); h2->prepare (48000, 512); h2->userPlay (false);
+            check ("AUTOSAVE: names and switches are kept", o["layers"][0]["tag"] == "BASS" && ! (bool) o["layers"][0]["mute"] && (bool) o["layers"][1]["solo"]);
+            check ("AUTOSAVE: the loops come back", h2->loadLoops (o) && h2->count.load() == 2 && h2->loopLength() == 4 && h2->bpm0.load() == 120 && h2->layer (0)->N == h->layer (0)->N && std::abs (h2->layer (0)->d[0][1000] - h->layer (0)->d[0][1000]) < 1e-4f && h2->layer (0)->vol.load() == .4f);
+            std::vector<float> u (512), w (512); double e2 = 0; for (int k = 0; k < 100; ++k) { std::fill (u.begin(), u.end(), 0.f); w = u; h2->process (u.data(), w.data(), 512, k * 512 / 24000.0, 120, 4, true); e2 += rms (u); } check ("AUTOSAVE: silent until PLAY", e2 == 0 && ! h2->playing.load());
+        }
 
         auto q = std::make_unique<DubChordsProcessor> (true); q->setPlayConfigDetails (0, 2, 48000, 512); q->prepareToPlay (48000, 512);
         std::vector<float> p1, p2, s1, s2; double be = 0, te = 0; q->freezeCopy()->renderFreeze (0, p1, s1, be, te);

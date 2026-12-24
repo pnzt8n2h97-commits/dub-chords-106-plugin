@@ -53,7 +53,7 @@ public:
     juce::String presetName;        // the patch the sound came from (page's patch list or the host's program), cleared by an edit; saved so a reopened window / song shows it
     void setMaster (const juce::String& j) { mstJson = j; looper.setMaster (juce::JSON::parse (j)); }      // message thread; saved with the song (AU / VST3: per track), so one project's MASTER never touches another
     juce::String mstJson;          // the page's MASTER strip
-    std::map<juce::String, HostLooper::Shelf> songLoops; juce::String songMine;      // SONGS: loops put aside by name; your own song (the page part), "" = you are on it
+    std::map<juce::String, HostLooper::Shelf> songLoops; juce::String songMine; bool autoLoaded = false;      // autoLoaded: the app looked for the autosaved song. SONGS: loops put aside by name; your own song (the page part), "" = you are on it
     juce::String songJson;          // the page's ARRANGE song, kept while the window is closed ("keep" = a project file was opened: the page has its own)
     juce::String drumProgJson;      // the Voice drum / kit the page sent (DrumVoice.h); saved with the song
     void setSynthSweep (float v) { synth.synthSweep.store (v); }

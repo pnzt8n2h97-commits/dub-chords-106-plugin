@@ -59,6 +59,37 @@ namespace Cloud
         return r;
     }
 
+    // the folder with the songs, kept open while you hold it (iPhone / iPad: the permission ends with it)
+    struct Songs
+    {
+       #if JUCE_IOS
+        explicit Songs (const juce::String& bookmark) : a (bookmark) { if (a.dir != juce::File()) dir = a.dir.getFileName() == "Dub Chords" ? a.dir : a.dir.getChildFile ("Dub Chords"); }
+        Access a;
+       #else
+        explicit Songs (const juce::String&) { if (drive().isDirectory()) dir = drive().getChildFile ("Dub Chords"); }
+       #endif
+        juce::File dir;
+    };
+    inline juce::String revOf (const juce::File& f)      // the mark of the last save, at the very start of an autosaved song
+    {
+        juce::MemoryBlock b; if (! readFile (f, b)) return "?";
+        const auto head = juce::String::fromUTF8 (static_cast<const char*> (b.getData()), (int) juce::jmin (b.getSize(), (size_t) 600));
+        return head.fromFirstOccurrenceOf ("\"rev\"", false, false).fromFirstOccurrenceOf ("\"", false, false).upToFirstOccurrenceOf ("\"", false, false);
+    }
+    // writes a song under its name; when somebody else changed that file since we last had it (base), ours goes beside it as "Name 2". Returns the name used, "" = could not write.
+    inline juce::String saveSong (const juce::File& dir, const juce::String& name, const juce::String& base, const juce::MemoryBlock& text)
+    {
+        if (dir == juce::File() || ! dir.createDirectory()) return {};
+        const auto clean = juce::File::createLegalFileName (name).trim().substring (0, 60); auto use = clean.isEmpty() ? juce::String ("Song") : clean; const auto stem = use;
+        for (int k = 2; k < 1000; ++k)
+        {
+            const auto f = dir.getChildFile (use + ".dub"); const bool there = f.exists() || dir.getChildFile ("." + use + ".dub.icloud").exists();      // .icloud: it has to come down first (revOf waits for it)
+            if (! there || (base.isNotEmpty() && revOf (f) == base)) return writeFile (f, text) ? use : juce::String();
+            use = stem + " " + juce::String (k);
+        }
+        return {};
+    }
+
     inline Result sync ([[maybe_unused]] const juce::String& bookmark, const juce::String& dev, const juce::String& text, Sent& sent)
     {
        #if JUCE_IOS

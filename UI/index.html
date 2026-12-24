@@ -5807,13 +5807,13 @@ async function projectOpen(o){      // returns true when it took over (the page 
   try{ if(typeof o.session==='string')localStorage.setItem('dubChords106.session.v1',o.session); }catch(e){}
   try{ const a=o.arrange; if(a&&a.len>0&&a.len<=128&&Array.isArray(a.clips))localStorage.setItem('dubChords106.arrange.v1',JSON.stringify(a)); else if(nL)localStorage.removeItem('dubChords106.arrange.v1'); }catch(e){}      // the ARRANGE song
   if(J)try{ if(typeof o.session==='string')localStorage.setItem('dc106open',o.session); if(o.fx)lpFxPut(o.fx); }catch(e){}
-  if(nL&&J){ try{ localStorage.setItem('dc106tags',JSON.stringify(o.loops.layers.map(d=>d.tag||''))); localStorage.setItem('dc106frz',JSON.stringify(o.loops.layers.map(d=>prjFrz(d.frz)))); }catch(e){} J.emitEvent('loopLoad',o.loops); updNote('Opening the project…'); setTimeout(()=>location.reload(),1500); return true; }
+  if(nL&&J){ try{ localStorage.setItem('dc106tags',JSON.stringify(o.loops.layers.map(d=>d.tag||''))); localStorage.setItem('dc106frz',JSON.stringify(o.loops.layers.map(d=>prjFrz(d.frz)))); }catch(e){} J.emitEvent('loopLoad',o.loops); try{ localStorage.setItem('dubChords106.songOpened','1'); }catch(e){} updNote('Opening the project…'); setTimeout(()=>location.reload(),1500); return true; }
   if(o.fx&&!J)try{ lpFxPut(o.fx); }catch(e){}
   if(nL){ try{ const db=await lpDb(), L=o.loops, rec=prjRec(L);
       await new Promise((ok,no)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(rec,'loop'); tx.oncomplete=ok; tx.onerror=()=>no(tx.error); }); db.close(); }catch(e){ updNote('The loops could not be put back.'); } }
   location.reload(); return true; }
 document.getElementById('userExp').onclick=function(){
-  if(window.__J){ const b=projectBundle(); b.loopMeta=lp.layers.map(l=>({tag:l.tag||'',solo:!!l.solo,notes:l.notes||[],frz:l.frz||null})); window.__J.emitEvent('saveProject',{json:JSON.stringify(b)}); updNote('Choose where to save the project.'); this.blur(); return; }      // the app / plugin: it adds its engine's loops and saves with its own file picker
+  if(window.__J){ const b=projectBundle(); b.loopMeta=lp.layers.map(l=>({tag:l.tag||'',mute:!!l.mute,solo:!!l.solo,notes:l.notes||[],frz:l.frz||null})); window.__J.emitEvent('saveProject',{json:JSON.stringify(b)}); updNote('Choose where to save the project.'); this.blur(); return; }      // the app / plugin: it adds its engine's loops and saves with its own file picker
   try{
     const blob=new Blob([JSON.stringify(projectBundle())],{type:'application/octet-stream'});      // .dub (Berk, 17 + 24 Dec): JSON inside; as 'application/json' some phones rename it to .dub.json
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='dub-chords-project-'+dstamp()+'.dub';
@@ -9878,15 +9878,15 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
   async function read(f, mine) { const o = JSON.parse(J ? (await call('read', { i: f })).json : await f.text()); if (!o || o.kind !== 'project') throw 0; let s = {}; try { s = JSON.parse(o.session) || {} } catch (e) {}
     const x = o.extra || {}, obj = k => { try { const v = JSON.parse(x[k]); return v && typeof v === 'object' ? v : {} } catch (e) { return {} } }, user = obj(KIT_USER_KEY);
     Object.keys(user).forEach(n => { if (!DRUM_KITS[n] && Array.isArray(user[n]) && user[n].length === 12) { userKits[n] = user[n]; DRUM_KITS[n] = user[n].map(p => p.drum) } });      // the song's own drum kits play; yours keep their names
-    return { snap: cleanPatch(s.snap), ui: { pre: '', demo: '' }, kits: KITS.map(k => obj(k[0])), fx: o.fx || (mine && mine.fx), arrange: o.arrange || null, rec: J ? (o.loopTags ? { bars: o.loopTags.bars, meta: o.loopTags.layers.map(d => ({ tag: LP_TAGS.includes(d.tag) ? d.tag : '', mute: !!d.mute, solo: !!d.solo, notes: Array.isArray(d.notes) ? d.notes : [], frz: prjFrz(d.frz) })) } : null) : o.loops && Array.isArray(o.loops.layers) && o.loops.layers.length ? prjRec(o.loops) : null } }      // songs saved before 23 Dec have no ECHO / REVERB settings: yours are used
+    return { song: o.song && typeof o.song.rev === 'string' ? o.song.rev : '', snap: cleanPatch(s.snap), ui: { pre: '', demo: '' }, kits: KITS.map(k => obj(k[0])), fx: o.fx || (mine && mine.fx), arrange: o.arrange || null, rec: J ? (o.loopTags ? { bars: o.loopTags.bars, meta: o.loopTags.layers.map(d => ({ tag: LP_TAGS.includes(d.tag) ? d.tag : '', mute: !!d.mute, solo: !!d.solo, notes: Array.isArray(d.notes) ? d.notes : [], frz: prjFrz(d.frz) })) } : null) : o.loops && Array.isArray(o.loops.layers) && o.loops.layers.length ? prjRec(o.loops) : null } }      // songs saved before 23 Dec have no ECHO / REVERB settings: yours are used
   function ui() { const n = list.length, sel = $('sgList'), on = away(); [sel, $('sgPrev'), $('sgNext'), $('sgPlay')].forEach(e => { e.hidden = !n }); [$('sgPrev'), $('sgNext')].forEach(e => { e.disabled = n < 2 }); $('sgBack').hidden = $('sgKeep').hidden = !on; $('sgClose').hidden = on; if (cur >= 0) sel.value = cur; else sel.selectedIndex = -1 }
   setInterval(() => { if (!bar.hidden) $('sgPlay').textContent = lp.playing || seqOn() ? 'STOP' : 'PLAY' }, 200);
   async function go(i) {      // skip to song i; a quick second press wins over the first
     if (!list.length) return; want = (i + list.length) % list.length; $('sgList').value = want; ensureAudio(); if (busy) return; if (lp.state !== 'idle' || rec.state !== 'idle' || frzBusy) { say('Finish the recording first.'); ui(); return }
     busy = true; try { while (want !== null) { const n = want; want = null; say('Opening…'); await new Promise(r => setTimeout(r, 0)); let g, mine;
       try { mine = away() ? await kv('get', 'mine') : null; g = list[n].edit || await read(list[n].file, mine) } catch (e) { say('This file could not be opened. Skip on.'); cur = n; sig = ''; stop(); continue }
-      if (want !== null) continue;
-      if (!away()) { try { await kv('put', 'mine', grab()); away(true) } catch (e) { say('Your own song could not be put aside (no space in this browser), so nothing was changed.'); break } }
+      if (want !== null) continue; if ('song' in g) list[n].rev = g.song;
+      if (!away()) { if (window.AUTOSAVE) await AUTOSAVE.now(); try { await kv('put', 'mine', grab()); away(true) } catch (e) { say('Your own song could not be put aside (no space in this browser), so nothing was changed.'); break } }
       else if (cur >= 0 && list[cur] && sig && mark() !== sig) list[cur].edit = grab();
       await put(g); cur = n; await ready(); sig = mark(); ui(); if (want === null) { play(); say((n + 1) + ' of ' + list.length) } } } finally { busy = false; ui() } }
   async function pick(files) { const all = J ? [] : [...files].filter(f => /\.(dub|json)$/i.test(f.name) && (f.webkitRelativePath || '').split('/').length < 3); say('Looking for songs…');      // the folder itself, not the ones inside it
@@ -9896,16 +9896,37 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
     const lost = away() && (cur < 0 || (sig && mark() !== sig)) ? { name: 'Last song you had open', edit: grab() } : null;
     list = ok.sort((a, b) => b.lastModified - a.lastModified).map(f => ({ file: J ? f.file : f, name: f.name.replace(/\.(dub|json)$/i, '').replace(/^dub-chords-project-/, '') })); if (lost) list.push(lost); cur = -1; sig = '';
     const sel = $('sgList'); sel.innerHTML = ''; list.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = s.name; sel.appendChild(o) }); ui(); go(0) }
-  function open() { bar.hidden = false; ui(); if (!list.length) say(away() ? 'Your own song is safe: press MY SONG.' : (folder ? 'Pick a folder with your saved songs.' : 'Pick your saved songs.') + ' ' + (J ? '' : 'Your browser may say “upload”, but nothing leaves this device.')) }
+  async function fromCloud() {      // iCloud on (24 Dec): the songs in iCloud Drive / Dub Chords are in the list at once; nothing opens until you pick one
+    const names = (await call('cloudList')).names || []; if (away() || busy || !names.length) return; list = names.map((n, i) => ({ file: i, name: n.replace(/\.dub$/i, ''), cloud: true })); cur = -1; sig = '';
+    const sel = $('sgList'); sel.innerHTML = ''; list.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = s.name; sel.appendChild(o) }); ui(); say(names.length + (names.length === 1 ? ' song' : ' songs') + ' in iCloud. Pick one, or press ▶.') }
+  function open() { bar.hidden = false; ui(); if (J && cloud.on && !away() && (!list.length || list[0].cloud)) fromCloud().catch(() => {}); if (!list.length) say(away() ? 'Your own song is safe: press MY SONG.' : (folder ? 'Pick a folder with your saved songs.' : 'Pick your saved songs.') + ' ' + (J ? '' : 'Your browser may say “upload”, but nothing leaves this device.')) }
   btn.onclick = function () { this.blur(); if (bar.hidden) open(); else if (!away()) bar.hidden = true };
   $('sgPick').onclick = function () { this.blur(); ensureAudio(); if (J) { call('pick').then(e => { if (e.names) pick(e.names) }); return } inp.value = ''; inp.click() }; inp.onchange = () => { if (inp.files.length) pick(inp.files) };
   $('sgPrev').onclick = () => go((want ?? cur) - 1); $('sgNext').onclick = () => go((want ?? cur) + 1); $('sgList').onchange = function () { go(+this.value); this.blur() };
   $('sgPlay').onclick = function () { this.blur(); if (busy) return; if (lp.playing || seqOn()) stop(); else play() };
-  $('sgBack').onclick = async function () { this.blur(); if (busy) return; busy = true; try { const g = await kv('get', 'mine'); if (!g) { say('Your song could not be found.'); return } if (cur >= 0 && list[cur] && sig && mark() !== sig) list[cur].edit = grab(); await put(g); await ready(); away(false); cur = -1; sig = ''; say('Your song is back.') } catch (e) { say('Your song could not be opened. It is still saved: try again.') } finally { busy = false; ui() } };
-  $('sgKeep').onclick = function () { this.blur(); if (busy) return; away(false); cur = -1; sig = ''; bar.hidden = true };
+  $('sgBack').onclick = async function () { this.blur(); if (busy) return; busy = true; try { const g = await kv('get', 'mine'); if (!g) { say('Your song could not be found.'); return } if (cur >= 0 && list[cur] && sig && mark() !== sig) list[cur].edit = grab(); await put(g); await ready(); away(false); cur = -1; sig = ''; if (window.AUTOSAVE) AUTOSAVE.base(); say('Your song is back.') } catch (e) { say('Your song could not be opened. It is still saved: try again.') } finally { busy = false; ui() } };
+  $('sgKeep').onclick = function () { this.blur(); if (busy) return; const k = list[cur]; away(false); if (window.AUTOSAVE) AUTOSAVE.adopt(k && k.cloud && k.rev ? { name: k.name, rev: k.rev } : null, !!((k && k.edit) || (sig && mark() !== sig))); cur = -1; sig = ''; bar.hidden = true };
   $('sgClose').onclick = () => { bar.hidden = true };
   if (!J && away()) open();
-  window.SONGS = { go, get cur() { return cur }, get list() { return list }, get busy() { return busy }, away } })();
+  window.SONGS = { go, get cur() { return cur }, get list() { return list }, get busy() { return busy }, away };
+  // AUTOSAVE (24 Dec, owner: songs should save themselves): the app keeps the song with its loops; the website does it already (IndexedDB). With iCloud on the song is also a file there, under its own name.
+  // Saved when nothing has moved for a second; to iCloud at most every 20 s, and at once when the app goes to the background. LOOP CLEAR starts a new song, the old file stays.
+  if (J) { const KEY = 'dubChords106.song', get = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o.name === 'string' ? o : null } catch (e) { return null } }, set = o => { try { o ? localStorage.setItem(KEY, JSON.stringify(o)) : localStorage.removeItem(KEY) } catch (e) {} };
+    let on = false, last = '', here = null, there = null, empty = 0, sentAt = 0, saving = null, late = false;
+    const wave = l => { let h = 0; for (const v of l.wave || []) h = h * 31 + Math.round(v * 100) | 0; return h }, now = () => mark() + lp.layers.map(wave), quiet = () => lp.state === 'idle' && rec.state === 'idle' && !frzBusy && !busy && !away(), newName = () => { const d = new Date(); return 'Song ' + d.getDate() + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()] };
+    const soon = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), 60000))]);      // an answer can get lost while the app is in the background
+    const save = async up => { const m = now(), s = get(), rev = Math.random().toString(36).slice(2, 12), b = Object.assign({ app: 'dub-chords-106', kind: 'project', song: { rev } }, projectBundle()); b.loopMeta = meta(); delete b.loops;
+      const o = { json: JSON.stringify(b) }; if (up) { o.name = s ? s.name : newName(); o.base = s ? s.rev : ''; sentAt = Date.now() }
+      try { const r = await soon(call('autoSave', o)); here = m; if (up && r.name) { there = m; if (!s || s.name !== r.name) lpSay('Your song saves itself to iCloud as “' + r.name + '”.'); set({ name: r.name, rev }) } } catch (e) { sentAt = Date.now() } };
+    const run = up => saving || (saving = save(up).finally(() => { saving = null }));
+    const tick = hide => { if (on && saving && hide) return void saving.then(() => tick(true)); if (!on || saving || !quiet()) return; if (!lp.layers.length) { if (++empty === 2 && here !== null) { call('autoClear').catch(() => {}); set(null); here = there = null } return } empty = 0;
+      const m = now(), still = m === last; last = m; if (!still && !hide) return; const up = cloud.on && m !== there && (hide === true || Date.now() - sentAt > 20000); if (up || m !== here) return run(up) };
+    window.AUTOSAVE = { base() { here = last = now(); there = late ? null : here }, adopt(s, changed) { set(s); here = null; there = changed ? null : now() }, async now() { if (saving) await saving; if (on && lp.layers.length && quiet() && now() !== here) await run(false); late = there !== here }, get on() { return on }, get song() { return get() } };
+    J.addEventListener('initDone', async e => { if (!e || !e.app || on || window.__auto) return; window.__auto = true; try { const r = await soon(call('autoLoad'));
+        if (r.json && !r.mine) { const o = JSON.parse(r.json), t = o.loopTags, x = o.extra || {}, kit = k => { try { return JSON.parse(x[k]) || {} } catch (e) { return {} } }; let s = {}; try { s = JSON.parse(o.session) || {} } catch (e) {}
+          await put({ snap: cleanPatch(s.snap), ui: s.ui || null, kits: KITS.map(k => kit(k[0])), fx: o.fx, arrange: o.arrange || null, rec: { key: r.key, bars: t.bars, meta: t.layers.map(d => ({ tag: LP_TAGS.includes(d.tag) ? d.tag : '', mute: !!d.mute, solo: !!d.solo, notes: Array.isArray(d.notes) ? d.notes : [], frz: prjFrz(d.frz) })) } }); await ready(); lpSay('Your song is back, loops and all.'); const k = get(); late = !(k && o.song && k.rev === o.song.rev); AUTOSAVE.base() }
+        else if (localStorage.getItem('dubChords106.songOpened')) { await ready(); AUTOSAVE.adopt(null, false) } localStorage.removeItem('dubChords106.songOpened') } catch (e) { console.error(e) }
+      on = true; setInterval(tick, 1000); document.addEventListener('visibilitychange', () => { if (document.hidden) tick(true) }) }) } })();
 
 // ---- plugin bridge hooks (generated) ----
 (function(){
@@ -10076,7 +10097,7 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   // mixer strips (21 Nov): level, mute, EQ, FILTER, DELAY / REVERB of a layer go to the plugin; the knobs call lpPersist, which the plugin has no use for otherwise
   lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0,0],pre:!!l.pre}); };
-  lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); localStorage.setItem('dc106frz',JSON.stringify(lp.layers.map(l=>l.frz||null))); }catch(x){} };      // dc106frz: what UNFREEZE puts back
+  lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); localStorage.setItem('dc106frz',JSON.stringify(lp.layers.map(l=>l.frz||null))); }catch(x){} };      // dc106frz: what UNFREEZE puts back (shortcut: kept on this device, not in a saved project file)
   // FREEZE + ⋯ layer menu (owner 16 Dec): the engine renders the pattern faster than real time (DubChordsProcessor::renderFreeze) and owns the layers; the page keeps each layer's tag + UNFREEZE data
   const frzBtn=document.getElementById('seqFreeze');
   if(frzBtn){ let frzPend=null;

@@ -306,6 +306,7 @@ public:
     ~DubChordsEditor() override
     {
         stopTimer();
+        if (autoPool != nullptr) autoPool->removeAllJobs (false, 10000);      // a song being saved is finished first
        #if JUCE_MAC
         if (appWin != nullptr) { appWin->removeKeyListener (this); juce::MenuBarModel::setMacMainMenu (nullptr); }
        #endif
@@ -475,18 +476,43 @@ private:
         }
         else if (op == "read")
         {
-            const int i = v.getProperty ("i", -1); juce::var o;
-            if (i >= 0 && i < songFiles.size()) if (auto in = songFiles.getReference (i).createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress))) o = juce::JSON::parse (in->readEntireStreamAsString());
-            auto* d = o.getDynamicObject(); if (d == nullptr) { answer (nullptr, true); return; }
-            songFileLoops = o.getProperty ("loops", {}); d->removeProperty ("loops");
-            if (auto* ls = songFileLoops.getProperty ("layers", {}).getArray(); ls != nullptr && ! ls->isEmpty())
-            {   // the page gets the names and switches, never the audio
-                juce::Array<juce::var> t;
-                for (auto& l : *ls) { auto* e = new juce::DynamicObject(); for (auto* k : { "tag", "mute", "solo", "notes" }) e->setProperty (k, l.getProperty (k, {})); t.add (juce::var (e)); }
-                auto* m = new juce::DynamicObject(); m->setProperty ("bars", songFileLoops.getProperty ("bars", 4)); m->setProperty ("layers", t); d->setProperty ("loopTags", juce::var (m));
-            }
-            const auto text = juce::JSON::toString (o, true); answer ([&text] (juce::DynamicObject& r) { r.setProperty ("b64", juce::Base64::toBase64 (text)); });
+            const int i = v.getProperty ("i", -1); if (i < 0 || i >= songFiles.size()) { answer (nullptr, true); return; }
+            juce::Thread::launch ([safe = juce::Component::SafePointer<DubChordsEditor> (this), answer, u = songFiles[i], hold = songHold]      // on its own thread: the file may still have to come down from iCloud
+            {
+                juce::var loops; const auto o = songWithoutLoops (readSong (u), loops); const auto text = o.isObject() ? juce::JSON::toString (o, true) : juce::String();
+                juce::MessageManager::callAsync ([safe, answer, loops, text]
+                {
+                    if (safe == nullptr) return;
+                    if (text.isEmpty()) { answer (nullptr, true); return; }
+                    safe->songFileLoops = loops; answer ([&text] (juce::DynamicObject& r) { r.setProperty ("b64", juce::Base64::toBase64 (text)); }, false);
+                });
+            });
         }
+        else if (op == "autoLoad") autoLoad (answer);
+        else if (op == "autoSave") autoSave (v, answer);
+        else if (op == "autoClear") { const auto f = autoFile(); if (f.existsAsFile()) f.moveFileTo (f.getSiblingFile ("last-cleared.dub")); }      // LOOP CLEAR: one step back stays on the disk
+       #if DUB_CLOUD
+        else if (op == "cloudList")      // the songs in iCloud Drive/Dub Chords, newest first; opened only when picked
+        {
+            auto* st = settingsFile(); const auto mark = st != nullptr ? st->getValue ("cloudFolder") : juce::String();
+            juce::Thread::launch ([safe = juce::Component::SafePointer<DubChordsEditor> (this), answer, mark]
+            {
+                auto h = std::make_shared<Cloud::Songs> (mark); juce::Array<juce::URL> urls; juce::Array<juce::var> names;
+                if (h->dir.isDirectory())
+                {
+                    Cloud::fetch (h->dir); auto fs = h->dir.findChildFiles (juce::File::findFiles, false, "*.dub");
+                    std::sort (fs.begin(), fs.end(), [] (const juce::File& x, const juce::File& y) { return x.getLastModificationTime() > y.getLastModificationTime(); });
+                    for (auto& f : fs) { urls.add (juce::URL (f)); names.add (f.getFileName()); }
+                }
+                juce::MessageManager::callAsync ([safe, answer, h, urls, names]
+                {
+                    if (safe == nullptr) return;
+                    if (! urls.isEmpty()) { safe->songFiles = urls; safe->songHold = h; }
+                    answer ([&names] (juce::DynamicObject& o) { o.setProperty ("names", names); }, false);
+                });
+            });
+        }
+       #endif
         else if (op == "pick")
         {
            #if JUCE_IOS || JUCE_ANDROID
@@ -520,7 +546,78 @@ private:
             }
         answer ([&names] (juce::DynamicObject& o) { o.setProperty ("names", names); });
     }
-    juce::Array<juce::URL> songFiles; juce::var songFileLoops;
+    juce::Array<juce::URL> songFiles; juce::var songFileLoops; std::shared_ptr<void> songHold;      // songHold: iPhone / iPad, the permission for the iCloud folder
+    static juce::var readSong (const juce::URL& u)
+    {
+       #if JUCE_MAC || JUCE_IOS
+        if (u.isLocalFile()) { juce::MemoryBlock b; if (Cloud::readFile (u.getLocalFile(), b)) return juce::JSON::parse (b.toString()); }
+       #endif
+        auto in = u.createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)); return in != nullptr ? juce::JSON::parse (in->readEntireStreamAsString()) : juce::var();
+    }
+    static juce::var songWithoutLoops (const juce::var& o, juce::var& loops)      // the page gets the names and switches, never the audio
+    {
+        auto* d = o.getDynamicObject(); if (d == nullptr) return {};
+        loops = o.getProperty ("loops", {}); d->removeProperty ("loops");
+        if (auto* ls = loops.getProperty ("layers", {}).getArray(); ls != nullptr && ! ls->isEmpty())
+        {
+            juce::Array<juce::var> t;
+            for (auto& l : *ls) { auto* e = new juce::DynamicObject(); for (auto* k : { "tag", "mute", "solo", "notes", "frz" }) e->setProperty (k, l.getProperty (k, {})); t.add (juce::var (e)); }
+            auto* m = new juce::DynamicObject(); m->setProperty ("bars", loops.getProperty ("bars", 4)); m->setProperty ("layers", t); d->setProperty ("loopTags", juce::var (m));
+        }
+        return o;
+    }
+
+    // AUTOSAVE (owner 24 Dec: "they should already"): the app keeps the song with its loops by itself; a DAW project never had them, that stays. The page says when (index.html, AUTOSAVE).
+    // One file here, always the song you had last; with iCloud on also <iCloud Drive>/Dub Chords/<name>.dub.
+    using SongAnswer = std::function<void (std::function<void (juce::DynamicObject&)>, bool)>;
+    static juce::File autoFile() { auto* f = settingsFile(); return f == nullptr ? juce::File() : f->getFile().getSiblingFile ("Dub Chords 106 song").getChildFile ("autosave.dub"); }
+    std::unique_ptr<juce::ThreadPool> autoPool;      // one worker: saves never overtake each other
+    juce::ThreadPool& saver() { if (autoPool == nullptr) autoPool = std::make_unique<juce::ThreadPool> (1); return *autoPool; }
+    void autoSave (const juce::var& v, SongAnswer answer)
+    {
+        auto shelf = proc.looper.shelve(); const auto file = autoFile(); auto* st = settingsFile();
+        if (shelf.owned.empty() || file == juce::File() || proc.wrapperType != juce::AudioProcessor::wrapperType_Standalone) { answer (nullptr, true); return; }
+        saver().addJob ([safe = juce::Component::SafePointer<DubChordsEditor> (this), answer, shelf, file, sr = proc.getSampleRate(), json = v.getProperty ("json", {}).toString(), name = v.getProperty ("name", {}).toString(), base = v.getProperty ("base", {}).toString(),
+                         mark = st != nullptr ? st->getValue ("cloudFolder") : juce::String()]
+        {
+            juce::var o = juce::JSON::parse (json); auto* d = o.getDynamicObject(); juce::String used; bool ok = false;
+            if (d != nullptr)
+            {
+                const auto loops = HostLooper::dumpShelf (shelf, sr, d->getProperty ("loopMeta")); d->removeProperty ("loopMeta"); d->setProperty ("loops", loops);
+                const auto text = juce::JSON::toString (o, true); const juce::MemoryBlock bytes (text.toRawUTF8(), text.getNumBytesAsUTF8());
+                ok = file.getParentDirectory().createDirectory() && file.replaceWithData (bytes.getData(), bytes.getSize());      // written beside it first, then swapped in
+               #if DUB_CLOUD
+                if (name.isNotEmpty()) { Cloud::Songs h (mark); used = Cloud::saveSong (h.dir, name, base, bytes); }
+               #endif
+            }
+            juce::MessageManager::callAsync ([safe, answer, ok, used] { if (safe != nullptr) answer ([&used] (juce::DynamicObject& r) { r.setProperty ("name", used); }, ! ok); });
+        });
+    }
+    void autoLoad (SongAnswer answer)      // once, when the app opens; a page that only loads again finds its loops still in the engine
+    {
+        const auto file = autoFile();
+        if (proc.autoLoaded || proc.wrapperType != juce::AudioProcessor::wrapperType_Standalone || ! file.existsAsFile()) { proc.autoLoaded = true; answer (nullptr, false); return; }
+        saver().addJob ([safe = juce::Component::SafePointer<DubChordsEditor> (this), answer, file]
+        {
+            juce::var loops; const auto o = songWithoutLoops (juce::JSON::parse (file.loadFileAsString()), loops); const auto text = o.isObject() ? juce::JSON::toString (o, true) : juce::String();
+            juce::MessageManager::callAsync ([safe, answer, file, loops, text]
+            {
+                if (safe == nullptr) return;
+                auto& p = safe->proc; auto& lo = p.looper; const bool first = ! p.autoLoaded; p.autoLoaded = true;
+                const bool busy = lo.numLayers() != 0 || lo.state.load() != HostLooper::Idle; if (first && ! busy) lo.userPlay (false);      // opening the app never makes a sound: PLAY starts it. busy = already playing something new: the old song waits in its file
+                if (! first || busy || text.isEmpty() || ! lo.loadLoops (loops))
+                {
+                    if (first && ! busy) lo.userPlay (true);      // nothing came back: as on any fresh start
+                    if (first) file.copyFileTo (file.getSiblingFile (text.isEmpty() ? "unreadable.dub" : "last-cleared.dub"));
+                    answer (nullptr, false); return;
+                }
+                const auto mine = juce::JSON::parse (p.songMine).getProperty ("rec", {}).getProperty ("key", {}).toString();      // closed while SONGS played another song: these loops belong to MY SONG
+                const auto key = mine.isNotEmpty() ? mine : juce::String ("auto"); p.songLoops[key] = lo.shelve(); lo.unshelve ({});
+                safe->pushLoop (true, true);
+                answer ([&] (juce::DynamicObject& r) { r.setProperty ("key", key); r.setProperty ("mine", p.songMine.isNotEmpty()); r.setProperty ("b64", juce::Base64::toBase64 (text)); }, false);
+            });
+        });
+    }
     juce::File cloudDir;      // desktop, iCloud on: <iCloud Drive>/Dub Chords, where SAVE FILE and SONGS start
    #if DUB_CLOUD
     // iCloud (24 Dec): the page asks 'cloud' {id, op}, this answers 'cloudRe' {id}. The files are moved on a thread of their own (CloudSync.h).
@@ -693,7 +790,7 @@ private:
     void timerCallback() override
     {
         if (showGeneric) return;
-        if (upTicks >= 0 && ++upTicks > 45 && dubPending().isNotEmpty() && proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone) openPending();
+        if (upTicks >= 0 && ++upTicks > 45 && proc.autoLoaded && dubPending().isNotEmpty() && proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone) openPending();
         pushChanged();
         if (auto* am = proc.appMidi.get())      // the app's MIDI keyboards: the list when it changes, then a copy of every message (the engine already played the notes)
         {
