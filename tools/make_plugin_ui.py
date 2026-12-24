@@ -69,6 +69,9 @@ HOOKS = r'''
   try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
   // untouched built-in start: load the page's opening demo (name and sound agree, like the web); a pattern the plugin already has is kept
   J.addEventListener('initDone',e=>{ if(!(e&&e.opening))return; const s=gotPat?seqState():null; demoLoad('Groove 04'); if(s)seqApply(s); });
+  // OPEN FILE / a double-clicked .dub: the page reloads and the engine announces its old sound, so the file's own sound, pattern and tempo go on top once everything has arrived (24 Dec)
+  J.addEventListener('initDone',()=>setTimeout(()=>{ let t=null; try{ t=localStorage.getItem('dc106open'); localStorage.removeItem('dc106open'); }catch(x){} if(!t)return;
+    try{ const o=JSON.parse(t), snap=cleanPatch(o.snap); if(!snap)return; loadSnapshot(snap); const u=o.ui||{}; if(u.pre)presetSel.value=u.pre; if(u.demo)document.getElementById('demoSel').value=u.demo; patchCountUpd(); }catch(x){} },400));
   // a reopened song: show the drum / kit it has (the plugin already plays it; lastDP stays unset so the page's own copy is not sent back over it)
   J.addEventListener('drumName',e=>{ const n=e&&e.name; if(!n||![...drumSel.options].some(o=>o.value===n))return;
     try{ drumSel.value=n; drumSet(n); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(n))dvLoadSamples(); drumViewsSync(); patchCountUpd(); }catch(x){} });
@@ -361,6 +364,7 @@ rep("if(want&&user&&!focusSt){ focusOn('record',{keys:false}); st.auto=true; }",
 rep("  document.getElementById('userFile').click(); }",
     "  if(window.__JUCE__){ window.__JUCE__.backend.emitEvent('pickText',{}); return; }  document.getElementById('userFile').click(); }\n"
     "if(window.__JUCE__)window.__JUCE__.backend.addEventListener('pickedText',e=>{ impDone(); impResume(); const b=atob((e&&e.b64)||''), u8=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u8[i]=b.charCodeAt(i); const t=new TextDecoder().decode(u8); if(!t)return; try{ importText(t); }catch(x){ updNote('Could not read that file.'); } });")
+rep("  if(nL&&J){ try{ localStorage.setItem('dc106tags'", "  if(J)try{ if(typeof o.session==='string')localStorage.setItem('dc106open',o.session); if(o.fx)lpFxPut(o.fx); }catch(e){}\n  if(nL&&J){ try{ localStorage.setItem('dc106tags'")
 # 24 Dec 2026: ARRANGE in the app: same page, the engine plays the song (HostLooper::setSong / seekSong); the page sends rows of 0 / 1 per bar and reads the bar back from 'level'
 rep("function setOn(on) { if (window.__J || (on && PHONE)) return;", "function setOn(on) { if (on && PHONE) return;")
 rep("hint(); if (lp.playing) seek(0) }", "hint(); if (lp.playing && !window.__songKeep) seek(0); window.__songKeep = false; gates() }")

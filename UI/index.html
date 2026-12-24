@@ -5753,6 +5753,7 @@ async function projectOpen(o){      // returns true when it took over (the page 
   syncMergePatches(o.patches); persistUser(); syncWriteExtra(o.extra); sessionForget();
   try{ if(typeof o.session==='string')localStorage.setItem('dubChords106.session.v1',o.session); }catch(e){}
   try{ const a=o.arrange; if(a&&a.len>0&&a.len<=128&&Array.isArray(a.clips))localStorage.setItem('dubChords106.arrange.v1',JSON.stringify(a)); else if(nL)localStorage.removeItem('dubChords106.arrange.v1'); }catch(e){}      // the ARRANGE song
+  if(J)try{ if(typeof o.session==='string')localStorage.setItem('dc106open',o.session); if(o.fx)lpFxPut(o.fx); }catch(e){}
   if(nL&&J){ try{ localStorage.setItem('dc106tags',JSON.stringify(o.loops.layers.map(d=>d.tag||''))); }catch(e){} J.emitEvent('loopLoad',o.loops); updNote('Opening the project…'); setTimeout(()=>location.reload(),1500); return true; }
   if(o.fx&&!J)try{ lpFxPut(o.fx); }catch(e){}
   if(nL){ try{ const db=await lpDb(), L=o.loops, rec=prjRec(L);
@@ -9873,6 +9874,9 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
   try{ refreshKeys(); drawSteps(); seqDraw(); }catch(e){} });
   // untouched built-in start: load the page's opening demo (name and sound agree, like the web); a pattern the plugin already has is kept
   J.addEventListener('initDone',e=>{ if(!(e&&e.opening))return; const s=gotPat?seqState():null; demoLoad('Groove 04'); if(s)seqApply(s); });
+  // OPEN FILE / a double-clicked .dub: the page reloads and the engine announces its old sound, so the file's own sound, pattern and tempo go on top once everything has arrived (24 Dec)
+  J.addEventListener('initDone',()=>setTimeout(()=>{ let t=null; try{ t=localStorage.getItem('dc106open'); localStorage.removeItem('dc106open'); }catch(x){} if(!t)return;
+    try{ const o=JSON.parse(t), snap=cleanPatch(o.snap); if(!snap)return; loadSnapshot(snap); const u=o.ui||{}; if(u.pre)presetSel.value=u.pre; if(u.demo)document.getElementById('demoSel').value=u.demo; patchCountUpd(); }catch(x){} },400));
   // a reopened song: show the drum / kit it has (the plugin already plays it; lastDP stays unset so the page's own copy is not sent back over it)
   J.addEventListener('drumName',e=>{ const n=e&&e.name; if(!n||![...drumSel.options].some(o=>o.value===n))return;
     try{ drumSel.value=n; drumSet(n); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(n))dvLoadSamples(); drumViewsSync(); patchCountUpd(); }catch(x){} });
