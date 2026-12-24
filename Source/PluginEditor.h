@@ -7,6 +7,7 @@
 #include <DubUIData.h>
 #include "TipJar.h"
 #include "UpdateCheck.h"
+#include "CloudSync.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 #if JUCE_MAC
  #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
@@ -35,7 +36,13 @@ public:
                 seenVer = proc.patternVersion();
                 if (proc.presetName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.presetName); web->emitEventIfBrowserIsVisible ("presetName", juce::var (o)); }
                 if (proc.drumName.isNotEmpty()) { auto* o = new juce::DynamicObject(); o->setProperty ("name", proc.drumName); web->emitEventIfBrowserIsVisible ("drumName", juce::var (o)); }
-                { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); o->setProperty ("app", proc.appMidi != nullptr); o->setProperty ("midiWait", proc.appMidi != nullptr && ! proc.appMidi->isOpen()); midiVer = -1; web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
+                { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); o->setProperty ("app", proc.appMidi != nullptr);
+                 #if JUCE_IOS
+                  o->setProperty ("cloud", proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone ? "pick" : "");      // the folder permission belongs to the app, not to the AUv3
+                 #elif DUB_CLOUD
+                  o->setProperty ("cloud", "folder");
+                 #endif
+                  o->setProperty ("midiWait", proc.appMidi != nullptr && ! proc.appMidi->isOpen()); midiVer = -1; web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE + PASTE LINK
                 { auto* o = new juce::DynamicObject(); o->setProperty ("json", proc.songJson); web->emitEventIfBrowserIsVisible ("song", juce::var (o)); }
                 { auto* o = new juce::DynamicObject(); o->setProperty ("json", proc.mstJson); o->setProperty ("app", proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone); web->emitEventIfBrowserIsVisible ("master", juce::var (o)); }
@@ -49,6 +56,9 @@ public:
             })
             .withEventListener ("loopMaster", [this] (juce::var v) { proc.setMaster (v.getProperty ("json", {}).toString()); })      // the MASTER strip (24 Dec)
             .withEventListener ("songs", [this] (juce::var v) { songs (v); })
+           #if DUB_CLOUD
+            .withEventListener ("cloud", [this] (juce::var v) { cloud (v); })
+           #endif
             .withEventListener ("songSeek", [this] (juce::var v) { proc.looper.seekSong ((int) v.getProperty ("bar", 0)); })
             .withEventListener ("note", [this] (juce::var v)
             {
@@ -466,7 +476,7 @@ private:
             chooser = std::make_unique<juce::FileChooser> ("Choose your saved songs", juce::File(), "*.dub;*.json");
            #else
             const int flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories;
-            chooser = std::make_unique<juce::FileChooser> ("Choose the folder with your saved songs", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory));
+            chooser = std::make_unique<juce::FileChooser> ("Choose the folder with your saved songs", cloudDir.isDirectory() ? cloudDir : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory));
            #endif
             chooser->launchAsync (flags, [this, answer] (const juce::FileChooser& fc) { songsFrom (fc.getURLResults(), answer); });
         }
@@ -493,6 +503,51 @@ private:
         answer ([&names] (juce::DynamicObject& o) { o.setProperty ("names", names); });
     }
     juce::Array<juce::URL> songFiles; juce::var songFileLoops;
+    juce::File cloudDir;      // desktop, iCloud on: <iCloud Drive>/Dub Chords, where SAVE FILE and SONGS start
+   #if DUB_CLOUD
+    // iCloud (24 Dec): the page asks 'cloud' {id, op}, this answers 'cloudRe' {id}. The files are moved on a thread of their own (CloudSync.h).
+    std::shared_ptr<Cloud::Sent> cloudSent = std::make_shared<Cloud::Sent>(); bool cloudBusy = false;
+    void cloudAnswer (int id, const juce::String& err, const juce::StringArray& texts)
+    {
+        auto* o = new juce::DynamicObject(); o->setProperty ("id", id); if (err.isNotEmpty()) o->setProperty ("err", err);
+        juce::Array<juce::var> a; for (auto& t : texts) a.add (t); o->setProperty ("texts", a); web->emitEventIfBrowserIsVisible ("cloudRe", juce::var (o));
+    }
+    void cloud (const juce::var& v)
+    {
+        const int id = v.getProperty ("id", 0); auto* f = settingsFile();
+        if (v.getProperty ("op", {}).toString() == "pick")      // iPhone / iPad: the folder is chosen once, iOS remembers the permission
+        {
+            if (f != nullptr && f->getValue ("cloudFolder").isNotEmpty()) { cloudAnswer (id, {}, {}); return; }      // already chosen
+            chooser = std::make_unique<juce::FileChooser> ("Choose iCloud Drive", juce::File(), juce::String());
+            chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [this, id, f] (const juce::FileChooser& fc)
+            {
+                juce::String mark;
+               #if JUCE_IOS
+                mark = Cloud::bookmarkOf (fc.getURLResult());
+               #endif
+                if (mark.isNotEmpty() && f != nullptr) { f->setValue ("cloudFolder", mark); f->saveIfNeeded(); }
+                cloudAnswer (id, mark.isEmpty() ? "none" : "", {});
+            });
+            return;
+        }
+        if (cloudBusy) { cloudAnswer (id, "slow", {}); return; }      // the last one still waits (a download, or the Mac's own permission question)
+        cloudBusy = true; if ((bool) v.getProperty ("first", false)) cloudSent = std::make_shared<Cloud::Sent>();      // a page that starts gets every file again
+        juce::Thread::launch ([safe = juce::Component::SafePointer<DubChordsEditor> (this), sent = cloudSent, id, dev = v.getProperty ("dev", {}).toString(), text = v.getProperty ("text", {}).toString(), mark = f != nullptr ? f->getValue ("cloudFolder") : juce::String()]
+        {
+            const auto r = Cloud::sync (mark, dev, text, *sent);
+            juce::MessageManager::callAsync ([safe, r, id]
+            {
+                if (safe == nullptr) return;
+                safe->cloudBusy = false;
+                if (r.err == "pick") if (auto* st = settingsFile()) { st->removeValue ("cloudFolder"); st->saveIfNeeded(); }      // the folder is gone: ask again
+               #if ! JUCE_IOS
+                safe->cloudDir = r.dir;
+               #endif
+                safe->cloudAnswer (id, r.err, r.texts);
+            });
+        });
+    }
+   #endif
 
     void pushLoop (bool force, bool fresh = false)      // fresh: other loops than before (SONGS), the page builds its strips anew
     {
@@ -578,7 +633,7 @@ private:
         const auto name = "dub-chords-project-" + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") + ".dub";
         auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (name);
         if (! tmp.replaceWithText (juce::JSON::toString (obj, true))) { status.setText ("Could not save the project", juce::dontSendNotification); return; }
-        chooser = std::make_unique<juce::FileChooser> ("Save the project", tmp, "*.dub");      // iOS: the file must exist; the picker copies it where the person chooses
+        chooser = std::make_unique<juce::FileChooser> ("Save the project", cloudDir.isDirectory() ? cloudDir.getChildFile (name) : tmp, "*.dub");      // iOS: the file must exist; the picker copies it where the person chooses
         chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, tmp] (const juce::FileChooser& fc)
         {
             auto f = fc.getResult(); if (f == juce::File()) return;

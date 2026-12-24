@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(DubChordsPlugin VERSION 0.6.10)
+project(DubChordsPlugin VERSION 0.6.11)
 set(CMAKE_CXX_STANDARD 17)
 # Windows: the C++ runtime is built into the plugin (no "Visual C++ Redistributable" needed on the user's PC)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -99,6 +99,9 @@ target_sources(DubChords PRIVATE
     Source/DubSynth.cpp Source/DubSynth.h Source/DubSeq.cpp
     Source/HostLooper.h Source/LoopStretch.h Source/DubDrums.h Source/DrumVoice.h Source/WebAudioDsp.h Source/DubOsc.h Source/JunoLadder.h Source/DubEnvelopes.h Source/GlobalMod.h
     Source/JunoChorus.h Source/DubFlanger.h Source/DubDelay.h Source/IrReverb.h Source/MasterBus.h)
+if(APPLE)
+    target_sources(DubChords PRIVATE Source/CloudSync.mm Source/CloudSync.h)      # iCloud Drive (24 Dec)
+endif()
 target_compile_definitions(DubChords PUBLIC
     JUCE_WEB_BROWSER=1 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_VST3_CAN_REPLACE_VST2=0
     $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1>

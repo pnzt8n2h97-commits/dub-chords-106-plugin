@@ -1599,7 +1599,7 @@ html body .sstep.hold:has(+ .sstep.held[data-s="0"]) .spad{border-top-right-radi
         <div id="userPane" style="display:none"><select id="userSel"></select></div></div>
         <button id="patchNext" class="pbtn" title="Next patch ( → or ] )"><svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true" style="display:inline-block;vertical-align:-1px"><path d="M1 0v10l8-5z" fill="currentColor"/></svg></button><span id="patchCount"></span><button id="autoPrev" type="button" title="Auto preview: play a note each time you step to another patch (◀ ▶, [ ], arrows, or a new tab). Off by default.">AUTO</button></div>
         <div id="userPane2" style="display:none">
-          <div class="urow"><input id="userName" type="text" placeholder="patch name" maxlength="24"><button id="userSave">Save</button><button id="userLoad">Load</button><button id="userDel">Del</button><button id="userExp" title="SAVE EVERYTHING: one file with your patches, sequencer pattern, drums, MIDI map, the sound as it is now and the loop layers. Open it with OPEN FILE, or skip through many with SONGS">Save file</button><button id="userImp" title="Open a saved file: a whole song, or patches">Open file</button><input id="userFile" type="file" accept=".dub,.json,application/json" style="display:none"></div>
+          <div class="urow"><input id="userName" type="text" placeholder="patch name" maxlength="24"><button id="userSave">Save</button><button id="userLoad">Load</button><button id="userDel">Del</button><button id="userExp" title="SAVE EVERYTHING: one file with your patches, sequencer pattern, drums, MIDI map, the sound as it is now and the loop layers. Open it with OPEN FILE, or skip through many with SONGS">Save file</button><button id="userImp" title="Open a saved file: a whole song, or patches">Open file</button><button id="userCloud" class="led" hidden title="Keep your saved sounds and your own drum kits the same on all your devices, through your iCloud Drive">iCloud</button><input id="userFile" type="file" accept=".dub,.json,application/json" style="display:none"></div>
           <div id="userNote"></div></div></div>
       <div><div class="lab0">Octave (Z/X)</div>
         <button id="octDn">−</button> <span id="octLbl" style="font-weight:700;font-size:13px;display:inline-block;min-width:18px;text-align:center">0</span> <button id="octUp">+</button></div>
@@ -3624,7 +3624,7 @@ function kitDrum(kit,midi){ return DRUM_KITS[kit][((midi%12)+12)%12]; }
 const SD_KEY='dubChords106.synthDrumSweep', DV_EDIT_KEY='dubChords106.drumEdits', KIT_EDIT_KEY='dubChords106.kitEdits', KIT_USER_KEY='dubChords106.userKits';
 const dvClone=o=>JSON.parse(JSON.stringify(o));
 const dvJget=k=>{ try{ const o=JSON.parse(localStorage.getItem(k)); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } };
-const dvJput=(k,o)=>{ try{ Object.keys(o).length?localStorage.setItem(k,JSON.stringify(o)):localStorage.removeItem(k); }catch(e){} if(typeof syncSoon==='function')syncSoon(); };
+const dvJput=(k,o)=>{ try{ Object.keys(o).length?localStorage.setItem(k,JSON.stringify(o)):localStorage.removeItem(k); }catch(e){} if(typeof syncSoon==='function')syncSoon(); if(k===KIT_USER_KEY&&typeof cloudNote==='function')cloudNote(); };
 const sdSweep=dvJget(SD_KEY);      // "(synth)" drum name -> its own pitch start (semitones above the settled note), set in Drum view
 const dvEdits=dvJget(DV_EDIT_KEY);      // drum name -> its edited voice (Drum view on a drum)
 const kitEdits=dvJget(KIT_EDIT_KEY);    // kit name -> its 12 edited pads (Kit view); RESET KIT drops them
@@ -5687,9 +5687,9 @@ function readUser(){      // runs at the END of this script (24 Dec): cleaning a
   let raw=null, o=null; try{ raw=localStorage.getItem(USER_KEY); }catch(e){ canPersist=false; }
   try{ o=JSON.parse(raw); }catch(e){}
   Object.keys(o||{}).forEach(k=>{ try{ const nm=safeName(k), c=cleanPatch(o[k]); if(nm&&c&&!userPatches[nm])userPatches[nm]=c; }catch(e){ console.error(e); } });
-  userRead=true; fillUser(); }
+  userRead=true; fillUser(); cloudNote(); cloudStart(); }
 function updNote(msg){ userNote.textContent=msg||(canPersist?'':'Storage is blocked here, so patches last only until you close the page. Use the download button to keep a copy.'); }
-function persistUser(){ if(!userRead)return; try{ localStorage.setItem(USER_KEY,JSON.stringify(userPatches)); canPersist=true; }catch(e){ canPersist=false; } updNote(); syncSoon(); }
+function persistUser(){ if(!userRead)return; cloudNote(); try{ localStorage.setItem(USER_KEY,JSON.stringify(userPatches)); canPersist=true; }catch(e){ canPersist=false; } updNote(); syncSoon(); }
 // ---- backup of everything (patches, sequencer pattern, MIDI map, recording length): one JSON file. The Mac app keeps it in iCloud Drive by itself; on the web / phone it is the download and import buttons ----
 var SYNC_STAMP='dubChords106.syncStamp', syncReady=false, syncTimer=null;
 const syncKeys=()=>[SEQ_KEY,MAP_KEY,REC_LEN_KEY,SD_KEY,DV_EDIT_KEY,KIT_EDIT_KEY,KIT_USER_KEY];   // a function: these constants are defined further down the script
@@ -5703,6 +5703,52 @@ function syncExtraDiffers(extra){ return syncKeys().some(k=>{ try{ return typeof
 function sessionForget(){ window.__noSession=true; try{ localStorage.removeItem('dubChords106.session.v1'); }catch(e){} }
 function syncWriteExtra(extra){ syncKeys().forEach(k=>{ const v=(extra||{})[k]; if(typeof v==='string'&&v.length<200000){ try{ JSON.parse(v); localStorage.setItem(k,v); }catch(e){} } }); }
 function syncSoon(){ if(!syncReady||!window.dubSync)return; clearTimeout(syncTimer); syncTimer=setTimeout(async()=>{ try{ const b=syncBundle(); const where=await dubSync.save(JSON.stringify(b)); try{ localStorage.setItem(SYNC_STAMP,String(b.saved)); }catch(e){} if(where)updNote('Backed up to '+where+' at '+new Date(b.saved).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})); }catch(e){} },1500); }
+// ---- iCloud (24 Dec 2026, owner): saved sounds + own drum kits on every device. Each device writes ONLY its own file in the folder and reads the others, so two devices never overwrite each other.
+// 'seen' = a fingerprint of every version this device ever had. A sound we saw before is not taken again (so an old version or a deleted sound does not come back). A changed sound replaces ours only when
+// the other device made it FROM ours; two different sounds with one name are both kept ("Name 2"). Deleting is not sent to the other devices.
+// window.dubCloud = {sync(dev,text|null,first) -> {err}|{texts}, pick()?} comes from the app (make_plugin_ui.py + Source/CloudSync.h); without it the button stays hidden.
+const CLOUD_ON='dubChords106.cloudOn', CLOUD_DEV='dubChords106.cloudDev', CLOUD_SEEN='dubChords106.cloudSeen';
+const cloud={on:false,busy:false,again:false,first:true,sent:'',timer:null,seen:null};
+const cloudKit=p=>Array.isArray(p)&&p.length===12&&p.every(x=>x&&typeof x==='object'&&typeof x.drum==='string')&&!/[<>]/.test(JSON.stringify(p))?p:null;
+const cloudSets=()=>[{k:'patches',own:userPatches,clean:cleanPatch,name:safeName,max:24,taken:()=>false},
+  {k:'kits',own:userKits,clean:cloudKit,name:n=>BADNAMES.has(n)||/[<>]/.test(n)?'':String(n).trim().slice(0,40),max:40,taken:n=>!!DRUM_KITS[n]&&!userKits[n]}];
+function cloudHash(o){ const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v; const t=JSON.stringify(sort(o)); let a=0xdeadbeef,b=0x41c6ce57;
+  for(let i=0;i<t.length;i++){ const c=t.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677); } return (a>>>0).toString(36)+(b>>>0).toString(36); }
+function cloudSeen(){ if(!cloud.seen){ let o={}; try{ o=JSON.parse(localStorage.getItem(CLOUD_SEEN))||{}; }catch(e){} cloud.seen={}; ['patches','kits'].forEach(k=>cloud.seen[k]=new Set(Array.isArray(o[k])?o[k]:[])); } return cloud.seen; }
+function cloudNote(){      // remember every version we have now
+  if(!userRead)return; const seen=cloudSeen(); cloudSets().forEach(z=>Object.values(z.own).forEach(v=>{ const c=z.clean(v); if(c)seen[z.k].add(cloudHash(c)); }));
+  try{ localStorage.setItem(CLOUD_SEEN,JSON.stringify({patches:[...seen.patches].slice(-4000),kits:[...seen.kits].slice(-1000)})); }catch(e){} if(cloud.on)cloudSoon(); }
+function cloudMerge(o){      // another device's file -> how many sounds + kits came in
+  let n=0; const seen=cloudSeen();
+  cloudSets().forEach(z=>{ const src=o&&o[z.k]; if(!src||typeof src!=='object')return; const old=new Set((o.seen&&Array.isArray(o.seen[z.k]))?o.seen[z.k]:[]), got=[]; let m=0;
+    Object.keys(src).slice(0,2000).forEach(k=>{ try{ const nm=z.name(k), c=z.clean(src[k]); if(nm&&c)got.push([nm,c,cloudHash(c)]); }catch(e){} });
+    const theirs=new Set(got.map(g=>g[2])), hashOf=nm=>cloudHash(z.clean(z.own[nm]));
+    got.forEach(([nm,c,h])=>{ if(seen[z.k].has(h))return; let at=nm;
+      if(z.taken(nm)||(z.own[nm]&&!(old.has(hashOf(nm))&&!theirs.has(hashOf(nm))))){ let i=2; do{ const t=' '+i++; at=nm.slice(0,z.max-t.length)+t; }while(z.own[at]||z.taken(at)); }
+      z.own[at]=c; seen[z.k].add(h); m++; });
+    if(m&&z.k==='patches'){ const sel=userSel.value; persistUser(); fillUser(sel); }
+    if(m&&z.k==='kits'){ const g=document.getElementById('myKitsGrp'); Object.keys(userKits).forEach(k=>{ DRUM_KITS[k]=userKits[k].map(p=>p.drum); if(g&&![...g.children].some(x=>x.textContent===k)){ const x=document.createElement('option'); x.textContent=k; g.appendChild(x); } }); dvJput(KIT_USER_KEY,userKits); }
+    n+=m; });
+  return n; }
+function cloudBody(){ const seen=cloudSeen(), clean=z=>Object.fromEntries(Object.keys(z.own).map(k=>[k,z.clean(z.own[k])]).filter(e=>e[1])), [a,b]=cloudSets(); return JSON.stringify({app:'dub-chords-106',kind:'cloud',version:1,dev:cloudDev(),patches:clean(a),kits:clean(b),seen:{patches:[...seen.patches].slice(-4000),kits:[...seen.kits].slice(-1000)}}); }
+function cloudDev(){ let d=''; try{ d=localStorage.getItem(CLOUD_DEV)||''; }catch(e){} if(!/^[a-z0-9]{10}$/.test(d)){ d=Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''); try{ localStorage.setItem(CLOUD_DEV,d); }catch(e){} } return d; }
+const CLOUD_SAY={off:'iCloud Drive is off on this computer. Turn it on, then press iCloud again.',denied:'This program is not allowed to use your iCloud Drive. Your sounds are safe here; use the Dub Chords app to sync them.',pick:'Press iCloud and choose your iCloud Drive.',slow:'iCloud is not answering. It will try again by itself.'};
+const cloudSoon=()=>{ clearTimeout(cloud.timer); cloud.timer=setTimeout(cloudSync,1500); };
+async function cloudSync(){
+  if(!cloud.on||!window.dubCloud||!userRead)return; if(cloud.busy){ cloud.again=true; return; }
+  if(window.SONGS&&SONGS.away()){ clearTimeout(cloud.timer); cloud.timer=setTimeout(cloudSync,5000); return; }      // a song from SONGS is open: its drum kits are not yours
+  cloud.busy=true; clearTimeout(cloud.timer); let next=45000;
+  try{ const body=cloudBody(), r=await dubCloud.sync(cloudDev(),body===cloud.sent?null:body,cloud.first);
+    if(!cloud.on)return;
+    if(r.err){ cloud.first=true; cloud.sent=''; updNote(CLOUD_SAY[r.err]||CLOUD_SAY.slow); if(r.err==='off'||r.err==='pick')cloudSet(false,true); }
+    else{ cloud.first=false; cloud.sent=body; let n=0; (r.texts||[]).forEach(t=>{ try{ const o=JSON.parse(t); if(o&&o.app==='dub-chords-106'&&o.kind==='cloud'&&o.dev!==cloudDev())n+=cloudMerge(o); }catch(e){} });
+      updNote('iCloud is on. '+(n?n+(n===1?' new sound came in.':' new sounds came in.'):'Up to date at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'.')); if(cloudBody()!==cloud.sent)next=1500; }
+  }catch(e){ console.error(e); cloud.first=true; } finally{ cloud.busy=false; if(cloud.on){ if(cloud.again)next=1500; cloud.again=false; clearTimeout(cloud.timer); cloud.timer=setTimeout(cloudSync,next); } } }
+function cloudSet(on,quiet){ cloud.on=on; const b=document.getElementById('userCloud'); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); try{ on?localStorage.setItem(CLOUD_ON,'1'):localStorage.removeItem(CLOUD_ON); }catch(e){}
+  clearTimeout(cloud.timer); if(on){ cloud.first=true; cloud.sent=''; updNote('iCloud: looking for your sounds\u2026'); cloudNote(); cloudSync(); } else if(!quiet)updNote('iCloud is off. The sounds you have stay here.'); }
+function cloudStart(){ const b=document.getElementById('userCloud'); if(!window.dubCloud||b.onclick)return; b.hidden=false; let on=false; try{ on=localStorage.getItem(CLOUD_ON)==='1'; }catch(e){}
+  b.onclick=async function(){ this.blur(); if(!cloud.on&&dubCloud.pick&&!(await dubCloud.pick()))return; cloudSet(!cloud.on); };
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&cloud.on)cloudSoon(); }); if(on)cloudSet(true); }
 function fillUser(selectName){
   userSel.innerHTML=''; const names=Object.keys(userPatches).sort();
   if(!names.length){ const o=document.createElement('option'); o.value=''; o.textContent='(no saved patches yet)'; userSel.appendChild(o); }
@@ -9900,6 +9946,11 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
     try{ if(e.seq){ seqApply(JSON.parse(e.seq)); lastS=JSON.stringify(seqState()); } }catch(x){}
   }); });
   // SONG: the plugin moved to the next slot of the order at a bar line; the page follows (its slotGo sends the new state back, which the plugin accepts as it is)
+  J.addEventListener('initDone',e=>{ if(!e||!e.cloud||window.dubCloud)return; const wait={}; let n=0;      // iCloud (24 Dec): the engine moves the files (Source/CloudSync.h)
+    const ask=(o,ms)=>new Promise(ok=>{ const id=++n; wait[id]=ok; if(ms)setTimeout(()=>{ if(wait[id]){ delete wait[id]; ok({err:'slow'}); } },ms); J.emitEvent('cloud',Object.assign({id},o)); });
+    J.addEventListener('cloudRe',r=>{ const ok=wait[r.id]; if(!ok)return; delete wait[r.id]; ok(r.err?{err:r.err}:{texts:(r.texts||[]).map(t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0))))}); });
+    window.dubCloud={sync:(dev,text,first)=>ask({op:'sync',dev,text:text||'',first:!!first},30000)}; if(e.cloud==='pick')dubCloud.pick=async()=>!(await ask({op:'pick'})).err;
+    cloudStart(); });
   J.addEventListener('songslot',e=>{ inbound(()=>{ try{ seq.queue=null; slotGo(+e.k); slotsDraw(); }catch(x){} }); });
   // picking a slot while the pattern plays: it waits for the bar end (the plugin does the switch and tells the page); stopped: immediate
   slotPick=function(k){

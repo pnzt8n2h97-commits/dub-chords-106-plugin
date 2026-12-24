@@ -80,6 +80,11 @@ HOOKS = r'''
     try{ if(e.seq){ seqApply(JSON.parse(e.seq)); lastS=JSON.stringify(seqState()); } }catch(x){}
   }); });
   // SONG: the plugin moved to the next slot of the order at a bar line; the page follows (its slotGo sends the new state back, which the plugin accepts as it is)
+  J.addEventListener('initDone',e=>{ if(!e||!e.cloud||window.dubCloud)return; const wait={}; let n=0;      // iCloud (24 Dec): the engine moves the files (Source/CloudSync.h)
+    const ask=(o,ms)=>new Promise(ok=>{ const id=++n; wait[id]=ok; if(ms)setTimeout(()=>{ if(wait[id]){ delete wait[id]; ok({err:'slow'}); } },ms); J.emitEvent('cloud',Object.assign({id},o)); });
+    J.addEventListener('cloudRe',r=>{ const ok=wait[r.id]; if(!ok)return; delete wait[r.id]; ok(r.err?{err:r.err}:{texts:(r.texts||[]).map(t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0))))}); });
+    window.dubCloud={sync:(dev,text,first)=>ask({op:'sync',dev,text:text||'',first:!!first},30000)}; if(e.cloud==='pick')dubCloud.pick=async()=>!(await ask({op:'pick'})).err;
+    cloudStart(); });
   J.addEventListener('songslot',e=>{ inbound(()=>{ try{ seq.queue=null; slotGo(+e.k); slotsDraw(); }catch(x){} }); });
   // picking a slot while the pattern plays: it waits for the bar end (the plugin does the switch and tells the page); stopped: immediate
   slotPick=function(k){
