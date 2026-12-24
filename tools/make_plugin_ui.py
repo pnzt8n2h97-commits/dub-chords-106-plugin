@@ -296,6 +296,13 @@ HOOKS = r'''
     J.addEventListener('tipDone',e=>{ const p=document.querySelector('#tipBox p'); if(p)p.textContent=e&&e.ok?'Thank you! ♥':'No tip made. Thanks for playing.'; });
     J.emitEvent('tipInfo',{});
   })();
+  // HAPTIC (iPhone app only: it sends 'haptics'): a tap on every beat while the sequencer plays (Source/Haptics.mm). Off until pressed, then remembered.
+  J.addEventListener('haptics',()=>{ const f=document.getElementById('seqFreeze'); if(!f)return;
+    let b=document.getElementById('hapticBtn'), on=false; try{ on=localStorage.getItem('dubChords106.haptic')==='1'; }catch(e){}
+    if(!b){ b=document.createElement('button'); b.type='button'; b.id='hapticBtn'; b.textContent='HAPTIC'; b.title='Tap the phone on every beat while the sequencer plays'; f.after(b); }
+    const show=()=>{ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); J.emitEvent('haptic',{on:on}); };
+    b.onclick=()=>{ on=!on; try{ localStorage.setItem('dubChords106.haptic',on?'1':'0'); }catch(e){} show(); b.blur(); };
+    show(); });
   J.emitEvent('ready',{});
 })();
 '''
@@ -309,8 +316,8 @@ def rep(old, new, count=1):
 rep("a.getFloatTimeDomainData(bufs[ch]); let p=0; for(let i=0;i<bufs[ch].length;i++){ const v=Math.abs(bufs[ch][i]); if(v>p)p=v; }", "let p=window.__lvl?window.__lvl[ch]:0;")
 rep('const P = {};', 'const P = __makeP();')
 # 2 Dec 2026: the tip heart (HOOKS) stays in the PLAY / REC row when the pattern tools fold
-rep("'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#shareBtn',", "'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#tipApp','#shareBtn',")
-rep("'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#seqSlots',", "'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#tipApp','#seqSlots',")
+rep("'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#shareBtn',", "'.seqdemo','#igLink','#seqPlay','#seqFreeze','#hapticBtn','#seqRec','#tipApp','#shareBtn',")
+rep("'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#seqSlots',", "'.seqdemo','#igLink','#seqPlay','#seqFreeze','#hapticBtn','#seqRec','#tipApp','#seqSlots',")
 # 2 Dec 2026 (App Store): no browser advice inside the app
 rep('This browser has no Web MIDI. Use the Mac app, or Chrome / Edge.', 'The Juno link is not in this app yet.')
 # 2 Dec 2026: scroll to turn: each knob type gets _wheel(fraction of its range); the wheel handler is in HOOKS
@@ -364,6 +371,7 @@ os.makedirs(os.path.dirname(DST), exist_ok=True)
 # The snowflake is drawn (SVG): the ❄ character shows as a "?" box in the app's web view, so it goes from the texts too
 rep('>❄ FREEZE</button>', ' aria-label="FREEZE"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-3px;margin-right:6px"><path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5M3.6 10.5l3.4-.7-1-3.3M20.4 13.5l-3.4.7 1 3.3M3.6 13.5l3.4.7-1 3.3M20.4 10.5l-3.4-.7 1-3.3"/></svg>FREEZE</button>')
 rep(':not(#shareBtn):not(.tbMore):not(.ptm)', ':not(#shareBtn):not(#seqFreeze):not(.tbMore):not(.ptm)')      # FREEZE is no longer sent to the end of the phone's button rows
+rep('</head>', '<style>#hapticBtn{flex:none;align-self:center;height:31px;padding:0 8px;font-size:10px;font-weight:700;letter-spacing:.04em;color:#9aa0a8;background:none;border:1px solid #3a434a;border-radius:9px}#hapticBtn.on{color:#1b1d21;background:#f08a62;border-color:#f08a62}html.phone .seqtop>#hapticBtn{order:26}</style></head>')
 rep('</head>', '<style>html.phone .seqtop>#shareBtn{display:none!important}html.phone .seqtop>#seqFreeze{order:26!important;flex:1 1 auto;justify-content:center;text-align:center;white-space:nowrap}html.phone body.dgon .seqtop{column-gap:6px}html.phone body.dgon .seqtop>#seqPlay{min-width:64px}html.phone body.dgon .seqtop>#seqFreeze{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7px;font-size:9px;line-height:1}html.phone body.dgon #seqFreeze svg{margin:0 0 3px!important;vertical-align:0!important}</style>\n</head>')
 s = s.replace('❄ ', '').replace('❄', '')
 open(DST, 'w', encoding='utf-8').write(s)

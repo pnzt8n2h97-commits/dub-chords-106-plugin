@@ -1432,7 +1432,7 @@ html.ipad.phone #viewBtn{display:none!important}
   #lpMenu button{text-align:left;padding:10px 12px;font-weight:800;letter-spacing:.08em;border-radius:7px} #lpMenu .lm-del{color:#ff6b6b} #lpMenu .lm-unf{color:#8fdcff} #lpMenu button:disabled{opacity:.35}
   .lmix .lms .lmore{font-size:15px;line-height:1} .lprow .lmore{flex:none;width:30px;height:24px;padding:0;font-size:15px;line-height:1} html.phone .lprow .lmore{width:40px;height:30px}      /* ⋯ layer menu (owner 16 Dec) */
 </style>
-<style>html.phone .seqtop>#shareBtn{display:none!important}html.phone .seqtop>#seqFreeze{order:26!important;flex:1 1 auto;justify-content:center;text-align:center;white-space:nowrap}html.phone body.dgon .seqtop{column-gap:6px}html.phone body.dgon .seqtop>#seqPlay{min-width:64px}html.phone body.dgon .seqtop>#seqFreeze{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7px;font-size:9px;line-height:1}html.phone body.dgon #seqFreeze svg{margin:0 0 3px!important;vertical-align:0!important}</style>
+<style>#hapticBtn{flex:none;align-self:center;height:31px;padding:0 8px;font-size:10px;font-weight:700;letter-spacing:.04em;color:#9aa0a8;background:none;border:1px solid #3a434a;border-radius:9px}#hapticBtn.on{color:#1b1d21;background:#f08a62;border-color:#f08a62}html.phone .seqtop>#hapticBtn{order:26}</style><style>html.phone .seqtop>#shareBtn{display:none!important}html.phone .seqtop>#seqFreeze{order:26!important;flex:1 1 auto;justify-content:center;text-align:center;white-space:nowrap}html.phone body.dgon .seqtop{column-gap:6px}html.phone body.dgon .seqtop>#seqPlay{min-width:64px}html.phone body.dgon .seqtop>#seqFreeze{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7px;font-size:9px;line-height:1}html.phone body.dgon #seqFreeze svg{margin:0 0 3px!important;vertical-align:0!important}</style>
 </head>
 <body>
 <div id="start" style="display:none">CLICK / TAP TO START</div>
@@ -9114,7 +9114,7 @@ function foldRefit(){ try{ if(PHONE)fit(); else mainFit(); }catch(e){} try{ simp
   if(st)st.onclick=()=>st.classList.toggle('full'); })();      // iPhone RECORD: EXPORT and ⋯ open their buttons, the status line is one line (tap = all of it) (owner 14 Dec)
 function foldMake(){
   if(fold.made)return; fold.made=true;
-  const seqtop=document.querySelector('#seq .seqtop'), KEEP_P=['.tbT','.tbMore','.tbBr','.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#tipApp','#shareBtn','#pasteBtn','.fpat','#seqSnd','#seqDrums'], KEEP_C=['.tbT','.tbMore','.tbBr','.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#tipApp','#seqSlots','#pasteBtn','.fpat','#seqSnd','#seqDrums','#stepsBtn'];
+  const seqtop=document.querySelector('#seq .seqtop'), KEEP_P=['.tbT','.tbMore','.tbBr','.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqFreeze','#hapticBtn','#seqRec','#tipApp','#shareBtn','#pasteBtn','.fpat','#seqSnd','#seqDrums'], KEEP_C=['.tbT','.tbMore','.tbBr','.xyhero','.pbrand','#pmeter','.seqdemo','#igLink','#seqPlay','#seqFreeze','#hapticBtn','#seqRec','#tipApp','#seqSlots','#pasteBtn','.fpat','#seqSnd','#seqDrums','#stepsBtn'];
   const btn=document.createElement('button'); btn.type='button'; btn.className='fpat'; btn.title='Pattern tools: rate, steps, slots A-D, gate, swing, octave, transpose, shift, random, clear, MIDI in, undo, build, edit, CLIP';
   btn.id='fpatBtn'; btn.innerHTML='PATTERN <span class="ftri">▸</span>';
   const share=document.getElementById('shareBtn'), rec=document.getElementById('seqRec'); (share&&share.parentNode===seqtop?share:rec).after(btn);
@@ -9704,6 +9704,13 @@ function recTop(){      // owner 14 Dec: the REC page scrolls so the red LOOP bu
     J.addEventListener('tipDone',e=>{ const p=document.querySelector('#tipBox p'); if(p)p.textContent=e&&e.ok?'Thank you! ♥':'No tip made. Thanks for playing.'; });
     J.emitEvent('tipInfo',{});
   })();
+  // HAPTIC (iPhone app only: it sends 'haptics'): a tap on every beat while the sequencer plays (Source/Haptics.mm). Off until pressed, then remembered.
+  J.addEventListener('haptics',()=>{ const f=document.getElementById('seqFreeze'); if(!f)return;
+    let b=document.getElementById('hapticBtn'), on=false; try{ on=localStorage.getItem('dubChords106.haptic')==='1'; }catch(e){}
+    if(!b){ b=document.createElement('button'); b.type='button'; b.id='hapticBtn'; b.textContent='HAPTIC'; b.title='Tap the phone on every beat while the sequencer plays'; f.after(b); }
+    const show=()=>{ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); J.emitEvent('haptic',{on:on}); };
+    b.onclick=()=>{ on=!on; try{ localStorage.setItem('dubChords106.haptic',on?'1':'0'); }catch(e){} show(); b.blur(); };
+    show(); });
   J.emitEvent('ready',{});
 })();
 </script>

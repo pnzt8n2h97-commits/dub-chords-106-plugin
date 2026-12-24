@@ -11,6 +11,7 @@
 #include "MasterBus.h"
 #include "HostLooper.h"
 #include "AppMidi.h"
+#include "HapticBeat.h"
 #include <vector>
 
 class DubChordsProcessor : public juce::AudioProcessor
@@ -84,6 +85,7 @@ public:
     std::atomic<int> seqRecOut { -1 };           // 1 = recording starts now, 0 = cancelled (the UI thread tells the page, then -1)
     int takeSeqRec() { return seqRecOut.exchange (-1); }
     double recTarget = -1.0e30;
+    HapticBeat haptic;                            // iPhone app: a tap on every quarter note while the sequencer plays
     std::atomic<bool> clickOn { true }, metroSeq { false };   // page: CLICK button, sequencer REC armed
     HostLooper looper;                            // LOOP / + LAYER, locked to the host's transport while it plays, on our own clock while it is stopped
     uint64_t notesPlayed() const { return synth.notesStarted.load(); }

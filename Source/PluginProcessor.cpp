@@ -306,6 +306,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     auto* l = buf.getWritePointer (0);
     auto* r = buf.getWritePointer (1);
     const int n = buf.getNumSamples();
+    if (app && seqRun && haptic.on.load()) haptic.block (ppq, bpm / 60.0 / sr, n, sr, juce::Time::getMillisecondCounterHiRes());
     if (appMidi && app) { midi.clear(); appMidi->collector.removeNextBlockOfMessages (midi, n); }      // the app: our own keyboard inputs (input + channel the page picked) replace the standalone wrapper's
     for (const auto ev : midi)      // before the page's own keys join: those the page already shows
     {

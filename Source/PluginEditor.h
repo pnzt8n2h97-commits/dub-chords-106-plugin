@@ -7,6 +7,9 @@
 #include <DubUIData.h>
 #include "TipJar.h"
 #include "UpdateCheck.h"
+#if JUCE_IOS
+ #include "Haptics.h"
+#endif
 #include <juce_audio_utils/juce_audio_utils.h>
 #if JUCE_MAC
  #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
@@ -36,6 +39,18 @@ public:
                 { auto* o = new juce::DynamicObject(); o->setProperty ("opening", proc.isOpeningSound()); o->setProperty ("app", proc.appMidi != nullptr); o->setProperty ("midiWait", proc.appMidi != nullptr && ! proc.appMidi->isOpen()); midiVer = -1; web->emitEventIfBrowserIsVisible ("initDone", juce::var (o)); }
                 web->emitEventIfBrowserIsVisible ("nativeShare", juce::var (new juce::DynamicObject()));      // the page shows SHARE + PASTE LINK
                 pushLoop (true); pushWaves (true);
+               #if JUCE_IOS
+                if (proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone && DubHaptics::available())      // the page adds its HAPTIC button
+                    web->emitEventIfBrowserIsVisible ("haptics", juce::var (new juce::DynamicObject()));
+               #endif
+            })
+            .withEventListener ("haptic", [this] (juce::var v)
+            {
+               #if JUCE_IOS
+                if (haptics != nullptr) haptics->setOn ((bool) v.getProperty ("on", false));
+               #else
+                juce::ignoreUnused (this, v);
+               #endif
             })
             .withEventListener ("note", [this] (juce::var v)
             {
