@@ -7311,20 +7311,83 @@ const seqMidiToast=msg=>{
 };
 // ---- MIDI STRIP DOWN (owner 24 Dec): each part of the file gets one of our sounds and is frozen to its own mixer strip ----
 // One synth plays live, so the parts are frozen one after the other. shortcut: 256 steps (16 bars of 4/4, 8 on 1/16T), one tempo and one grid for all parts.
-const MIDI_SOUNDS={DRUMS:['drum','909 Kit'],BASS:['bass','Roots Square'],CHORDS:['pre','Basic stab'],STRINGS:['pad','Tape Strings'],MELODY:['keys','Rhodes Mk I']};
+// Which of our sounds plays a part (owner 25 Dec: "always chose the same presets, it should be MUCH smarter"): the track name and the file's instrument number say what it is, the song's style (tempo, kick, off-beats)
+// and the way it is played (note length, register) choose among the sounds of that kind. No sound twice in a song; the same file always gets the same sounds, another file others.
+const MIDI_KINDS=['DRUMS','BASS','CHORDS','STRINGS','MELODY'];
+const MIDI_BANK={      // family -> style ('all' = any) -> sounds, tab:name
+  bass:{all:'bass:Finger Pluck,bass:Moog Style,juno:Synth Bass 1,bass:Rubber',dub:'bass:Roots Square,bass:Rockers Bass,bass:Dub Plate Bass,bass:Tape Roots,bass:Ital Sub,bass:Steppers',house:'bass:Plucky House,bass:Tech House,bass:House Organ Bass,bass:Synth Octaves,bass:Stab Bass',techno:'bass:Juno Pluck,bass:Acid Saw,bass:Moog Style,juno:Reso Bass,juno:Sawtooth Bass,bass:Hollow Pulse',hiphop:'bass:Tubby Round,bass:Moog Style,bass:Dancehall Boom,bass:808 Boom,juno:Warm Sub Bass'},
+  acousticbass:{all:'bass:Walking Roots,bass:Roots Flatwound,bass:Finger Pluck'}, fretless:{all:'bass:Round Fretless,bass:Lovers Round,bass:Tubby Round'}, slapbass:{all:'bass:Snappy,bass:Synth Octaves,juno:Pluck Bass'},
+  synthbass:{all:'bass:Moog Style,juno:Synth Bass 1,juno:Synth Bass 2 (Pulse),bass:Juno Pluck,bass:Hollow Pulse',house:'bass:Plucky House,bass:Tech House,bass:Stab Bass',techno:'bass:Acid Saw,bass:Rubber,juno:Reso Bass',dub:'bass:Sleng Digital,bass:Stepper Pulse'}, subbass:{all:'bass:Dub Sine,juno:Sub Bass,bass:Ital Sub,juno:Dub Sub'}, acid:{all:'bass:Acid Line,bass:Acid Saw,juno:Acid Bass'}, reese:{all:'bass:Reese,bass:Pulse Reese'},
+  piano:{all:'keys:Electric Grand,keys:Dark Rounded Keyboard,keys:Rhodes Stage 73',house:'keys:Electric Grand,keys:DX Bell EP',dub:'dub:Piano Skank,dub:Spring Piano'},
+  ep:{all:'keys:Rhodes Suitcase,keys:Rhodes Stage 73,keys:Wurli 200A,juno:Electric Piano,keys:Silk EP,keys:DX Tines',dub:'keys:Rhodes Dub,dub:Rhodes Skank,keys:Lovers Rhodes',hiphop:'keys:Rhodes Neo Soul,keys:Rhodes Lofi Tape,keys:Rhodes Mellow',house:'keys:Balearic EP,keys:Rhodes Bark,keys:DX Tines'},
+  organ:{all:'keys:DX Jazz Organ,keys:DX Perc Organ,juno:Organ 1,pre:Exclusive \u00b7 Octave Organ',house:'keys:House Organ,keys:House Organ Reed,pre:Poly-Mod \u00b7 M1 House Organ,keys:House Organ Stab',dub:'dub:Skank Organ,dub:Bubble Organ,juno:Dub Organ'}, church:{all:'keys:DX Pipe Organ,juno:Organ Strings'},
+  clav:{all:'keys:Clav D6 Bridge,keys:Clav D6 Neck',dub:'dub:Clav Chop,dub:Wah Clav'}, harpsi:{all:'juno:Harpsichord,keys:Clav D6 Bridge'},
+  guitar:{all:'juno:Muted Guitar,juno:Harp Pluck,juno:Pluck 1',dub:'dub:Guitar Skank'}, dist:{all:'juno:Saw Lead,juno:Lead 1,mot:Saw Ramps'},
+  bell:{all:'juno:Bell Keys,pre:Poly-Mod \u00b7 Tubular Chime,juno:Celesta,keys:Music Box Tine,pre:Poly-Mod \u00b7 Glass Dub Bell'}, mallet:{all:'juno:Marimba,juno:Kalimba,keys:Vibes Motor,juno:Vibes',dub:'dub:Marimba Bubble'}, steel:{all:'pre:Poly-Mod \u00b7 Steel Pan'}, harp:{all:'juno:Harp Pluck,juno:Kalimba'},
+  pizz:{all:'juno:String Pizz,juno:Wood Pluck'}, strings:{all:'juno:Juno Strings I+II,juno:Strings 1,pad:Neon Strings,juno:Pulse Strings,mot:PWM Strings,juno:Bright Strings,juno:Glass Strings',dub:'pad:Tape Strings,juno:Dark Strings'}, darkstrings:{all:'juno:Dark Strings,juno:Strings 2 (Slow),pad:Tape Strings'},
+  choir:{all:'juno:Vox Pad,juno:Analog Choir,juno:Choir Pad,mot:Alien Choir,mot:Drift Choir',dub:'pad:Dust Choir,pad:Choir Fog'},
+  pad:{all:'juno:Juno Pad,juno:Night Drive Pad,juno:Hollow Square Pad,pad:Chorus Maj7,juno:Wide Lush Pad,juno:Poly Pad',techno:'pad:Soaring Pad,juno:Ensemble Cloud,juno:Octave Pad',dub:'pad:Deepchord Fog,pad:Echospace Drift,pad:Pulse Drift',house:'pad:Dawn Chord,juno:Velvet Pad,juno:Soft PWM Pad'},
+  brass:{all:'juno:Brass 1,juno:Brass 2 (Bright),juno:Octave Brass,juno:Warm Poly Brass Pad',dub:'dub:Horn Stab,dub:Brass Skank'}, trumpet:{all:'juno:Trumpet Blat,juno:Muted Brass'}, lowbrass:{all:'juno:Low Brass,juno:Trombone'}, horn:{all:'juno:Soft Horn,juno:Brass 3 (Swell)'}, sax:{all:'juno:Sax Stab,juno:Muted Brass'}, hit:{all:'juno:Brass Hit,dub:Neon Stab,pre:Bright Chord Stabs'},
+  flute:{all:'juno:Chiff Flute,juno:Whistle Lead'}, reed:{all:'juno:Square Lead,juno:Chiff Flute',dub:'dub:Melodica Chord'}, voice:{all:'juno:Whistle Lead,juno:Vibrato Lead,juno:Glide Lead'},
+  square:{all:'juno:Square Lead,juno:Lead 1'}, saw:{all:'juno:Saw Lead,keys:Xpander Supersaw,pre:Exclusive \u00b7 Supersaw Stack,juno:Lead 1'},
+  lead:{all:'juno:Lead 1,juno:Square Lead,juno:Vibrato Lead,juno:Glide Lead',techno:'juno:Saw Lead,keys:Xpander Supersaw,pre:Exclusive \u00b7 Supersaw Stack',dub:'juno:Whistle Lead,juno:Chiff Flute'},
+  pluck:{all:'juno:Pluck 1,juno:Pluck 2 (Resonant),pre:Electro Pluck,juno:Wood Pluck,juno:Harp Pluck',techno:'pre:Electro Pluck,keys:Resonant Rolling Lead,keys:Resonant Motion Lead,juno:Pluck 2 (Resonant)',house:'pre:Pluck pulse,juno:Pluck 1',dub:'dub:Dark Pluck,dub:Flint Pluck,dub:Moss Pluck'},
+  stab:{all:'pre:Bright Chord Stabs,pre:Spacious Chord Stab,juno:Brass Hit,juno:Electric Piano',house:'keys:House Organ Stab,dub:Detroit Chord,pre:Bright Chord Stabs,dub:Neon Stab',techno:'dub:Berlin Minor,dub:Warehouse,pre:Spacious Chord Stab,dub:Detroit Chord',dub:'dub:Steppers Stab,dub:Tape Skank,dub:One Drop Chord,dub:Echo Skank',hiphop:'keys:Rhodes Lofi Tape,keys:Wurli Bark'}};
+const MIDI_KITS={dub:['Roots Dub Kit','Tape Dub Kit','Dub Kit','Steppers Punch Kit'],house:['Classic House Kit','Deep House Kit','808 House Kit','Garage Kit'],techno:['909 Hard Kit','Warehouse Techno Kit','Deep Techno Kit','909 Kit'],hiphop:['Lo-fi Kit','808 Kit','Trap Kit','808 Long Kit'],pop:['Gated 80s Kit','909 Kit','Electro Kit','909 + Real Cymbals Kit']};
+const MIDI_NAMED=[['fretless',/fretless/],['subbass',/\bsub\b|sub ?bass/],['acid',/acid|303/],['reese',/reese/],['slapbass',/slap/],['acousticbass',/(acou\w*|upright|double|contra) ?bass/],['synthbass',/(syn\w*|moog) ?bass|bass ?syn\w*/],['bass',/bass/],
+  ['ep',/rhodes|wurl|e\.? ?piano|el\w* ?piano|\bep\b/],['piano',/piano|\bpno\b/],['church',/church|pipe/],['organ',/organ|hammond|\bb3\b/],['clav',/clav/],['harpsi',/harpsi/],['pizz',/pizz/],['steel',/steel (drum|pan)/],['guitar',/guitar|\bgtr\b/],['harp',/\bharp\b/],
+  ['darkstrings',/cello|contrabass/],['strings',/string|violin|viola/],['choir',/choir|\baahs?\b|\boohs?\b|voices/],['pad',/\bpads?\b|atmos|ambien/],['trumpet',/trumpet/],['lowbrass',/trombone|tuba/],['sax',/\bsax/],['horn',/\bhorn/],['brass',/brass/],['flute',/flute|whistle|recorder/],['reed',/oboe|clarinet|melodica|harmonica/],
+  ['mallet',/marimba|vibes|vibraphone|xylo|kalimba/],['bell',/bell|glock|chime|celesta|music ?box/],['pluck',/pluck|\barp/],['stab',/stab|\bhits?\b|chord/],['voice',/vocal|\bvox\b|voice/],['lead',/lead|melody/]];
+const MIDI_GM='piano piano piano piano ep ep harpsi clav bell bell bell mallet mallet mallet bell harp organ organ organ church organ organ reed organ guitar guitar guitar guitar guitar dist dist guitar acousticbass bass bass fretless slapbass slapbass synthbass synthbass strings strings darkstrings darkstrings strings pizz harp - strings strings strings strings choir choir choir hit trumpet lowbrass lowbrass trumpet horn brass brass brass sax sax sax sax reed reed reed reed flute flute flute flute flute flute flute flute square saw flute flute dist voice saw bass pad pad pad choir pad pad pad pad bell pad bell pluck pluck pad pluck pad guitar guitar guitar harp mallet reed strings reed bell - steel mallet - - - -'.split(' ');      // General MIDI instrument number -> family; '-' and 120+ = noises
+function midiStyle(f,parts){
+  const bpm=f.tempo?60e6/f.tempo:P.bpm, dr=(parts.find(p=>p.dr)||{notes:[]}).notes, q=f.div, bars={}, names=parts.map(p=>p.nm).join(' ')+' '+(f.file||'');
+  dr.forEach(n=>{ const b=Math.round(n.t/q); if((n.m===35||n.m===36)&&Math.abs(n.t/q-b)<.1)(bars[b>>2]=bars[b>>2]||new Set()).add(b); });
+  const kb=Object.values(bars), four=kb.length>0&&kb.filter(x=>x.size>3).length/kb.length>.5;      // a kick on every beat, in most bars that have a kick
+  let off=0, all=0; parts.forEach(p=>{ if(p.chordy&&!p.dr)p.notes.forEach(n=>{ const x=n.t/q%1; all++; if(Math.abs(x-.5)<.1)off++; }); });
+  if(/dub|reggae|\bska\b|skank|steppers/i.test(names)||!four&&all>40&&off/all>.6&&dr.length)return 'dub';
+  return bpm>=130&&(four||!dr.length)?'techno':bpm>=115&&(four||!dr.length)?'house':dr.length&&bpm<=104&&!four?'hiphop':'pop';
+}
+function midiFamily(p){      // what the part is: its name first, then its instrument number (0 = often just not set), else the way it is played
+  if(p.dr)return 'drums';
+  const nm=p.nm.toLowerCase(), hit=MIDI_NAMED.find(([,re])=>re.test(nm)); if(hit&&!(hit[0]==='voice'&&p.len<.2))return hit[0];
+  const g=p.pg>0?MIDI_GM[p.pg]:null; if(g&&g!=='-')return g;
+  if(p.mid<48&&p.thick<1.5)return 'bass'; if(p.pg===0&&!/midi ?out|untitled|track|^$/i.test(nm))return 'piano';
+  return p.chordy||p.thick>=2?p.len<.35?'stab':p.len<1.1?'ep':'pad':p.len<.22?'pluck':'lead';
+}
+function midiSound(k){      // 'tab:name' -> how that sound behaves: attack, decay, sustain, release and the octave its strongest oscillator plays in
+  const i=k.indexOf(':'), tab=k.slice(0,i), name=k.slice(i+1), bank={pre:PRESETS,juno:JUNO_FLAT,dub:DUB_STABS,pad:DUB_PADS,bass:DUB_BASSES,keys:DUB_KEYS,mot:DUB_MOTION}[tab], o=bank&&bank[name]; if(!o)return null;
+  const q=Object.assign({},DEFAULTS,tab==='pre'?null:JUNO_BASE,o), os=[[q.o1l,q.o1o],[q.o2l,q.o2o],[q.o3l,q.o3o]], top=Math.max(...os.map(x=>x[0]));
+  return {tab,name,A:q.aA,D:q.aD,S:q.aS,R:q.aR,oct:top>0?Math.min(...os.filter(x=>x[0]>=top*.6).map(x=>+x[1])):0};
+}
+function midiPick(f,parts){      // -> p.snd = [tab, name], p.oct = octaves to add so it sounds as high as it is written
+  const style=midiStyle(f,parts), used=new Set(); let seed=f.notes.reduce((h,n)=>(Math.imul(h,31)+n.m*7+n.t)|0,7);
+  const rnd=()=>{ seed=Math.imul(seed^seed>>>15,2246822507)+0x9e3779b9|0; return (seed>>>0)/4294967296; };
+  [...parts].sort((a,b)=>(b.on?1:0)-(a.on?1:0)||b.notes.length-a.notes.length).forEach(p=>{      // the ticked parts choose first
+    if(p.dr){ const l=p.pg===25?['808 Kit',style==='house'?'808 House Kit':'808 Long Kit']:p.pg===24?['Electro Kit']:MIDI_KITS[style]; p.snd=['drum',l[Math.floor(rnd()*l.length)]]; p.oct=0; return; }
+    const b=MIDI_BANK[p.fam]||MIDI_BANK.lead, list=[...(b[style]||'').split(',').map(k=>[k,2]),...b.all.split(',').map(k=>[k,0])]; let best=null;
+    list.forEach(([k,sc])=>{ const s=k&&midiSound(k); if(!s)return; sc+=rnd()*1.8;
+      if(s.A>.05&&s.A>p.len*.5)sc-=3*Math.min(3,s.A/p.len);      // fades in slower than the notes are long: hardly heard
+      if(p.len>1&&s.S<.1)sc-=2*Math.max(0,1-s.D/p.len); if(p.len<.25&&s.R>.8)sc-=Math.min(3,s.R);      // dies during long notes; smears short ones
+      if(used.has(k))sc-=20; if(!best||sc>best.sc)best={sc,k,s}; });
+    used.add(best.k); p.snd=[best.s.tab,best.s.name]; p.oct=clamp(-best.s.oct,-2,1);      // 1 at most: in the two-octaves-down basses the octave above is the note you hear (measured)
+    });
+  return style;
+}
 const GM_909={35:0,36:0,37:1,38:2,39:3,40:2,41:4,42:6,43:4,44:6,45:5,46:10,47:5,48:7,49:9,50:7,51:11,52:9,53:11,54:6,55:9,56:1,57:9,59:11,60:7,61:5,62:7,63:7,64:4,65:7,66:5,69:6,70:6,75:1,76:1,77:1,80:6,81:11,82:6};      // General MIDI drum note -> pad of the 909 kit
 function midiParts(f){
   const by=new Map();
-  f.notes.forEach(n=>{ const nm=f.names[n.tr]||'', dr=n.ch===9||/\b(drums?|perc\w*|kick|snare|clap|hi-?hats?)\b/i.test(nm), k=dr?'d':n.tr+':'+n.ch; if(!by.has(k))by.set(k,{dr,nm,notes:[]}); by.get(k).notes.push(n); });
+  f.notes.forEach(n=>{ const nm=f.names[n.tr]||'', dr=n.ch===9||/\b(drums?|perc\w*|kick|snare|clap|hi-?hats?|tr-?[789]0\d( set)?|(drum|rhythm) ?(kit|set))\b/i.test(nm)&&!/bass/i.test(nm), k=dr?'d':n.tr+':'+n.ch; if(!by.has(k))by.set(k,{dr,nm,notes:[]}); by.get(k).notes.push(n); });
   const parts=[...by.values()].map(({dr,nm,notes})=>{
     const at=new Map(); notes.forEach(n=>{ const k=Math.round(n.t/(f.div/8)); if(!at.has(k))at.set(k,new Set()); at.get(k).add(n.m%12); });
     const on=at.size, chordy=[...at.values()].filter(s=>s.size>2).length/on>=.15, pg=notes[0].pg, mid=notes.map(n=>n.m).sort((a,b)=>a-b)[notes.length>>1], thick=notes.length/on;
-    const kind=dr?'DRUMS':/bass/i.test(nm)||pg>=32&&pg<40||mid<48&&thick<1.5?'BASS':/string|pad|choir|violin|cello/i.test(nm)||pg>=40&&pg<=54&&pg!==47||pg>=88&&pg<96?'STRINGS':chordy||thick>=2?'CHORDS':'MELODY';
-    return {kind,name:dr?'':nm,lead:kind==='MELODY'&&(/vocal|voice|melody|lead/i.test(nm)||pg>=80&&pg<88)?1:0,notes}; });
-  const w=midiWindow(f,parts), barT=w.stepT*w.len/w.bars, order=Object.keys(MIDI_SOUNDS);
+    const d=notes.map(n=>n.dur).sort((a,b)=>a-b), p={dr,nm,notes,pg,mid,thick,chordy,len:d[d.length>>1]/f.div*(f.tempo?f.tempo/1e6:60/P.bpm)}; p.fam=midiFamily(p);
+    const kind=dr?'DRUMS':/bass$|^(fretless|acid|reese)$/.test(p.fam)?'BASS':/strings$|^(choir|pad)$/.test(p.fam)?'STRINGS':chordy||thick>=2?'CHORDS':'MELODY';
+    return Object.assign(p,{kind,name:dr?'':nm,sfx:!dr&&pg>=120,lead:kind==='MELODY'&&/^(voice|lead|saw|square)$/.test(p.fam)?1:0}); });
+  const w=midiWindow(f,parts), barT=w.stepT*w.len/w.bars, order=MIDI_KINDS;
   parts.forEach(p=>{ const k=p.notes.map(n=>Math.floor((n.t+w.stepT/2-w.t0)/barT)).filter(k=>k>=0&&k<w.bars); p.n=k.length; p.bars=new Set(k); });
-  parts.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||(b.n>0)-(a.n>0)||b.lead-a.lead||b.n-a.n);
+  parts.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||(b.n>0)-(a.n>0)||(a.sfx?1:0)-(b.sfx?1:0)||b.lead-a.lead||b.n-a.n);
   order.forEach(k=>{ const has=new Set(); parts.filter(p=>p.kind===k&&p.n).forEach(p=>{ p.on=!has.size||[...p.bars].filter(x=>!has.has(x)).length>=w.bars/4; if(p.on)p.bars.forEach(x=>has.add(x)); }); });      // ticked: the fullest part of each kind, and one that plays where it rests (chords split over two tracks)
+  parts.style=midiPick(f,parts);
   return parts;
 }
 const MIDI_GRIDS=[['1/16',.25],['1/8T',1/3],['1/16T',1/6]];
@@ -7357,11 +7420,11 @@ async function midiStrip(f,parts,w){
       seqMidiToast('Making '+p.kind+' ('+(parts.indexOf(p)+1)+' of '+parts.length+')…');
       const ns=p.notes.map(n=>Object.assign({},n,{t:n.t-w.t0},p.kind==='DRUMS'?{m:48+(GM_909[n.m]??1),dur:1}:null)).filter(n=>n.t>-w.stepT/2);
       const {steps,gate,used}=midiSteps(ns,w.stepT,w.len); if(!used){ quiet.push(p.kind); continue; }
-      const [tab,snd]=MIDI_SOUNDS[p.kind], sel=SELS()[tab]; showTab(tab); sel.value=snd; sel.onchange();
-      seqApply({steps,len:w.len,rate:w.rate,gate,swing:50,oct:0});
+      const [tab,snd]=p.snd, sel=SELS()[tab]; showTab(tab); sel.value=snd; sel.onchange();
+      seqApply({steps,len:w.len,rate:w.rate,gate,swing:50,oct:p.oct});
       const n=lp.layers.length; await freezePattern(); if(lp.layers.length>n){ const l=lp.layers[n]; l.tag={STRINGS:'PAD',MELODY:'LEAD'}[p.kind]||p.kind; made.push([l,MIDI_LEVEL[p.kind]/(l.loud||.01)]); done++; }
     }
-    const top=Math.min(1/Math.max(...made.map(m=>m[1])),1.5/Math.min(...made.map(m=>m[1]))); made.forEach(([l,g])=>{ l.vol=clamp(Math.round(g*top*100)/100,.4,1); if(l.gain)l.gain.gain.value=l.vol; });      // balance: the quietest part stays at 100 %, louder ones come down to it
+    const top=Math.min(1/Math.max(...made.map(m=>m[1])),1.5/Math.min(...made.map(m=>m[1]))); made.forEach(([l,g])=>{ l.vol=clamp(Math.round(g*top*100)/100,.2,1); if(l.gain)l.gain.gain.value=l.vol; });      // balance: the quietest part stays at 100 %, louder ones come down to it
   }finally{ inScaleSet(lock); lpUnfreezeApply(before); lpPersist(); lpUI(); }      // your own sound and pattern come back (the tempo stays the song's)
   if(done)mixFocusUpd(true);
   seqMidiToast(done?done+' of '+parts.length+' parts are in the mixer: bars '+w.first+'-'+(w.first+w.bars-1)+' of the song, '+w.rate+' grid.'+(quiet.length?' '+quiet.join(', ')+' does not play in those bars.':'')+' Press PLAY. UNFREEZE a strip to change its sound.':'None of these parts could be made.');
@@ -7371,7 +7434,7 @@ function midiAsk(file,buf,f,parts){
   d.style.cssText='background:#17191c;color:#eee;border:1px solid #444;border-radius:10px;padding:18px;width:min(380px,88vw);max-height:84vh;overflow:auto;font:15px/1.4 system-ui,sans-serif';
   const add=(tag,txt,css)=>{ const e=document.createElement(tag); e.textContent=txt; e.style.cssText=css||''; d.appendChild(e); return e; };
   add('b',file.name,'display:block;overflow-wrap:anywhere'); add('div','Pick the parts. Each one gets our sound and its own mixer strip.','color:#aab;margin:4px 0 10px;font-size:13px');
-  const box=parts.map(p=>{ const l=add('label','','display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer'), c=document.createElement('input'), s=document.createElement('span'); c.type='checkbox'; c.checked=!!p.on; c.style.cssText='width:20px;height:20px;flex:none'; s.textContent=p.kind+(p.name?' · '+p.name:'')+' → '+MIDI_SOUNDS[p.kind][1]+(p.n?'':' (comes in later)'); l.append(c,s); return c; });
+  const box=parts.map(p=>{ const l=add('label','','display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer'), c=document.createElement('input'), s=document.createElement('span'); c.type='checkbox'; c.checked=!!p.on; c.style.cssText='width:20px;height:20px;flex:none'; s.textContent=p.kind+(p.name?' · '+p.name:'')+' → '+p.snd[1]+(p.n?'':' (comes in later)'); l.append(c,s); return c; });
   if(own)add('div','This replaces the '+own+' loop'+(own>1?'s':'')+' in your mixer. Save them first if you want to keep them.','color:#ffb35c;margin:8px 0;font-size:13px');
   const btn=(txt,fn,main)=>{ const b=add('button',txt,'display:block;width:100%;min-height:44px;margin-top:8px;border-radius:6px;border:1px solid #555;font:600 14px system-ui;cursor:pointer;'+(main?'background:#d8452e;color:#fff':'background:#24272b;color:#eee')); b.type='button'; b.onclick=()=>{ d.close(); fn(); }; return b; };
   const go=btn('STRIP DOWN',()=>midiStrip(f,parts.filter((p,i)=>box[i].checked),midiWindow(f,parts)).catch(e=>seqMidiToast('Could not open '+file.name+': '+(e&&e.message||e))),true);
@@ -7381,7 +7444,7 @@ function midiAsk(file,buf,f,parts){
 }
 function seqMidiLoad(file){
   if(!file)return;
-  file.arrayBuffer().then(buf=>{ const f=midiFileParse(buf), parts=midiParts(f); if(parts.length>1)midiAsk(file,buf,f,parts); else seqMidiOne(file,buf); }).catch(e=>seqMidiToast('Could not import '+file.name+': '+(e&&e.message||e)));
+  file.arrayBuffer().then(buf=>{ const f=midiFileParse(buf); f.file=file.name; const parts=midiParts(f); if(parts.length>1)midiAsk(file,buf,f,parts); else seqMidiOne(file,buf); }).catch(e=>seqMidiToast('Could not import '+file.name+': '+(e&&e.message||e)));
 }
 function seqMidiOne(file,buf){
   try{
