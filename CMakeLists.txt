@@ -32,8 +32,13 @@ if(NOT MSVC)
 endif()
 add_subdirectory(JUCE)
 
-# .dub = our song file (JSON inside), shown with our logo; the app is offered for older .json files too, but never becomes their default
-set(DUB_TYPES "<key>UTExportedTypeDeclarations</key><array><dict><key>UTTypeIdentifier</key><string>com.dubchords.dub</string><key>UTTypeDescription</key><string>Dub Chords song</string><key>UTTypeIconFile</key><string>Icon.icns</string><key>UTTypeConformsTo</key><array><string>public.json</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>dub</string></array></dict></dict></array><key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeName</key><string>Dub Chords song</string><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Owner</string><key>CFBundleTypeIconFile</key><string>Icon.icns</string><key>LSItemContentTypes</key><array><string>com.dubchords.dub</string></array></dict><dict><key>CFBundleTypeName</key><string>Dub Chords song (older)</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>public.json</string></array></dict></array>")
+# .dub = our song file (JSON inside), shown with our logo. It is declared as plain data: as public.json Finder's icon view draws a page of its text instead of the logo (25 Dec)
+set(DUB_ICON "Icon.icns")
+if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(DUB_ICON "DubFile.icns")      # rounded corners (owner 25 Dec); copied into the bundles below
+endif()
+# the app is offered for older .json files too, but never becomes their default
+set(DUB_TYPES "<key>UTExportedTypeDeclarations</key><array><dict><key>UTTypeIdentifier</key><string>com.dubchords.dub</string><key>UTTypeDescription</key><string>Dub Chords song</string><key>UTTypeIconFile</key><string>${DUB_ICON}</string><key>UTTypeConformsTo</key><array><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>dub</string></array></dict></dict></array><key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeName</key><string>Dub Chords song</string><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Owner</string><key>CFBundleTypeIconFile</key><string>${DUB_ICON}</string><key>LSItemContentTypes</key><array><string>com.dubchords.dub</string></array></dict><dict><key>CFBundleTypeName</key><string>Dub Chords song (older)</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>public.json</string></array></dict></array>")
 
 # Mac: AU + VST3. Windows: VST3 + Standalone, with the Edge WebView2 browser linked statically (no extra DLL to ship).
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -81,6 +86,11 @@ juce_add_plugin(DubChords
     BLUETOOTH_PERMISSION_TEXT "Dub Chords uses Bluetooth to connect MIDI keyboards."
     FILE_SHARING_ENABLED TRUE
     DOCUMENT_BROWSER_ENABLED TRUE)
+if(DUB_ICON STREQUAL "DubFile.icns")
+    foreach(DUB_FORMAT ${DUB_FORMATS})
+        add_custom_command(TARGET DubChords_${DUB_FORMAT} POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/Resources/DubFile.icns" "$<TARGET_BUNDLE_CONTENT_DIR:DubChords_${DUB_FORMAT}>/Resources/DubFile.icns")
+    endforeach()
+endif()
 
 # The page ships without its developer notes (comments): tools/strip_notes.mjs, syntax-checked; a failure stops the build.
 find_program(DUB_NODE node REQUIRED)

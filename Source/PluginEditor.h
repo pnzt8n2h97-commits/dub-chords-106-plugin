@@ -452,6 +452,7 @@ private:
                 const int n0 = e->proc.looper.count.load(), at2 = at < 0 || at > n0 ? n0 : at;
                 const int grow = e->proc.looper.addFrozen (*L, *R, beats, tempo, at2);
                 if (grow == 0) { say (false, "Wait for the recording to finish first.", -1, 0, secs); return; }
+                if (! e->proc.hostLock.load()) e->proc.looper.userPlay (false);      // FREEZE stops everything (owner 24 Dec): addFrozen starts the loop. While a DAW plays, the loop plays on with it
                 say (true, {}, at2, grow, secs); e->pushLoop (true); e->pushWaves (true);
             });
         });

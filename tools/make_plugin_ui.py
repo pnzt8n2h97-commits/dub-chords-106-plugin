@@ -74,7 +74,7 @@ HOOKS = r'''
     try{ const o=JSON.parse(t), snap=cleanPatch(o.snap); if(!snap)return; loadSnapshot(snap); const u=o.ui||{}; if(u.pre)presetSel.value=u.pre; if(u.demo)document.getElementById('demoSel').value=u.demo; patchCountUpd(); }catch(x){} },400));
   // a reopened song: show the drum / kit it has (the plugin already plays it; lastDP stays unset so the page's own copy is not sent back over it)
   J.addEventListener('drumName',e=>{ const n=e&&e.name; if(!n||![...drumSel.options].some(o=>o.value===n))return;
-    try{ drumSel.value=n; drumSet(n); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(n))dvLoadSamples(); drumViewsSync(); patchCountUpd(); }catch(x){} });
+    try{ if(curTab()!=='drum')showTab('drum'); drumSel.value=n; drumSet(n); if(typeof ctx!=='undefined'&&ctx&&dvUsesSamples(n))dvLoadSamples(); drumViewsSync(); patchCountUpd(); }catch(x){} });
   J.addEventListener('pattern',e=>{ gotPat=true; inbound(()=>{
     try{ if(e.groove){ const g=cleanGroove(JSON.parse(e.groove)); if(g){ arp.pat=g; arp.hit=0; drawSteps(); lastG=JSON.stringify(arp.pat); } } }catch(x){}
     try{ if(e.seq){ seqApply(JSON.parse(e.seq)); lastS=JSON.stringify(seqState()); } }catch(x){}
@@ -112,6 +112,7 @@ HOOKS = r'''
   setSustain=function(on){ sustainOn=on; J.emitEvent('cc',{cc:64,val:on?127:0}); };
   setBend=function(v){ bendVal=v; J.emitEvent('bend',{v:v}); };
   setMod=function(v){ modVal=v; J.emitEvent('cc',{cc:1,val:Math.round(v*127)}); };
+  { const sync0=seqSync; seqSync=function(){ sync0(); seqEl.play.classList.toggle('on',seqOnNow); }; }      // the page's own seq.on is never set here: PLAY went dark when a pattern was loaded or SYNTH <-> DRUMS switched while the engine played on (25 Dec)
   seqEl.play.onclick=function(){ J.emitEvent('setParam',{id:'seqOn',value:!seqOnNow}); this.blur(); };
   // SHARE + PASTE LINK (owner 4 Dec: works everywhere): the plugin copies the link (the iPhone app opens the share sheet); PASTE LINK loads a copied link
   J.addEventListener('nativeShare',()=>{ document.documentElement.classList.add('nshare'); const S=window.__shareClip, b=document.getElementById('shareBtn'), p=document.getElementById('pasteBtn'); if(!S)return;
@@ -219,7 +220,7 @@ HOOKS = r'''
       if(!e.ok){ frzPend=null; lpSay(e.msg||'FREEZE failed.'); return; }
       const f=frzPend, back=lp.refreezeAt!=null?(lp.del||[]).filter(d=>d.i===e.at).pop():null; frzPend=null; lp.refreezeAt=null; lp.del=[]; if(window.arrIns&&(e.at<lp.layers.length||back))arrIns(e.at,back&&back.song);      // an unfrozen loop comes back with its parts of the song
       lp.layers.splice(e.at,0,{vol:1,mute:false,tag:f?f.tag:'SYNTH',frz:f});
-      if(seq.on)document.getElementById('seqPlay').click();      // the frozen layer takes over: the pattern would play twice otherwise
+      if(seqOnNow)document.getElementById('seqPlay').click(); if(lp.playing)loopPlay.click();      // FREEZE stops everything (owner 24 Dec), as on the website; the pattern would play twice otherwise
       lpPersist();
       { recModeSet('loop',true); const r=fold.D&&fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); setTimeout(()=>{ try{ const mb=PHONE&&document.querySelector('#pnav [data-nav="mix"]'); if(mb&&mb.offsetParent)mb.click(); else mixFocusUpd(true); }catch(x){} },0); }      // every freeze shows the mixer (phone: the MIX tab)
       lpSay((e.grow>1?'❄ The loop grew '+e.grow+'x longer, the other layers repeat  ·  ':'')+'❄ Layer '+(e.at+1)+' frozen in '+(+e.secs).toFixed(1)+' s');
@@ -246,7 +247,8 @@ HOOKS = r'''
   J.addEventListener('initDone',()=>setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem('dc106xp')); if(o&&!xp.saved){ localStorage.removeItem('dc106xp'); xpRestore(o); } }catch(x){} },300));      /* after the engine's state has arrived, so the engine hears it too */
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
   const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
-  let lastDP=null, lastDM='', lastSW=null;
+  let lastDP=null, lastDM='', lastSW=null, lastSide=null;      // lastSide (25 Dec, the app only: DAW tracks would share it): the synth behind the drums / the beat behind the synth come back after closing the app
+  J.addEventListener('initDone',e=>{ if(!e||!e.app)return; try{ sideRead(JSON.parse(localStorage.getItem('dc106side'))); }catch(x){} lastSide=JSON.stringify(sideSave()); });
   Object.keys(DMK).forEach(id=>{ setters[id]=v=>{ const k=DMK[id]; v=+v; if(Math.abs(drumMacro[k]-v)<1e-4)return;     // the echo of our own change: leave the knob alone
     drumMacro[k]=v; lastDM=JSON.stringify(drumMacro); try{ if(dvw.mode)dvRender(); }catch(x){} }; });
   // patterns edited on the page go to the plugin
@@ -254,6 +256,7 @@ HOOKS = r'''
     if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); }
     const dm=JSON.stringify(drumMacro); if(dm!==lastDM){ lastDM=dm; Object.keys(DMK).forEach(id=>J.emitEvent('setParam',{id,value:drumMacro[DMK[id]]})); }
     { const sv=(drumPatchName&&sdSweep[drumPatchName]!=null)?sdSweep[drumPatchName]:-1; const key=(drumPatchName||'')+'|'+sv; if(lastSW===null){ lastSW=key; if(sv!==-1)J.emitEvent('synthSweep',{v:sv}); } else if(key!==lastSW){ lastSW=key; J.emitEvent('synthSweep',{v:sv}); } }      // the SWEEP knob of a "(synth)" drum
+    if(lastSide!==null)try{ const sd=JSON.stringify(sideSave()); if(sd!==lastSide){ lastSide=sd; localStorage.setItem('dc106side',sd); } }catch(x){}
     let dp=''; try{ dp=JSON.stringify(drumProg()); }catch(x){}
     if(lastDP===null)lastDP=dp;       // the first look: what the song already has stays (the page does not restore its Drums tab yet)
     else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp,name:drumVoice||''}); } },250);
