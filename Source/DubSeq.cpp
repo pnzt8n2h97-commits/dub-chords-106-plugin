@@ -143,7 +143,7 @@ void DubSynth::render (float* out, float* side, int num, float* dsend, float* rs
                 }
             }
             nextStep (seqClk, sLen, seqPat.swing, si == 1 || si == 3 || si == 5, sn, st);
-            os = std::max (0L, (long) std::ceil ((st - ppqNow) / inc - 1e-6));
+            os = st >= seqEnd - 1e-4 ? -1 : std::max (0L, (long) std::ceil ((st - ppqNow) / inc - 1e-6));
         }
         long orr = -1;                                              // the next ratchet hit inside a step
         for (auto& q : ratQ) if (q.on) { const long x = std::max (0L, (long) std::ceil ((q.t - ppqNow) / inc - 1e-6)); orr = orr < 0 ? x : std::min (orr, x); }

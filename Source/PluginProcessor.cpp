@@ -290,6 +290,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     bool seqRun = synced, loopRun = synced;      // in a host both follow its transport
     const bool app = wrapperType == wrapperType_Standalone, host = synced;
     const int on = settings.i (DubParams::seqOn) != 0 ? 1 : 0, was = seqWas.exchange (on);
+    if (on == 0 || was == -1) synth.seqEnd = 1.0e30;      // PLAY again: the pattern runs
     if (host != hostWas) { looper.transport (host, ! app, ownRan); seqFree = false; hostWas = host; }
     looper.freeClock.store (app || ! host);
     ownRan = false;
@@ -329,6 +330,10 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         double lOrgNow = 0; const double lLen = looper.freeClock.load() ? looper.playingLoop (lOrgNow) : 0.0;      // not while a host plays: it owns the phrase
         synth.setLoop (lOrgNow, lLen);
         synth.setTransport (ppq + start / sr * bpm / 60.0, bpm, seqRun, barBeats);
+        // owner 25 Dec: a finished take stops the pattern (both at once = flanger) and the loop plays on. No step may fire on the loop's first sample: it is in the loop already
+        const bool pat = on != 0 && seqRun && synth.seqEnd > -1.0e29;
+        if (pat) synth.seqEnd = looper.takeEnd (ppq + start / sr * bpm / 60.0, len, bpm);
+        looper.cutLive = pat && ! synth.keysHeld();
         for (; it != midi.end() && (*it).samplePosition < end; ++it)
         {
             const auto m = *it;
@@ -343,6 +348,7 @@ void DubChordsProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
         const double lTgt = looper.armTarget.load(), lOrg = looper.recOrigin.load(), pps = bpm / 60.0 / sr;
         double pOrg = 0; const double pBeats = synth.patternBeats (pOrg); looper.setPattern (pOrg, pBeats);
         looper.process (l + start, r + start, len, ppqHere, bpm, barBeats, loopRun, cycOn, cyc0, cyc1);
+        if (looper.takeDone) { looper.takeDone = false; if (pat) { synth.seqEnd = -1.0e30; seqStopOut.store (true); } }
         if (synced)       // count-in + metronome: after the looper, so the clicks are heard but not recorded
         {
             const bool cOn = clickOn.load();

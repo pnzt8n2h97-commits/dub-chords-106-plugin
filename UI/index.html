@@ -5078,6 +5078,7 @@ const recHook={onNote:null};
 var lastNoteStart=-1;      // audio time of the newest note started (synth or drum): the recorders use it to tell a real tail from music that kept playing
 function makeVoice(midi,t0,scale,isRoot,fromMidi,accOct,gateAt,lfoStart){
   if(t0>lastNoteStart)lastNoteStart=t0;
+  if(lp.cut&&t0>=lp.cut)lpLiveOpen(t0);
   if(isRoot)lpHearNote(drumPatch?'DRUMS':null,midi);
   if(drumPatch){ if(!isRoot)return {isReleased:()=>true,release(){},kill(){}};      // DRUMS (synth patch): one note, pitch gliding down, let go after `hold`
     const M=drumMacro;
@@ -6380,7 +6381,10 @@ function lpWaveDraw(c,l,ph){ if(!c||!c.offsetParent)return; if(!l.wave&&l.obuf)l
   for(let i=0;i<n;i++){ let m=0; for(let j=Math.floor(i*p.length/n),e=Math.floor((i+1)*p.length/n);j<e;j++)if(p[j]>m)m=p[j];
     const x=i*bw, y=Math.max(.5,m/top*(h/2-1)); g.globalAlpha=x<x0?1:.38; g.fillStyle=col; g.fillRect(x+.5,h/2-y,Math.max(1,bw-1.2),2*y); }      // straight loudness (4 Dec, owner: the old boost made every layer a full block)
   g.globalAlpha=1; if(ph>=0){ g.fillStyle='#fff'; g.shadowColor='#fff'; g.shadowBlur=6; g.fillRect(x0-1,0,2,h); g.shadowBlur=0; } }
-function lpOut(){ if(!lp.out){ lp.out=ctx.createGain(); const a=lpMstChain(ctx), g=ctx.createGain(), met=ctx.createAnalyser(); met.fftSize=512; lp.out.connect(a.inp); a.out.connect(g); g.connect(nodes.sum); g.connect(met); const sy=ctx.createDelay(.05); sy.delayTime.value=LP_COMP_LAT; nodes.analyser.disconnect(nodes.sum); nodes.analyser.connect(sy); sy.connect(lp.out); lp.mstN={a,g,met,sy}; lpMstApply(); } return lp.out; }      // owner 24 Dec: MASTER = everything you hear (synth, drums, loops, returns). sy: the live sound gets the loops' 6 ms (LP_COMP_LAT), always: the same drums live + in a loop 6 ms apart sounded like a flanger (owner 24 Dec)
+function lpOut(){ if(!lp.out){ lp.out=ctx.createGain(); const a=lpMstChain(ctx), g=ctx.createGain(), met=ctx.createAnalyser(); met.fftSize=512; lp.out.connect(a.inp); a.out.connect(g); g.connect(nodes.sum); g.connect(met); const sy=ctx.createDelay(.05); sy.delayTime.value=LP_COMP_LAT; nodes.analyser.disconnect(nodes.sum); const live=ctx.createGain(); nodes.analyser.connect(live); live.connect(sy); sy.connect(lp.out); lp.mstN={a,g,met,sy,live}; lpMstApply(); } return lp.out; }      // owner 24 Dec: MASTER = everything you hear (synth, drums, loops, returns). sy: the live sound gets the loops' 6 ms (LP_COMP_LAT), always: the same drums live + in a loop 6 ms apart sounded like a flanger (owner 24 Dec)
+// A take is done and the loop takes over from the pattern: what still rings from the pattern (long notes, echoes) is in the loop too, so it fades out as the loop fades in; the next note opens the live sound again.
+function lpLiveCut(at){ if(Object.keys(active).length)return; const g=lp.mstN.live.gain; g.setValueAtTime(1,at-LOOP_XF); g.linearRampToValueAtTime(0,at); lp.cut=at; }      // keys held by hand: they stay
+function lpLiveOpen(t){ const g=lp.mstN.live.gain; if(lp.mstN.live.context!==ctx)return; lp.cut=0; g.cancelScheduledValues(t); g.setValueAtTime(0,t); g.linearRampToValueAtTime(1,t+.003); }      // (FREEZE plays notes in its own context)
 function lpMstSends(){ const n=lp.mstN; if(!n||n.b)return; const b=n.b=lpMstChain(ctx), fx=lpFx(); nodes.analyser.connect(b.inp); ['sD','sR','sC'].forEach((k,i)=>{ n[k]=ctx.createGain(); b.out.connect(n[k]); n[k].connect([fx.dIn,fx.rIn,fx.cIn][i]); }); lpMstApply(); }      // MASTER's sends hear the synth + the layers (through a copy of its EQ / FILTER), never the returns: ECHO -> MASTER -> ECHO cannot feed back. Made at the first use
 const LP_COMP_LAT=.006;      // the browser's compressor node holds its input back 6 ms (look-ahead), so the loops' dry sound is delayed the same: no comb / flanger when COMP is blended in
 function lpDry(){ if(!lp.dry){ lp.dry=ctx.createGain(); const dd=ctx.createDelay(.05); dd.delayTime.value=LP_COMP_LAT; lp.dry.connect(dd); dd.connect(lpOut()); lp.dry.gain.value=lpDryGain();
@@ -6615,7 +6619,9 @@ function lpFinish(){
   if(pk<1e-3){ lpUI(); loopProg.style.width='0'; lpSay('Nothing was recorded. Play something while it records, and make sure the sound is on.'); return; }
   const buf=ctx.createBuffer(2,N,sr); buf.copyToChannel(L.subarray(0,N),0); buf.copyToChannel(R.subarray(0,N),1);
   let dobuf=null; if(hasDry){ dobuf=ctx.createBuffer(2,N,sr); dobuf.copyToChannel(dL.subarray(0,N),0); dobuf.copyToChannel(dR.subarray(0,N),1); }      // never played: only for the DRY export
-  lp.del=[]; const layer={buf,obuf:buf,obpm:lp.bpm0,pbpm:lp.bpm0,src:null,gain:null,vol:1,mute:false,eq:[0,0,0],dobuf,tag:lpGuessTag(),notes:lpNotes()}; lp.layers.push(layer); lp.playing=true; lpPlayLayer(layer); if(lp.layers.length===1)setTimeout(()=>{ try{ mixFocusUpd(true); }catch(e){} },0);      // obuf / obpm: the recording and its tempo; buf / pbpm: what plays now and the tempo it was made for
+  lp.del=[]; const layer={buf,obuf:buf,obpm:lp.bpm0,pbpm:lp.bpm0,src:null,gain:null,vol:1,mute:false,eq:[0,0,0],dobuf,tag:lpGuessTag(),notes:lpNotes()}; lp.layers.push(layer); lp.playing=true;
+  { const at=seq.on&&seq.startN!=null&&seq.lastN>=seq.startN?beatAnchor+(seq.lastN+1)*60/P.bpm*ARP_RATES[seq.rate]:0; if(at>ctx.currentTime+LOOP_XF){ lpPlayLayer(layer,at-LOOP_XF,true); lpLiveCut(at); } else lpPlayLayer(layer); if(seq.on)seqEl.play.click(); }      // owner 25 Dec: a finished take stops the pattern (both at once = flanger) and the loop plays on, from the first step the pattern has not played yet
+  if(lp.layers.length===1)setTimeout(()=>{ try{ mixFocusUpd(true); }catch(e){} },0);      // obuf / obpm: the recording and its tempo; buf / pbpm: what plays now and the tempo it was made for
   lpPersist(); lpUI(); loopProg.style.width='0';
   lpSay('Layer '+lp.layers.length+' is looping  ·  '+lp.bars+' bar'+(lp.bars>1?'s':'')+' at '+bpmFmt(lp.bpm0)+' BPM. Press + LAYER to add another.');
 }

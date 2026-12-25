@@ -57,6 +57,12 @@ public:
     std::atomic<float> pos { 0 };
     std::atomic<float> playPos { -1 };   // 0..1 through the playing loop (-1 = not playing): the page's waveform playhead
     void setPattern (double origin, double beats) { patOrg = origin; patBeats = beats; }   // audio thread: the running sequencer pattern (beats 0 = none)
+    bool cutLive = false, takeDone = false;      // audio thread, set / read by the processor: a pattern plays into this take (fade its ringing out when the loop takes over); the take just ended
+    double takeEnd (double ppq, int n, double tempo) const      // host PPQ where the running take ends, once it ends in this block (else never)
+    {
+        if (state.load() != Recording || recPtr.load()->N - covered > n + 2) return 1.0e30;
+        return originPpq + std::ceil ((ppq - originPpq) / loopBeats - 1e-9) * loopBeats;
+    }
     void clockReset() { originPpq = 0; songOrg = 0; }                                                    // audio thread: our own clock went back to 0
     void userPlay (bool on) { autoStopped.store (false); playing.store (on); }               // the page's loop PLAY / STOP
     void transport (bool hostPlays, bool inDaw, bool ownRan)                                // audio thread: the host's transport started or stopped
@@ -523,7 +529,7 @@ public:
             playPos.store (-1.0f);
             if (st == Armed || st == Recording) toIdle (MHostStopped);
             else if (st == Tail) { fold (recIdx - recPtr.load()->N); toIdle (MDone); }
-            wasPlaying = false;
+            wasPlaying = false; liveGain (L, R, n);
             ringOut (L, R, n, tempo);
             return;
         }
@@ -611,6 +617,7 @@ public:
                         pub = r; pubAt = j + 1; pubBeats = std::fmod (lp + pps, loopBeats);
                         st = Tail; state.store (Tail); recIdx = N;
                         countAtEnd = noteCounter ? noteCounter->load() : 0;
+                        takeDone = true; if (cutLive) { liveCut = true; liveFrom = j + 1; }
                     }
                 }
                 else
@@ -623,6 +630,7 @@ public:
             else if (st == Tail) pos.store (1.0f);
         }
         else pos.store (0.0f);
+        liveGain (L, R, n);
 
         if (playing.load() && (cnt > 0 || pub))
         {
@@ -666,6 +674,15 @@ public:
         else { playPos.store (-1.0f); ringOut (L, R, n, tempo); }
     }
 
+    // The loop took over from the pattern: what still rings from the pattern (long notes, echoes) is in the loop too, so it fades out in 5 ms; the next note opens the live sound again.
+    void liveGain (float* L, float* R, int n)
+    {
+        if (liveCut && liveFrom == 0 && noteCounter && noteCounter->load() != countAtEnd) liveCut = false;
+        if (! liveCut && liveG >= 1.0f) return;
+        const float step = (float) (1.0 / ((liveCut ? .005 : .001) * sr));
+        for (int j = liveFrom; j < n; ++j) { liveG = liveCut ? juce::jmax (0.0f, liveG - step) : juce::jmin (1.0f, liveG + step); L[j] *= liveG; R[j] *= liveG; }
+        liveFrom = 0;
+    }
     void ringOut (float* L, float* R, int n, double tempo)      // loops stopped: the ECHO / reverb keep ringing out like the website (owner 15 Dec)
     {
         if (n > cap || (fxTail <= 0 && ! mstSends())) return;
@@ -701,10 +718,11 @@ public:
     const std::atomic<uint64_t>* noteCounter = nullptr;   // DubSynth::notesStarted (set by the processor)
 private:
     uint64_t countAtEnd = 0;
+    bool liveCut = false; int liveFrom = 0; float liveG = 1.0f;      // audio thread: liveGain
     void fold (int tailLen)
     {
         Layer* r = recPtr.load(); const int N = r->N; if (tailLen <= 0) return;
-        if (noteCounter && noteCounter->load() != countAtEnd) return;   // notes kept starting after the end: that is the next bar of music, not a tail (folding it would double the start)
+        if (liveCut || (noteCounter && noteCounter->load() != countAtEnd)) return;   // (the pattern was playing into the take: its ringing is at the loop's start already) notes kept starting after the end: that is the next bar of music, not a tail (folding it would double the start)
         for (int ch = 0; ch < 2; ++ch) for (int k = 0; k < tailLen; ++k) r->d[ch][(size_t) (k % N)] += r->d[ch][(size_t) (N + k)];   // the tail rings into the start of the loop
     }
     // plays one layer from sample `from` of the block; beats = position in the loop (in beats) at that sample. Reads its current buffer (stretched or the original);

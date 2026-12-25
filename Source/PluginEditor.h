@@ -808,6 +808,7 @@ private:
                 auto* o = new juce::DynamicObject(); o->setProperty ("m", ms); web->emitEventIfBrowserIsVisible ("midiIn", juce::var (o));
             }
         }
+        if (proc.seqStopOut.exchange (false)) proc.apvts.getParameter ("seqOn")->setValueNotifyingHost (0.0f);
         pushLoop (false); pushWaves (false); proc.looper.purge();      // waves after 'loop': the page makes the layers there
         { const int nl = proc.looper.count.load();      // strip meters (21 Nov): each layer's peak after its fader since the last tick
           if (nl > 0 || proc.looper.mstSends()) { juce::Array<juce::var> pk; for (int i = 0; i < nl; ++i) pk.add ((double) proc.looper.takePeak (i)); auto* o = new juce::DynamicObject(); o->setProperty ("p", pk); float fe = 0, fr = 0, fc = 0; proc.looper.takeFxPeaks (fe, fr, fc); juce::Array<juce::var> fxp; fxp.add ((double) fe); fxp.add ((double) fr); fxp.add ((double) fc); o->setProperty ("fx", fxp); web->emitEventIfBrowserIsVisible ("loopMeters", juce::var (o)); } }

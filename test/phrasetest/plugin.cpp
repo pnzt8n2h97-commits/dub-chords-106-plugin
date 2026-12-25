@@ -21,6 +21,25 @@ int pluginChecks()
     check ("DAW stopped: sequencer PLAY runs", notes() > n);
     p.looper.request (1, false); run (10);
     check ("DAW stopped: LOOP records a take", p.looper.count.load() == 1);
+    {   // owner 25 Dec: a finished take stops the pattern, the loop plays on, and the handover sounds like the loop alone (nothing doubled, no hole). The page sets seqOn off (seqStopOut).
+        for (int kind = 0; kind < 4; ++kind)
+        {
+            const bool drums = kind & 1, lay = kind & 2; auto q = std::make_unique<DubChordsProcessor>(); q->setPlayConfigDetails (0, 2, 48000, 512); q->prepareToPlay (48000, 512);
+            auto set = [&] (const char* id, float v) { q->apvts.getParameter (id)->setValueNotifyingHost (q->apvts.getParameter (id)->convertTo0to1 (v)); };
+            AudioBuffer<float> x (2, 512); MidiBuffer mm; std::vector<float> o; auto go = [&] (double secs) { for (int i = 0; i < (int) (secs * 48000 / 512); ++i) { x.clear(); mm.clear(); q->processBlock (x, mm); o.insert (o.end(), x.getReadPointer (0), x.getReadPointer (0) + 512); } };
+            q->manualBpm.store (120.0); set ("drum", drums ? 1.0f : 0.0f); go (.1); q->apvts.getParameter ("seqOn")->setValueNotifyingHost (1.0f); go (2);
+            for (int take = 0; take <= (lay ? 1 : 0); ++take)
+            {
+                if (take) { q->apvts.getParameter ("seqOn")->setValueNotifyingHost (0.0f); q->seqStopOut = false; go (.1); q->apvts.getParameter ("seqOn")->setValueNotifyingHost (1.0f); go (2); }
+                q->looper.request (1, take > 0); for (int i = 0; i < 2000 && q->looper.count.load() <= take; ++i) go (.011);
+            }
+            const auto n1 = q->notesPlayed(); const size_t end = o.size(); go (6.2); const size_t P = 96000; double worst = 0;
+            for (size_t w = end + 512; w + 4800 < end + P; w += 4800) { double a = 0, c = 0; for (size_t i = w; i < w + 4800; ++i) { a += o[i] * o[i]; c += o[i + 2 * P] * o[i + 2 * P]; } if (c > 1e-3) worst = std::max (worst, std::abs (10 * std::log10 (a / c))); }
+            std::printf ("take over (%s, %s): at most %.2f dB from the loop alone\n", drums ? "drums" : "synth", lay ? "+ LAYER" : "LOOP", worst);
+            check ("a finished take stops the pattern", q->notesPlayed() == n1 && q->seqStopOut.load()); check ("... the loop plays on", q->looper.playing.load() && q->looper.count.load() == (lay ? 2 : 1)); check ("... and nothing is doubled or missing", worst < .5);
+            q->apvts.getParameter ("seqOn")->setValueNotifyingHost (0.0f); go (.1); q->apvts.getParameter ("seqOn")->setValueNotifyingHost (1.0f); go (4); check ("... PLAY brings the pattern back", q->notesPlayed() > n1);
+        }
+    }
     h.playing = true; run (3);
     check ("DAW plays: loop plays along", p.looper.playing.load() && p.looper.count.load() == 1);
     h.playing = false; run (.2); n = notes(); run (4);

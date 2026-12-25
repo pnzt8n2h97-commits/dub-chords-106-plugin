@@ -91,6 +91,7 @@ public:
     std::atomic<int> seqRecOut { -1 };           // 1 = recording starts now, 0 = cancelled (the UI thread tells the page, then -1)
     int takeSeqRec() { return seqRecOut.exchange (-1); }
     double recTarget = -1.0e30;
+    std::atomic<bool> seqStopOut { false };      // a finished loop take stopped the pattern: the UI thread turns seqOn off
     HapticBeat haptic;                            // iPhone app: a tap on every quarter note while the sequencer plays
     std::atomic<bool> clickOn { true }, metroSeq { false };   // page: CLICK button, sequencer REC armed
     HostLooper looper;                            // LOOP / + LAYER, locked to the host's transport while it plays, on our own clock while it is stopped

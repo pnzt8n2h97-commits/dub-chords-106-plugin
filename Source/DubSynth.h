@@ -54,6 +54,8 @@ public:
     void setTransport (double ppq, double bpm, bool playing, double barBeats);
     // the loop that is playing (start in host PPQ, length in beats; 0 = none): a sequencer start waits for it to come round (audio thread)
     void setLoop (double origin, double beats) { loopOrg = origin; loopLen = beats; }
+    double seqEnd = 1.0e30;      // host PPQ from where the sequencer fires no more steps: a finished loop take stops the pattern (audio thread)
+    bool keysHeld() const { return heldCount > 0; }
     double patternBeats (double& origin) const      // the running pattern, rounded up to whole bars (0 = sequencer not running; audio thread)
     {
         if (seqClk.len <= 0 || set.i (DubParams::seqOn) == 0) return 0;
