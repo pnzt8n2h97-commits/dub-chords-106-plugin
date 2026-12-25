@@ -164,7 +164,7 @@ public:
             .withEventListener ("loopLayer",  [this] (juce::var v)
             {
                 const int i = (int) v.getProperty ("i", -1);
-                proc.looper.setLayer (i, (float) (double) v.getProperty ("vol", 1.0), (bool) v.getProperty ("mute", false));
+                proc.looper.setLayer (i, (float) (double) v.getProperty ("vol", 1.0), (bool) v.getProperty ("mute", false), (bool) v.getProperty ("m", false), (bool) v.getProperty ("s", false));
                 const juce::var eq = v.getProperty ("eq", {}), fx = v.getProperty ("fx", {});      // mixer strip (21 Nov): EQ dB LOW / MID / HIGH, FILTER, DELAY / REVERB %
                 auto at = [] (const juce::var& a, int k) { return a.isArray() && k < a.size() ? (float) (double) a[k] : 0.0f; };
                 if (eq.isArray() || fx.isArray() || v.hasProperty ("flt"))
@@ -426,11 +426,17 @@ private:
     // looper status to the page (only when something changed)
     // ❄ FREEZE: the hidden copy renders on a worker thread; the layer is added here, then the page hears 'loopFrozen' (before the 'loop' update)
     bool freezing = false;
+    static double loudness (const std::vector<float>& L, const std::vector<float>& R)      // as the page's midiLoud: average loudness of the parts that sound (MIDI STRIP DOWN balances its strips with it)
+    {
+        constexpr size_t W = 4800; double s = 0; int k = 0;
+        for (size_t i = 0; i + W <= L.size(); i += W) { double e = 0; for (size_t j = i; j < i + W; j += 4) e += L[j] * L[j] + R[j] * R[j]; e /= W / 2.0; if (e > 1e-5) { s += e; ++k; } }
+        return std::sqrt (k > 0 ? s / k : 1e-4);
+    }
     void freeze (int at)
     {
-        auto say = [this] (bool ok, const juce::String& msg, int at2, int grow, double secs)
+        auto say = [this] (bool ok, const juce::String& msg, int at2, int grow, double secs, double loud = 0)
         {
-            auto* o = new juce::DynamicObject(); o->setProperty ("ok", ok); o->setProperty ("msg", msg); o->setProperty ("at", at2); o->setProperty ("grow", grow); o->setProperty ("secs", secs);
+            auto* o = new juce::DynamicObject(); o->setProperty ("ok", ok); o->setProperty ("msg", msg); o->setProperty ("at", at2); o->setProperty ("grow", grow); o->setProperty ("secs", secs); o->setProperty ("loud", loud);
             web->emitEventIfBrowserIsVisible ("loopFrozen", juce::var (o));
         };
         if (freezing) return;
@@ -453,7 +459,7 @@ private:
                 const int grow = e->proc.looper.addFrozen (*L, *R, beats, tempo, at2);
                 if (grow == 0) { say (false, "Wait for the recording to finish first.", -1, 0, secs); return; }
                 if (! e->proc.hostLock.load()) e->proc.looper.userPlay (false);      // FREEZE stops everything (owner 24 Dec): addFrozen starts the loop. While a DAW plays, the loop plays on with it
-                say (true, {}, at2, grow, secs); e->pushLoop (true); e->pushWaves (true);
+                say (true, {}, at2, grow, secs, loudness (*L, *R)); e->pushLoop (true); e->pushWaves (true);
             });
         });
     }
@@ -679,7 +685,7 @@ private:
         juce::Array<juce::var> ls;
         for (int i = 0; i < n; ++i) if (auto* ly = lo.layerIfAny (i))
         {
-            auto* e = new juce::DynamicObject(); e->setProperty ("vol", (double) ly->vol.load()); e->setProperty ("mute", ly->mute.load());
+            auto* e = new juce::DynamicObject(); e->setProperty ("vol", (double) ly->vol.load()); e->setProperty ("mute", ly->btnM.load()); e->setProperty ("solo", ly->btnS.load());
             juce::Array<juce::var> eq, fx; for (auto& g : ly->strip.eq) eq.add ((double) g.load()); fx.add ((double) ly->strip.sendD.load() * 100.0); fx.add ((double) ly->strip.sendR.load() * 100.0); fx.add ((double) ly->strip.sendC.load() * 100.0); e->setProperty ("pre", ly->strip.pre.load());
             e->setProperty ("eq", eq); e->setProperty ("fx", fx); e->setProperty ("flt", (double) ly->strip.flt.load());      // the page shows the strips as the plugin has them (after the editor reopens)
             ls.add (juce::var (e));

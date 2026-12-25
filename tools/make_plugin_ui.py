@@ -176,7 +176,7 @@ HOOKS = r'''
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm; lp.ph=e.ph==null?-1:+e.ph;
     if(e.state===2&&!lp.collect)lpHear={}; lp.collect=e.state===2;
     if(e.fresh){ lp.layers.length=0; lpKey='|||||1'; }
-    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:!!LL[lp.layers.length].mute,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
+    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:!!LL[lp.layers.length].mute,solo:!!LL[lp.layers.length].solo,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
     const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|');
     if(key!==lpKey){ const had=lpKey?+lpKey.split('|')[5]:0; lpKey=key;
@@ -200,7 +200,7 @@ HOOKS = r'''
   loopStems.onclick=()=>{ J.emitEvent('loopExport',{mode:'stems'}); loopStems.blur(); };
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   // mixer strips (21 Nov): level, mute, EQ, FILTER, DELAY / REVERB of a layer go to the plugin; the knobs call lpPersist, which the plugin has no use for otherwise
-  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0,0],pre:!!l.pre}); };
+  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),m:!!l.mute,s:!!l.solo,eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0,0],pre:!!l.pre}); };
   lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); localStorage.setItem('dc106frz',JSON.stringify(lp.layers.map(l=>l.frz||null))); }catch(x){} };      // dc106frz: what UNFREEZE puts back (shortcut: kept on this device, not in a saved project file)
   // ❄ FREEZE + ⋯ layer menu (owner 16 Dec): the engine renders the pattern faster than real time (DubChordsProcessor::renderFreeze) and owns the layers; the page keeps each layer's tag + UNFREEZE data
   const frzBtn=document.getElementById('seqFreeze');
@@ -215,11 +215,14 @@ HOOKS = r'''
       frzPend=f; frzBusy=true; frzBtn.classList.add('busy'); lpSay('Freezing the pattern…');
       J.emitEvent('loopFreeze',{at:lp.refreezeAt!=null&&lp.refreezeAt<=lp.layers.length?lp.refreezeAt:-1});
     };
+    // MIDI STRIP DOWN (the page's midiStrip) freezes part after part: here through the engine. The wait lets the pattern + kit reach it (the page sends them every 250 ms)
+    freezePattern=()=>new Promise(ok=>setTimeout(()=>{ frzBtn.onclick(); if(!frzBusy)return ok(); const t=setInterval(()=>{ if(!frzBusy){ clearInterval(t); ok(); } },30); },400));
+    lpClear=function(){ lp.layers.length=0; J.emitEvent('loopClear',{}); lpPersist(); lpUI(); };
     J.addEventListener('loopFrozen',e=>{      // comes before the engine's 'loop' update, so the page's list already matches it
       frzBusy=false; frzBtn.classList.remove('busy');
       if(!e.ok){ frzPend=null; lpSay(e.msg||'FREEZE failed.'); return; }
       const f=frzPend, back=lp.refreezeAt!=null?(lp.del||[]).filter(d=>d.i===e.at).pop():null; frzPend=null; lp.refreezeAt=null; lp.del=[]; if(window.arrIns&&(e.at<lp.layers.length||back))arrIns(e.at,back&&back.song);      // an unfrozen loop comes back with its parts of the song
-      lp.layers.splice(e.at,0,{vol:1,mute:false,tag:f?f.tag:'SYNTH',frz:f});
+      lp.layers.splice(e.at,0,{vol:1,mute:false,tag:f?f.tag:'SYNTH',frz:f,loud:e.loud});
       if(seqOnNow)document.getElementById('seqPlay').click(); if(lp.playing)loopPlay.click();      // FREEZE stops everything (owner 24 Dec), as on the website; the pattern would play twice otherwise
       lpPersist();
       { recModeSet('loop',true); const r=fold.D&&fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); setTimeout(()=>{ try{ const mb=PHONE&&document.querySelector('#pnav [data-nav="mix"]'); if(mb&&mb.offsetParent)mb.click(); else mixFocusUpd(true); }catch(x){} },0); }      // every freeze shows the mixer (phone: the MIX tab)
@@ -344,6 +347,9 @@ rep("'.seqdemo','#igLink','#seqPlay','#seqFreeze','#seqRec','#seqSlots',", "'.se
 rep('return {v,lvl:p.lvl,','return {kick:/Kick/.test(p.drum),v,lvl:p.lvl,')
 rep('{kit:false,v:dvGet(n)}','{kit:false,kick:/Kick/.test(n),v:dvGet(n)}')
 # 2 Dec 2026 (App Store): no browser advice inside the app
+rep("MIDI_LEVEL[p.kind]/midiLoud(l.buf)", "MIDI_LEVEL[p.kind]/(l.loud||.01)")      # MIDI STRIP DOWN: the engine has the audio, it says how loud a frozen part is
+rep("inScale.on=false;      // the song's own notes", "inScaleSet(false);      // the song's own notes")      # ... and the engine snaps notes, so it must hear it
+rep("}finally{ inScale.on=lock; lpUnfreezeApply(before);", "}finally{ inScaleSet(lock); lpUnfreezeApply(before);")
 rep('This browser has no Web MIDI. Use the Mac app, or Chrome / Edge.', 'The Juno link is not in this app yet.')
 # 2 Dec 2026: scroll to turn: each knob type gets _wheel(fraction of its range); the wheel handler is in HOOKS
 rep("  el.addEventListener('pointermove',e=>{ if(!el.hasPointerCapture(e.pointerId))return; put(n0+((y0-e.clientY)+(e.clientX-x0))/(e.shiftKey?600:180)); });",

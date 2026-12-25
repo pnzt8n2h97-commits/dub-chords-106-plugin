@@ -12,19 +12,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<title>Dub Chords 106</title>
-<meta name="description" content="Free Juno-style dub chord synth in your browser. Chords, sequencer, delay and reverb. No install.">
+<title>Dub Chords 106 – Free Juno-style dub chord synth, play online</title>
+<link rel="canonical" href="https://dubchords106.com/">
+<meta name="description" content="Play a free Juno-style dub techno chord synth in your browser. Chords, sequencer, drum machine, tape delay and reverb. Nothing to install.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dub Chords 106">
 <meta property="og:title" content="Dub Chords 106">
 <meta property="og:description" content="Free Juno-style dub chord synth in your browser. Chords, sequencer, delay and reverb. No install.">
-<meta property="og:url" content="https://dub-chords-106.vercel.app/">
-<meta property="og:image" content="https://dub-chords-106.vercel.app/icons/og.png">
+<meta property="og:url" content="https://dubchords106.com/">
+<meta property="og:image" content="https://dubchords106.com/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Dub Chords 106 synth panel with Juno-style sliders">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://dub-chords-106.vercel.app/icons/og.png">
+<meta name="twitter:image" content="https://dubchords106.com/icons/og.png">
 <script>
 // Vercel Web Analytics (page views only, no cookies). Web only: skipped in the Mac/Linux app, the plugin and file:// copies.
 if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};const s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.appendChild(s);}
@@ -356,6 +357,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .phone .sopt small{font-size:13px;color:#b9bcc4;margin-top:2px}
   .phone .sprob button{min-width:40px;min-height:40px;padding:6px 7px!important;margin:4px 4px 0 0!important;font-size:15px}
   .phone .sprob{grid-template-columns:58px 1fr 0}
+  .seqgrid.tri{grid-template-columns:repeat(12,1fr)} .seqgrid.tri>.sstep:nth-child(n+13){display:none}
   .phone .seqgrid{gap:2px}
   .phone .spitch{height:70px}
   .phone .spitch span{font-size:7px}
@@ -1033,9 +1035,9 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   html.phone #dgrid .pchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px;font:800 10.5px "Helvetica Neue",Arial;letter-spacing:.14em;color:#c9ced5}
   html.phone #dgrid .pchips .nm{flex:none;height:38px;padding:0 12px;font-size:12px}
   html.phone #dgrid .pchips .nm em{font-style:normal;opacity:.6;margin-left:2px} html.phone #dgrid .nm.pick::after{content:none}
-  html.phone #dgrid .ppads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin-bottom:10px}
+  html.phone #dgrid .ppads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin-bottom:10px} html.phone #dgrid .ppads.tri{grid-template-columns:repeat(6,minmax(0,1fr))}
   html.phone #dgrid .ppads .c{height:auto;aspect-ratio:1/1.1;border-radius:6px;display:flex;flex-direction:column;justify-content:space-between;padding:5px 6px}
-  html.phone #dgrid .ppads .c:not(.on):nth-child(-n+4),html.phone #dgrid .ppads .c:not(.on):nth-child(n+9):nth-child(-n+12){background:#2b2f36} html.phone #dgrid .ppads .c:not(.on):nth-child(n+5):nth-child(-n+8),html.phone #dgrid .ppads .c:not(.on):nth-child(n+13){background:#3a3f48}
+  html.phone #dgrid .ppads .c:not(.on):nth-child(-n+4),html.phone #dgrid .ppads .c:not(.on):nth-child(n+9):nth-child(-n+12){background:#2b2f36} html.phone #dgrid .ppads .c:not(.on):nth-child(n+5):nth-child(-n+8),html.phone #dgrid .ppads .c:not(.on):nth-child(n+13){background:#3a3f48} html.phone #dgrid .ppads.tri .c:not(.on){background:#2b2f36} html.phone #dgrid .ppads.tri .c:not(.on):nth-child(n+4):nth-child(-n+6),html.phone #dgrid .ppads.tri .c:not(.on):nth-child(n+10){background:#3a3f48}
   html.phone #dgrid .ppads .c.on{background:var(--k)} html.phone #dgrid .ppads .c.ac{box-shadow:0 0 0 3px #fff inset,0 0 10px var(--k)}
   html.phone #dgrid .ppads .sn{font:800 12px "Helvetica Neue",Arial;color:#e6e9ed;text-shadow:0 1px 2px #000;text-align:left}
   html.phone #dgrid .ppads .dots{display:flex;gap:2px;justify-content:center;min-height:6px} html.phone #dgrid .ppads .dots i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px #0009}
@@ -1606,7 +1608,7 @@ html body .sstep.hold:has(+ .sstep.held[data-s="0"]) .spad{border-top-right-radi
       <button id="seqRec" class="led seqrec" title="Record into the sequencer: while it plays, notes and chords you play on the keyboard are written into the nearest step. Press again to stop recording.">REC</button>
       <label>Rate<select id="seqRate"></select></label>
       <label>Steps<select id="seqLen"></select></label>
-      <span class="seqpages" id="seqPages" title="Patterns longer than 16 steps: choose which bar the pads show. While it plays, the view follows the playhead."></span>
+      <span class="seqpages" id="seqPages" title="Patterns longer than one row: choose which bar the pads show. While it plays, the view follows the playhead."></span>
       <span class="seqslots" id="seqSlots" title="Pattern slots A-D: tap one to switch pattern. While playing it waits for the end of the bar; when stopped it switches now. A slot you have not used yet starts as a copy of the current pattern, so you can make a variation. Slots last until you close the page."></span>
       <label class="seqx songx" title="SONG plays the slots in the order you type (for example AABA), one pass each, then starts again"><button id="seqSong" class="seqsong">SONG</button><input type="text" id="seqChain" maxlength="16" value="AB" aria-label="Song order" style="width:70px"></label>
       <label>Gate<input type="range" id="seqGate" min="10" max="100" value="83"></label>
@@ -4040,7 +4042,7 @@ function dgDraw(){ if(!dgEl)return;
     requestAnimationFrame(()=>{ foldRefit(); if(on){ drumUnit(); foldRefit(); } }); }      // twice on DRUMS: the panel's size follows the new scale (490 px of blank page at 1440x800). Refit after the switch, both ways: the drum page's size stayed and left a huge gap on the synth page (owner 12 Dec)
   if(on&&drumRow.parentNode!==dgEl.parentNode){ if(dvw.mode==='kit')dvMode(null); dgEl.after(drumRow); dvRender(); }
   if(!on){ if(dvw.mode!=='drum')dvw.pad=null; if(drumRow.parentNode!==dgHome.p){ dgHome.p.insertBefore(drumRow,dgHome.next); dvRender(); } dgEl.innerHTML=''; return; }
-  const kit=drumSel.value, pads=kitPads(kit), used=new Set(PHONE?dgExtra:[...Array(12).keys()]), pg=seq.page*16, solo=pads.some(p=>p.solo);
+  const kit=drumSel.value, pads=kitPads(kit), used=new Set(PHONE?dgExtra:[...Array(12).keys()]), per=seqPer(), bt=per/4, pg=seq.page*per, solo=pads.some(p=>p.solo);
   seq.steps.slice(0,seq.len).forEach(st=>dgNotes(st).forEach(n=>used.add(dgPc(n)))); pads.forEach((p,i)=>{ if(p.solo)used.add(i); });      // a soloed drum always has a row: a hidden one silenced every row (12 Dec)
   const rows=[...used].sort((a,b)=>a-b), sel=clamp(dvw.sel|0,0,11);
   let h, keys='';      // keys: the 16 big step keys of the picked drum (computer)
@@ -4049,8 +4051,8 @@ function dgDraw(){ if(!dgEl)return;
     h='<div class="pkit"><button data-kit="-1" aria-label="Previous kit"><svg width="11" height="12" viewBox="0 0 9 10" aria-hidden="true"><path d="M8 0v10L0 5z" fill="currentColor"/></svg></button><div><small>KIT</small><b></b></div><button data-kit="1" aria-label="Next kit"><svg width="11" height="12" viewBox="0 0 9 10" aria-hidden="true"><path d="M1 0v10l8-5z" fill="currentColor"/></svg></button></div>'
      +'<div class="plab">DRUMS \u00B7 TAP ONE TO EDIT</div><div class="pchips">'+rows.map(r=>'<button class="nm'+(r===R?' pick':'')+(pads[r].mute||(solo&&!pads[r].solo)?' mute':'')+(pads[r].solo?' solo':'')+'" data-p="'+r+'" style="--k:'+DG_COL[r]+'"><i></i>'+nm(r)+' <em>'+hits(r)+'</em></button>').join('')+(rest.length?'<button class="padd'+(dgAdd?' on':'')+'" data-add="1">+ DRUM</button>':'')+'</div>'
      +(dgAdd&&rest.length?'<div class="ptiles">'+rest.map(i=>'<button data-x="'+i+'" style="--k:'+DG_COL[i]+'"><i></i>'+nm(i)+'</button>').join('')+'</div>':'')
-     +'<div class="plab st">'+nm(R)+' \u00B7 STEPS<span class="pms"><button class="m'+(pads[R].mute?' on':'')+'" data-m="'+R+'">MUTE</button><button class="m s'+(pads[R].solo?' on':'')+'" data-s="'+R+'">SOLO</button></span></div><div class="ppads" style="--k:'+DG_COL[R]+'">';
-    for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{s:0}, ns=i<seq.len?dgNotes(st).map(dgPc):[], hit=ns.includes(R);
+     +'<div class="plab st">'+nm(R)+' \u00B7 STEPS<span class="pms"><button class="m'+(pads[R].mute?' on':'')+'" data-m="'+R+'">MUTE</button><button class="m s'+(pads[R].solo?' on':'')+'" data-s="'+R+'">SOLO</button></span></div><div class="ppads'+(per===12?' tri':'')+'" style="--k:'+DG_COL[R]+'">';
+    for(let c=0;c<per;c++){ const i=pg+c, st=seq.steps[i]||{s:0}, ns=i<seq.len?dgNotes(st).map(dgPc):[], hit=ns.includes(R);
       let cl='c'+(i>=seq.len?' off':''); if(hit){ cl+=' on'; if(st.s===2||(st.a&&st.a.includes(R)))cl+=' ac'; }
       h+='<button class="'+cl+'" data-i="'+i+'" data-r="'+R+'"><span class="sn">'+(i+1)+'</span><span class="dots">'+[...new Set(ns)].filter(x=>x!==R).map(x=>'<i style="background:'+DG_COL[x]+'"></i>').join('')+'</span></button>'; }
     h+='</div><div class="psend"><div class="plab">'+nm(R)+' \u00B7 DUB SENDS</div>'+[['ECHO','ds'],['REVERB','rs']].map(([l,k])=>'<label class="pbox">'+l+'<em>'+Math.round((pads[R][k]||0)*100)+'%</em><input type="range" data-send="'+k+'" min="0" max="1" step="0.01" value="'+(pads[R][k]||0)+'"></label>').join('')+'</div><div class="pls"><label class="pbox">LENGTH<select data-len>'+[...seqEl.len.options].map(o=>'<option'+(+o.textContent===seq.len?' selected':'')+'>'+o.textContent+'</option>').join('')+'</select></label>'
@@ -4064,15 +4066,15 @@ function dgDraw(){ if(!dgEl)return;
     return; }
   else{
   h='<div class="dgwin"></div><div class="hd"><span class="dghint">'+(dgLastDel?'<span class="undel"><button data-undel="1" title="Bring back the '+KIT_SLOTS[dgLastDel.r]+' hits">\u21B6 UNDO: BRING BACK '+KIT_SLOTS[dgLastDel.r].toUpperCase()+'</button></span>':'CLICK: HIT \u203A ACCENT \u203A OFF<br>SLIDE TO FILL')+'</span>';      // a deleted row's UNDO takes the hint line: nothing moves
-  for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{}; h+='<button data-a="'+i+'" style="--c:'+c+'" class="'+(c%4===0?'b':'')+(st.s===2?' ac':'')+(i>=seq.len?' off':'')+'" title="Step '+(i+1)+': click = accent on / off">'+(i+1)+'</button>'; }
+  for(let c=0;c<per;c++){ const i=pg+c, st=seq.steps[i]||{}; h+='<button data-a="'+i+'" style="--c:'+c+'" class="'+(c%bt===0?'b':'')+(st.s===2?' ac':'')+(i>=seq.len?' off':'')+'" title="Step '+(i+1)+': click = accent on / off">'+(i+1)+'</button>'; }
   h+='</div>';
   rows.forEach(r=>{ const p=pads[r], mute=p.mute||(solo&&!p.solo);
     h+='<div class="row'+(mute?' mute':'')+(r===sel?' sel':'')+'" style="--k:'+DG_COL[r]+';--r:'+r+'"><span class="dgn" data-p="'+r+'" title="Pick '+KIT_SLOTS[r]+' and hear it">'+(DG_SHORT[r]||KIT_SLOTS[r]).toUpperCase()+'</span><button class="m x" data-del="'+r+'" title="Clear the '+KIT_SLOTS[r]+': its hits go (UNDO brings them back)">CLEAR DRUM</button><button class="m'+(p.mute?' on':'')+'" data-m="'+r+'" title="Mute '+KIT_SLOTS[r]+'">M</button><button class="m s'+(p.solo?' on':'')+'" data-s="'+r+'" title="Solo '+KIT_SLOTS[r]+': hear only the soloed drums">S</button><span class="snm" data-snd="'+r+'"><button class="nm'+(r===sel?' pick':'')+'" data-p="'+r+'" style="--px:'+DG_PAD[r]%4+';--py:'+(2-(DG_PAD[r]>>2))+'" title="Pick '+KIT_SLOTS[r]+': hear it, shape it with the knobs above, write it with the 16 keys below"><i></i><span class="t">'+KIT_SLOTS[r].toUpperCase()+'</span><span class="ts">'+(DG_SHORT[r]||KIT_SLOTS[r]).toUpperCase()+'</span></button></span>';
-    for(let c=0;c<16;c++){ const i=pg+c, st=seq.steps[i]||{s:0}, hit=i<seq.len&&dgNotes(st).some(n=>dgPc(n)===r);
-      let cl='c'+(Math.floor(c/4)%2?' q':'')+(i>=seq.len?' off':''), t='';
+    for(let c=0;c<per;c++){ const i=pg+c, st=seq.steps[i]||{s:0}, hit=i<seq.len&&dgNotes(st).some(n=>dgPc(n)===r);
+      let cl='c'+(Math.floor(c/bt)%2?' q':'')+(i>=seq.len?' off':''), t='';
       if(hit){ cl+=' on'; if(st.s===2||(st.a&&st.a.includes(r)))cl+=' ac'; if(st.r>1)t=(t?t+' ':'')+'×'+st.r; }
       const at='" data-i="'+i+'" data-r="'+r+'"'; h+='<button class="'+cl+at+' style="--c:'+c+'"><b>'+t+'</b></button>';
-      if(r===sel)keys+='<div class="dgk" style="--c:'+c+';--g:'+(c>>2)+';--b:'+DG_BEAT[c>>2]+'"><button class="'+cl+at+' title="'+KIT_SLOTS[r]+', step '+(i+1)+': hit, accent, off"><b>'+(i+1)+(t?' '+t:'')+'</b></button><i></i></div>'; }
+      if(r===sel)keys+='<div class="dgk" style="--c:'+c+';--g:'+Math.floor(c/bt)+';--b:'+DG_BEAT[Math.floor(c/bt)]+'"><button class="'+cl+at+' title="'+KIT_SLOTS[r]+', step '+(i+1)+': hit, accent, off"><b>'+(i+1)+(t?' '+t:'')+'</b></button><i></i></div>'; }
     h+='</div>'; }); h+='<div class="dgkeys">'+keys+'</div>';
   }
   const rest=[...Array(12).keys()].filter(i=>!used.has(i));
@@ -7131,7 +7133,7 @@ function seqClean(o){      // a sequencer pattern from a saved / imported preset
     hum:clamp(Math.round(+o.hum)||0,0,100), vo:SEQ_VOS.includes(o.vo)?o.vo:'off',
     sl:(o.sl&&typeof o.sl==='object'&&Array.isArray(o.sl.list))?{cur:clamp(Math.round(+o.sl.cur)||0,0,3),list:Array.from({length:4},(_,k)=>o.sl.list[k]?seqClean(Object.assign({},o.sl.list[k],{sl:null})):null),song:o.sl.song?1:0,chain:(Array.isArray(o.sl.chain)?o.sl.chain:[]).map(k=>Math.round(+k)).filter(k=>k>=0&&k<4).slice(0,16)}:null};
 }
-function seqApply(o){ const c=seqClean(o); if(!c)return; const sl=c.sl; delete c.sl; Object.assign(seq,c); if(sl)slotsLoad(sl); if(seq.page*16>=seq.len)seq.page=0; seqSync(); seqSave(); }   // keeps playing, if it was
+function seqApply(o){ const c=seqClean(o); if(!c)return; const sl=c.sl; delete c.sl; Object.assign(seq,c); if(sl)slotsLoad(sl); if(seq.page*seqPer()>=seq.len)seq.page=0; seqSync(); seqSave(); }   // keeps playing, if it was
 const seqEl={grid:document.getElementById('seqGrid'),play:document.getElementById('seqPlay'),rate:document.getElementById('seqRate'),len:document.getElementById('seqLen'),
   gate:document.getElementById('seqGate'),swing:document.getElementById('seqSwing'),hum:document.getElementById('seqHum'),vo:document.getElementById('seqVo'),oct:document.getElementById('seqOct'),cells:[]};
 function seqMidi(d){      // a step's pitch: scale steps from the tonic, around C3 (+ the sequencer's own octave)
@@ -7140,12 +7142,13 @@ function seqMidi(d){      // a step's pitch: scale steps from the tonic, around 
   return noteAt(degreeFor(base)+d);
 }
 const midiName=m=>pcName(m,useFlats())+(Math.floor(m/12)-1);
+function seqPer(){ return /T$/.test(seq.rate)?12:16; }      // steps in one row: a triplet bar has 12 (owner 24 Dec), so a row is a whole bar of 1/8T, half a bar of 1/16T
 function seqDraw(){
-  const pages=Math.ceil(seq.len/16); if(seq.edit)seq.page=Math.floor(seq.cur/16); if(seq.page>=pages)seq.page=0;
+  const per=seqPer(), pages=Math.ceil(seq.len/per); seqEl.grid.classList.toggle('tri',per===12); if(seq.edit)seq.page=Math.floor(seq.cur/per); if(seq.page>=pages)seq.page=0;
   seqPagesDraw(pages);
   const held=new Set(); seq.steps.forEach((x,j)=>{ if(x.s&&x.l>1&&j<seq.len) for(let k=1;k<x.l&&j+k<seq.len;k++)held.add(j+k); });
   seqEl.cells.forEach((c,ci)=>{
-    const i=seq.page*16+ci, st=seq.steps[i]; c.el.classList.toggle('held',held.has(i)); c.el.classList.toggle('hold',!!(st.s&&st.l>1)); c.el.dataset.s=st.s; c.pad.dataset.b=st.s?((st.r>1?'\u00d7'+st.r:'')):''; c.num.textContent=i+1; c.el.classList.toggle('off',i>=seq.len); c.el.classList.toggle('cur',seq.edit&&i===seq.cur);
+    const i=seq.page*per+ci, st=seq.steps[i]; c.el.classList.toggle('beat',ci%(per/4)===0); c.el.classList.toggle('held',held.has(i)); c.el.classList.toggle('hold',!!(st.s&&st.l>1)); c.el.dataset.s=st.s; c.pad.dataset.b=st.s?((st.r>1?'\u00d7'+st.r:'')):''; c.num.textContent=i+1; c.el.classList.toggle('off',i>=seq.len); c.el.classList.toggle('cur',seq.edit&&i===seq.cur);
     if(st.n){ const ns=snapNotes(st.n); c.bar.style.height=clamp((ns[0]-BASE+7)/(SEQ_MAX-SEQ_MIN)*100,4,100)+'%'; c.name.textContent=chordName(ns); }
     else{ c.bar.style.height=((st.d-SEQ_MIN)/(SEQ_MAX-SEQ_MIN)*100)+'%'; c.name.textContent=midiName(seqMidi(st.d)); }
   });
@@ -7157,14 +7160,14 @@ for(let i=0;i<16;i++){
   el.innerHTML='<i class="sled"></i><div class="spitch" title="Click: harmonic suggestions. Drag up / down: pitch."><b></b><span></span></div><button class="spad" type="button" title="Off / on / accent"></button><em>'+(i+1)+'</em>';
   const pitch=el.querySelector('.spitch'), bar=el.querySelector('b'), name=el.querySelector('span'), pad=el.querySelector('.spad'), num=el.querySelector('em'), ci=i;
   let y0=0,d0=0,moved=false;
-  pitch.addEventListener('pointerdown',e=>{ e.preventDefault(); const i=seq.page*16+ci; seq.cur=i; if(seq.edit)seqDraw(); pitch.setPointerCapture(e.pointerId); y0=e.clientY; d0=seq.steps[i].d; moved=false; ensureAudio(); });
-  pitch.addEventListener('pointerup',()=>{ if(!moved)seqPop(seq.page*16+ci); });
-  pitch.addEventListener('pointermove',e=>{ if(!pitch.hasPointerCapture(e.pointerId))return; const i=seq.page*16+ci;
+  pitch.addEventListener('pointerdown',e=>{ e.preventDefault(); const i=seq.page*seqPer()+ci; seq.cur=i; if(seq.edit)seqDraw(); pitch.setPointerCapture(e.pointerId); y0=e.clientY; d0=seq.steps[i].d; moved=false; ensureAudio(); });
+  pitch.addEventListener('pointerup',()=>{ if(!moved)seqPop(seq.page*seqPer()+ci); });
+  pitch.addEventListener('pointermove',e=>{ if(!pitch.hasPointerCapture(e.pointerId))return; const i=seq.page*seqPer()+ci;
     if(Math.abs(e.clientY-y0)>4){ moved=true; seqPopClose(); }
     const per=pitch.getBoundingClientRect().height/(SEQ_MAX-SEQ_MIN+1);
     const d=clamp(d0+Math.round((y0-e.clientY)/per),SEQ_MIN,SEQ_MAX);
     if(d!==seq.steps[i].d||seq.steps[i].n){ seq.steps[i].d=d; delete seq.steps[i].n; seqDraw(); seqSave(); } });
-  pad.addEventListener('click',()=>{ const i=seq.page*16+ci; seq.cur=i; seq.steps[i].s=(seq.steps[i].s+1)%3; seqDraw(); seqSave(); pad.blur(); });
+  pad.addEventListener('click',()=>{ const i=seq.page*seqPer()+ci; seq.cur=i; seq.steps[i].s=(seq.steps[i].s+1)%3; seqDraw(); seqSave(); pad.blur(); });
   seqEl.grid.appendChild(el); seqEl.cells.push({el,bar,name,num,pad});
 }
 // BAR pages: shown when the pattern is longer than 16 steps
@@ -7174,11 +7177,11 @@ function seqPagesDraw(pages){
     for(let p=0;p<pages;p++){ const b=document.createElement('button'); b.type='button'; b.textContent=pages>4?String(p+1):'BAR '+(p+1); b.title='Bar '+(p+1); b.onclick=()=>{ seqPopClose(); seq.page=p; seq.follow=false; seqDraw(); b.blur(); }; box.appendChild(b); } }
   [...box.children].forEach((b,p)=>b.classList.toggle('on',p===seq.page));
 }
-const seqCell=i=>Math.floor(i/16)===seq.page?seqEl.cells[i%16]:null;      // the pad showing step i, if its page is in view
+const seqCell=i=>Math.floor(i/seqPer())===seq.page?seqEl.cells[i%seqPer()]:null;      // the pad showing step i, if its page is in view
 Object.keys(ARP_RATES).forEach(r=>{ const o=document.createElement('option'); o.textContent=r; seqEl.rate.appendChild(o); });
 [...Array.from({length:16},(_,k)=>k+1),20,24,32,48,64,96,128,192,256].forEach(n=>{ const o=document.createElement('option'); o.textContent=n; seqEl.len.appendChild(o); });
 function seqSync(){ seqEl.rate.value=seq.rate; seqEl.len.value=seq.len; seqEl.gate.value=Math.round(seq.gate*100); seqEl.swing.value=seq.swing; seqEl.oct.textContent=seq.oct; seqEl.play.classList.toggle('on',seq.on); seqEl.hum.value=seq.hum||0; seqEl.vo.value=seq.vo||'off'; seqDraw(); }
-seqEl.rate.onchange=()=>{ seq.rate=seqEl.rate.value; seqSave(); seqEl.rate.blur(); };
+seqEl.rate.onchange=()=>{ const i=seq.page*seqPer(); seq.rate=seqEl.rate.value; seq.page=Math.floor(i/seqPer()); seqPopClose(); seqDraw(); seqSave(); seqEl.rate.blur(); };
 seqEl.len.onchange=()=>{ seq.len=+seqEl.len.value; seqDraw(); seqSave(); seqEl.len.blur(); };
 seqEl.gate.oninput=()=>{ seq.gate=seqEl.gate.value/100; seqSave(); };
 seqEl.swing.oninput=()=>{ seq.swing=+seqEl.swing.value; seqSave(); };
@@ -7229,29 +7232,55 @@ function midiFileParse(buf){
   const hl=u32(); u16(); const ntr=u16(), div=u16(); p=8+hl;
   if(div&0x8000)throw new Error('This MIDI file uses SMPTE timing, which is not supported.');
   if(!div)throw new Error('This MIDI file has no timing.');
-  const notes=[], tempos=[]; let ts=null;
+  const notes=[], tempos=[], names={}; let ts=null;
   for(let tr=0;tr<Math.max(ntr,1)&&p+8<=b.length;){
     const id=str(4), len=u32(), end=Math.min(b.length,p+len);
     if(id!=='MTrk'){ p=end; continue; }
-    tr++; let t=0, run=0; const open=new Map();
+    tr++; let t=0, run=0; const open=new Map(), prog={};
     while(p<end){
       t+=vlq(); if(p>=end)break;
       let st=b[p];
       if(st&0x80){ p++; if(st<0xF0)run=st; }else{ if(!run)break; st=run; }
-      if(st===0xFF){ const type=b[p++], l=vlq(); if(type===0x51&&l===3)tempos.push({t,us:(b[p]<<16)|(b[p+1]<<8)|b[p+2]}); if(type===0x58&&l>=2&&!ts)ts={n:b[p],d:1<<b[p+1]}; if(type===0x2F){ p=end; break; } p+=l; continue; }
+      if(st===0xFF){ const type=b[p++], l=vlq(); if(type===3)names[tr]=new TextDecoder().decode(b.subarray(p,p+l)).replace(/\0/g,'').trim(); if(type===0x51&&l===3)tempos.push({t,us:(b[p]<<16)|(b[p+1]<<8)|b[p+2]}); if(type===0x58&&l>=2&&!ts)ts={n:b[p],d:1<<b[p+1]}; if(type===0x2F){ p=end; break; } p+=l; continue; }
       if(st===0xF0||st===0xF7){ p+=vlq(); continue; }
       if(st>=0xF0)continue;
       const hi=st&0xF0, ch=st&15;
-      if(hi===0xC0||hi===0xD0){ p++; continue; }
+      if(hi===0xC0||hi===0xD0){ if(hi===0xC0)prog[ch]=b[p]&127; p++; continue; }
       const d1=b[p++]&127, d2=b[p++]&127, key=ch*128+d1;
-      if(hi===0x90&&d2>0){ if(!open.has(key))open.set(key,[]); open.get(key).push({t,vel:d2}); }
-      else if(hi===0x80||hi===0x90){ const q=open.get(key); if(q&&q.length){ const on=q.shift(); notes.push({t:on.t,dur:t-on.t,m:d1,vel:on.vel,ch}); } }
+      if(hi===0x90&&d2>0){ if(!open.has(key))open.set(key,[]); open.get(key).push({t,vel:d2,pg:prog[ch]}); }
+      else if(hi===0x80||hi===0x90){ const q=open.get(key); if(q&&q.length){ const on=q.shift(); notes.push({t:on.t,dur:t-on.t,m:d1,vel:on.vel,ch,tr,pg:on.pg}); } }
     }
-    open.forEach((q,key)=>q.forEach(on=>notes.push({t:on.t,dur:Math.max(0,t-on.t),m:key%128,vel:on.vel,ch:key>>7})));      // notes never let go: they end with the track
+    open.forEach((q,key)=>q.forEach(on=>notes.push({t:on.t,dur:Math.max(0,t-on.t),m:key%128,vel:on.vel,ch:key>>7,tr,pg:on.pg})));      // notes never let go: they end with the track
     p=end;
   }
   tempos.sort((a,c)=>a.t-c.t);
-  return {div,notes,tempo:tempos.length?tempos[0].us:null,ts};
+  return {div,notes,tempo:tempos.length?tempos[0].us:null,ts,names};
+}
+function midiSteps(notes,stepT,len){      // notes on a grid of stepT ticks -> sequencer steps
+  const steps=Array.from({length:SEQ_STEPS},()=>({s:0,d:0})), at=new Map();
+  notes.forEach(n=>{ const i=Math.round(n.t/stepT); if(i<0||i>=len)return; if(!at.has(i))at.set(i,[]); at.get(i).push(n); });
+  const idx=[...at.keys()].sort((a,c)=>a-c), allLoud=notes.every(n=>n.vel>=110), shortDur=[];
+  idx.forEach((i,k)=>{
+    const g=at.get(i), byKey=new Map();
+    g.forEach(n=>{ const o=byKey.get(n.m); if(!o||n.vel>o.vel||n.dur>o.dur)byKey.set(n.m,{vel:Math.max(n.vel,o?o.vel:0),dur:Math.max(n.dur,o?o.dur:0)}); });
+    let ms=[...byKey.keys()];
+    if(ms.length>8)ms=ms.sort((a,c)=>byKey.get(c).vel-byKey.get(a).vel).slice(0,8);      // more than 8 at once: keep the loudest 8
+    ms.sort((a,c)=>a-c);
+    const vel=Math.max(...ms.map(m=>byKey.get(m).vel)), dur=Math.max(...ms.map(m=>byKey.get(m).dur))/stepT;
+    const gap=(k+1<idx.length?idx[k+1]:len)-i;      // a hold never runs into the next chord
+    const l=clamp(Math.round(dur),1,Math.min(16,gap));
+    if(l===1)shortDur.push(dur);
+    const st={s:vel>=110&&!allLoud?2:1,d:0,n:ms}; if(l>1)st.l=l; steps[i]=st;
+  });
+  shortDur.sort((a,c)=>a-c);
+  const gate=shortDur.length?clamp(shortDur[Math.floor(shortDur.length/2)],.1,1):.9;
+  return {steps,gate,used:idx.length};
+}
+function seqLenOption(len){
+  if(![...seqEl.len.options].some(o=>+o.value===len)){      // e.g. 40 or 56 steps: add it to the Steps menu
+    const o=document.createElement('option'); o.textContent=len;
+    const after=[...seqEl.len.options].find(x=>+x.value>len); seqEl.len.insertBefore(o,after||null);
+  }
 }
 function seqImportMidi(buf){
   const f=midiFileParse(buf), q=f.div;
@@ -7264,43 +7293,101 @@ function seqImportMidi(buf){
   const RATES=[['1/4',1],['1/8',.5],['1/16',.25]];
   const plan=RATES.map(([r,rb])=>{ const stepT=q*rb, barSteps=Math.round(4/rb);
     return {r,rb,stepT,len:Math.max(1,Math.ceil(endT/(q*4)))*barSteps,exact:notes.every(n=>Math.abs(n.t/stepT-Math.round(n.t/stepT))*stepT<=tol)}; });
-  const pick=plan.find(x=>x.exact)||plan[2], cut=pick.len>SEQ_STEPS;      // too long: keep the timing and cut it, rather than squash notes together
-  const len=Math.min(pick.len,SEQ_STEPS), steps=Array.from({length:SEQ_STEPS},()=>({s:0,d:0})), at=new Map();
-  notes.forEach(n=>{ const i=Math.round(n.t/pick.stepT); if(i<0||i>=len)return; if(!at.has(i))at.set(i,[]); at.get(i).push(n); });
-  const idx=[...at.keys()].sort((a,c)=>a-c), allLoud=notes.every(n=>n.vel>=110), shortDur=[];
-  idx.forEach((i,k)=>{
-    const g=at.get(i), byKey=new Map();
-    g.forEach(n=>{ const o=byKey.get(n.m); if(!o||n.vel>o.vel||n.dur>o.dur)byKey.set(n.m,{vel:Math.max(n.vel,o?o.vel:0),dur:Math.max(n.dur,o?o.dur:0)}); });
-    let ms=[...byKey.keys()];
-    if(ms.length>8)ms=ms.sort((a,c)=>byKey.get(c).vel-byKey.get(a).vel).slice(0,8);      // more than 8 at once: keep the loudest 8
-    ms.sort((a,c)=>a-c);
-    const vel=Math.max(...ms.map(m=>byKey.get(m).vel)), dur=Math.max(...ms.map(m=>byKey.get(m).dur))/pick.stepT;
-    const gap=(k+1<idx.length?idx[k+1]:len)-i;      // a hold never runs into the next chord
-    const l=clamp(Math.round(dur),1,Math.min(16,gap));
-    if(l===1)shortDur.push(dur);
-    const st={s:vel>=110&&!allLoud?2:1,d:0,n:ms}; if(l>1)st.l=l; steps[i]=st;
-  });
-  shortDur.sort((a,c)=>a-c);
-  const gate=shortDur.length?clamp(shortDur[Math.floor(shortDur.length/2)],.1,1):.9;
-  if(![...seqEl.len.options].some(o=>+o.value===len)){      // e.g. 40 or 56 steps: add it to the Steps menu
-    const o=document.createElement('option'); o.textContent=len;
-    const after=[...seqEl.len.options].find(x=>+x.value>len); seqEl.len.insertBefore(o,after||null);
-  }
+  let pick=plan.find(x=>x.exact)||plan[2], cap=SEQ_STEPS;
+  if(!pick.exact){ const g=midiGrid(f,[{notes}]); if(g.rate!=='1/16'){ const bs=Math.round(4*q/g.stepT); cap=192;
+    const at=notes.map(n=>Math.round(n.t/g.stepT)).filter(s=>s%bs===0), skip=at.length?Math.min(...at)*g.stepT:0; notes=notes.map(n=>Object.assign({},n,{t:n.t-skip})).filter(n=>n.t>-g.stepT/2);      // a pickup bar would leave a gap in the loop and put every phrase a bar late
+    pick={r:g.rate,stepT:g.stepT,len:Math.max(1,Math.ceil((endT-skip)/(q*4)))*bs}; } }      // shuffle / triplets; 192 steps = 16 whole bars of 1/8T, 8 of 1/16T
+  const cut=pick.len>cap;      // too long: keep the timing and cut it, rather than squash notes together
+  const len=Math.min(pick.len,cap), {steps,gate,used}=midiSteps(notes,pick.stepT,len);
+  seqLenOption(len);
   seqApply({steps,len,rate:pick.r,gate,swing:50,oct:0}); seq.page=0; seqDraw();
   let bpm=null; if(f.tempo){ bpm=Math.round(60e6/f.tempo*10)/10; setBpm(bpm); }
-  return {len,rate:pick.r,steps:idx.length,cut,bpm};
+  return {len,rate:pick.r,steps:used,cut,bpm};
 }
 const seqMidiToast=msg=>{
   let el=document.getElementById('seqMidiMsg');
   if(!el){ el=document.createElement('div'); el.id='seqMidiMsg'; el.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#111;color:#eee;border:1px solid #444;border-radius:6px;padding:10px 16px;font:13px/1.4 system-ui,sans-serif;max-width:90vw;text-align:center;box-shadow:0 4px 16px #0008;pointer-events:none;transition:opacity .4s'; document.body.appendChild(el); }
   el.textContent=msg; el.style.opacity='1'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.opacity='0',4500);
 };
+// ---- MIDI STRIP DOWN (owner 24 Dec): each part of the file gets one of our sounds and is frozen to its own mixer strip ----
+// One synth plays live, so the parts are frozen one after the other. shortcut: 256 steps (16 bars of 4/4, 8 on 1/16T), one tempo and one grid for all parts.
+const MIDI_SOUNDS={DRUMS:['drum','909 Kit'],BASS:['bass','Roots Square'],CHORDS:['pre','Basic stab'],STRINGS:['pad','Tape Strings'],MELODY:['keys','Rhodes Mk I']};
+const GM_909={35:0,36:0,37:1,38:2,39:3,40:2,41:4,42:6,43:4,44:6,45:5,46:10,47:5,48:7,49:9,50:7,51:11,52:9,53:11,54:6,55:9,56:1,57:9,59:11,60:7,61:5,62:7,63:7,64:4,65:7,66:5,69:6,70:6,75:1,76:1,77:1,80:6,81:11,82:6};      // General MIDI drum note -> pad of the 909 kit
+function midiParts(f){
+  const by=new Map();
+  f.notes.forEach(n=>{ const nm=f.names[n.tr]||'', dr=n.ch===9||/\b(drums?|perc\w*|kick|snare|clap|hi-?hats?)\b/i.test(nm), k=dr?'d':n.tr+':'+n.ch; if(!by.has(k))by.set(k,{dr,nm,notes:[]}); by.get(k).notes.push(n); });
+  const parts=[...by.values()].map(({dr,nm,notes})=>{
+    const at=new Map(); notes.forEach(n=>{ const k=Math.round(n.t/(f.div/8)); if(!at.has(k))at.set(k,new Set()); at.get(k).add(n.m%12); });
+    const on=at.size, chordy=[...at.values()].filter(s=>s.size>2).length/on>=.15, pg=notes[0].pg, mid=notes.map(n=>n.m).sort((a,b)=>a-b)[notes.length>>1], thick=notes.length/on;
+    const kind=dr?'DRUMS':/bass/i.test(nm)||pg>=32&&pg<40||mid<48&&thick<1.5?'BASS':/string|pad|choir|violin|cello/i.test(nm)||pg>=40&&pg<=54&&pg!==47||pg>=88&&pg<96?'STRINGS':chordy||thick>=2?'CHORDS':'MELODY';
+    return {kind,name:dr?'':nm,lead:kind==='MELODY'&&(/vocal|voice|melody|lead/i.test(nm)||pg>=80&&pg<88)?1:0,notes}; });
+  const w=midiWindow(f,parts), barT=w.stepT*w.len/w.bars, order=Object.keys(MIDI_SOUNDS);
+  parts.forEach(p=>{ const k=p.notes.map(n=>Math.floor((n.t+w.stepT/2-w.t0)/barT)).filter(k=>k>=0&&k<w.bars); p.n=k.length; p.bars=new Set(k); });
+  parts.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||(b.n>0)-(a.n>0)||b.lead-a.lead||b.n-a.n);
+  order.forEach(k=>{ const has=new Set(); parts.filter(p=>p.kind===k&&p.n).forEach(p=>{ p.on=!has.size||[...p.bars].filter(x=>!has.has(x)).length>=w.bars/4; if(p.on)p.bars.forEach(x=>has.add(x)); }); });      // ticked: the fullest part of each kind, and one that plays where it rests (chords split over two tracks)
+  return parts;
+}
+const MIDI_GRIDS=[['1/16',.25],['1/8T',1/3],['1/16T',1/6]];
+function midiGrid(f,parts){      // the first grid the notes really sit on; none fits: straight, unless a triplet grid is clearly closer (loose playing must not turn into triplets)
+  const ns=parts.flatMap(p=>p.notes), g=MIDI_GRIDS.map(([rate,rb])=>{ const s=f.div*rb; let e=0, far=0; ns.forEach(n=>{ const d=Math.abs(n.t/s-Math.round(n.t/s))*rb; e+=d; if(d>.05)far++; }); return {rate,stepT:s,err:e/ns.length,off:far/ns.length}; });
+  const [st,t8,t16]=g, tr=t16.err<t8.err*.7?t16:t8;
+  return g.find(x=>x.off<.03)||(tr.err<st.err*.5?tr:st);
+}
+function midiWindow(f,parts){      // owner 24 Dec: from the beginning of the song, never mid phrase: 16 bars (8 on 1/16T) from the first bar with a note on its first beat (a pickup before it is left out)
+  const barT=f.div*4*(f.ts&&f.ts.n&&f.ts.d?f.ts.n/f.ts.d:1), {rate,stepT}=midiGrid(f,parts), barSteps=Math.max(1,Math.round(barT/stepT)), ts=parts.flatMap(p=>p.notes).map(n=>Math.round(n.t/stepT)).sort((a,b)=>a-b);
+  const b0=Math.floor((ts.find(s=>s%barSteps===0)??ts[0])/barSteps), last=Math.floor(ts[ts.length-1]/barSteps)-b0+1;
+  let bars=1; while(bars<last&&bars<16&&bars*2*barSteps<=SEQ_STEPS)bars*=2;
+  return {t0:b0*barSteps*stepT,bars,first:b0+1,rate,stepT,len:Math.min(SEQ_STEPS,bars*barSteps)};
+}
+const MIDI_LEVEL={DRUMS:.16,BASS:.13,CHORDS:.12,STRINGS:.07,MELODY:.09};
+function midiLoud(buf){      // average loudness of the parts that sound (rests left out)
+  const a=buf.getChannelData(0), b=buf.getChannelData(1), W=4800; let s=0, k=0;
+  for(let i=0;i+W<=a.length;i+=W){ let e=0; for(let j=i;j<i+W;j+=4)e+=a[j]*a[j]+b[j]*b[j]; e/=W/2; if(e>1e-5){ s+=e; k++; } }
+  return Math.sqrt(k?s/k:1e-4);
+}
+async function midiStrip(f,parts,w){
+  if(frzBusy||lp.state!=='idle'||rec.state!=='idle'||lp.busy||lp.tw){ seqMidiToast('Wait for the recording to finish first.'); return; }
+  const before={snap:snapshot(),drum:drumVoice||drumPatchName||null,tab:curTab(),preset:presetSel.value}, lock=inScale.on;
+  if(before.drum&&kitEdits[before.drum])before.kit=JSON.parse(JSON.stringify(kitEdits[before.drum]));
+  seqStop(); releaseAll(); if(lp.layers.length)lpClear(); if(f.tempo)setBpm(60e6/f.tempo);
+  seqLenOption(w.len); let done=0; const quiet=[], made=[];
+  try{
+    inScaleSet(false);      // the song's own notes, never moved into your scale
+    for(const p of parts){
+      seqMidiToast('Making '+p.kind+' ('+(parts.indexOf(p)+1)+' of '+parts.length+')…');
+      const ns=p.notes.map(n=>Object.assign({},n,{t:n.t-w.t0},p.kind==='DRUMS'?{m:48+(GM_909[n.m]??1),dur:1}:null)).filter(n=>n.t>-w.stepT/2);
+      const {steps,gate,used}=midiSteps(ns,w.stepT,w.len); if(!used){ quiet.push(p.kind); continue; }
+      const [tab,snd]=MIDI_SOUNDS[p.kind], sel=SELS()[tab]; showTab(tab); sel.value=snd; sel.onchange();
+      seqApply({steps,len:w.len,rate:w.rate,gate,swing:50,oct:0});
+      const n=lp.layers.length; await freezePattern(); if(lp.layers.length>n){ const l=lp.layers[n]; l.tag={STRINGS:'PAD',MELODY:'LEAD'}[p.kind]||p.kind; made.push([l,MIDI_LEVEL[p.kind]/(l.loud||.01)]); done++; }
+    }
+    const top=Math.min(1/Math.max(...made.map(m=>m[1])),1.5/Math.min(...made.map(m=>m[1]))); made.forEach(([l,g])=>{ l.vol=clamp(Math.round(g*top*100)/100,.4,1); if(l.gain)l.gain.gain.value=l.vol; });      // balance: the quietest part stays at 100 %, louder ones come down to it
+  }finally{ inScaleSet(lock); lpUnfreezeApply(before); lpPersist(); lpUI(); }      // your own sound and pattern come back (the tempo stays the song's)
+  if(done)mixFocusUpd(true);
+  seqMidiToast(done?done+' of '+parts.length+' parts are in the mixer: bars '+w.first+'-'+(w.first+w.bars-1)+' of the song, '+w.rate+' grid.'+(quiet.length?' '+quiet.join(', ')+' does not play in those bars.':'')+' Press PLAY. UNFREEZE a strip to change its sound.':'None of these parts could be made.');
+}
+function midiAsk(file,buf,f,parts){
+  const d=document.createElement('dialog'), own=lp.layers.length; d.id='midiAsk';
+  d.style.cssText='background:#17191c;color:#eee;border:1px solid #444;border-radius:10px;padding:18px;width:min(380px,88vw);max-height:84vh;overflow:auto;font:15px/1.4 system-ui,sans-serif';
+  const add=(tag,txt,css)=>{ const e=document.createElement(tag); e.textContent=txt; e.style.cssText=css||''; d.appendChild(e); return e; };
+  add('b',file.name,'display:block;overflow-wrap:anywhere'); add('div','Pick the parts. Each one gets our sound and its own mixer strip.','color:#aab;margin:4px 0 10px;font-size:13px');
+  const box=parts.map(p=>{ const l=add('label','','display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer'), c=document.createElement('input'), s=document.createElement('span'); c.type='checkbox'; c.checked=!!p.on; c.style.cssText='width:20px;height:20px;flex:none'; s.textContent=p.kind+(p.name?' · '+p.name:'')+' → '+MIDI_SOUNDS[p.kind][1]+(p.n?'':' (comes in later)'); l.append(c,s); return c; });
+  if(own)add('div','This replaces the '+own+' loop'+(own>1?'s':'')+' in your mixer. Save them first if you want to keep them.','color:#ffb35c;margin:8px 0;font-size:13px');
+  const btn=(txt,fn,main)=>{ const b=add('button',txt,'display:block;width:100%;min-height:44px;margin-top:8px;border-radius:6px;border:1px solid #555;font:600 14px system-ui;cursor:pointer;'+(main?'background:#d8452e;color:#fff':'background:#24272b;color:#eee')); b.type='button'; b.onclick=()=>{ d.close(); fn(); }; return b; };
+  const go=btn('STRIP DOWN',()=>midiStrip(f,parts.filter((p,i)=>box[i].checked),midiWindow(f,parts)).catch(e=>seqMidiToast('Could not open '+file.name+': '+(e&&e.message||e))),true);
+  box.forEach(c=>c.onchange=()=>{ go.disabled=!box.some(x=>x.checked); go.style.opacity=go.disabled?.4:1; });
+  btn('OPEN AS IS · ONE PATTERN',()=>seqMidiOne(file,buf)); btn('CANCEL',()=>{});
+  d.addEventListener('keydown',e=>e.stopPropagation()); d.onclose=()=>d.remove(); document.body.appendChild(d); d.showModal();
+}
 function seqMidiLoad(file){
   if(!file)return;
-  file.arrayBuffer().then(buf=>{
+  file.arrayBuffer().then(buf=>{ const f=midiFileParse(buf), parts=midiParts(f); if(parts.length>1)midiAsk(file,buf,f,parts); else seqMidiOne(file,buf); }).catch(e=>seqMidiToast('Could not import '+file.name+': '+(e&&e.message||e)));
+}
+function seqMidiOne(file,buf){
+  try{
     const r=seqImportMidi(buf);
-    seqMidiToast('Imported '+file.name+': '+r.steps+' step'+(r.steps===1?'':'s')+' with notes, '+r.len+' × '+r.rate+(r.bpm?' at '+r.bpm+' BPM':'')+(r.cut?' (cut to the first '+SEQ_STEPS+' steps)':'')+'. UNDO to go back.');
-  }).catch(e=>seqMidiToast('Could not import '+file.name+': '+(e&&e.message||e)));
+    seqMidiToast('Imported '+file.name+': '+r.steps+' step'+(r.steps===1?'':'s')+' with notes, '+r.len+' × '+r.rate+(r.bpm?' at '+r.bpm+' BPM':'')+(r.cut?' (cut to the first '+r.len+' steps)':'')+'. UNDO to go back.');
+  }catch(e){ seqMidiToast('Could not import '+file.name+': '+(e&&e.message||e)); }
 }
 const seqMidiFile=document.getElementById('seqMidiFile');
 document.getElementById('seqMidiIn').onclick=function(){ seqMidiFile.value=''; seqMidiFile.click(); this.blur(); };
@@ -7577,7 +7664,7 @@ function seqPopRender(){
 }
 function seqPop(i){
   if(seqPopStep===i){ seqPopClose(); return; }
-  if(Math.floor(i/16)!==seq.page){ seq.page=Math.floor(i/16); seqDraw(); }
+  if(Math.floor(i/seqPer())!==seq.page){ seq.page=Math.floor(i/seqPer()); seqDraw(); }
   seqPopClose(); genClose(); seqPopStep=i; seqCell(i).el.classList.add('pop'); seqPopRender();
   seqPopEl.style.display='block';
   const box=document.getElementById('seq').getBoundingClientRect(), g=seqEl.grid.getBoundingClientRect(), c=seqCell(i).el.getBoundingClientRect();
@@ -7758,9 +7845,9 @@ function seqTick(){
   const now=ctx.currentTime; let cur=null;
   while(seq.marks.length&&seq.marks[0].t<=now)cur=seq.marks.shift().i;
   if(cur!=null){
-    const pg=Math.floor(cur/16);
+    const per=seqPer(), pg=Math.floor(cur/per);
     if(pg!==seq.page&&seq.follow!==false&&!seq.edit&&seqPopStep<0){ seq.page=pg; seqDraw(); }
-    seqEl.cells.forEach((c,j)=>c.el.classList.toggle('now',seq.page*16+j===cur)); dgNow(cur);
+    seqEl.cells.forEach((c,j)=>c.el.classList.toggle('now',j<per&&seq.page*per+j===cur)); dgNow(cur);
     [...document.getElementById('seqPages').children].forEach((b,p)=>b.classList.toggle('play',p===pg));
   }
 })();
@@ -9004,7 +9091,7 @@ demoInit();
     let dn=''; try{ const d=document.getElementById('demoSel'); dn=d.options[d.selectedIndex].text.toUpperCase(); }catch(e){}
     g.textAlign='right'; g.fillStyle='#b8bbbf'; g.font='700 24px "Helvetica Neue",Arial,sans-serif'; g.fillText(dn,W-50,304);
     // step pads (read from the page's own pads: note names, bar heights, on / off, playhead)
-    const cells=seqEl.cells, cw=(W-80)/16;
+    const per=seqPer(), cells=seqEl.cells.slice(0,per), cw=(W-80)/per;
     cells.forEach((c,i)=>{
       const x=40+i*cw+2, w=cw-4, off=c.el.classList.contains('off'), on=+c.el.dataset.s||0, now=c.el.classList.contains('now');
       g.globalAlpha=off?.35:1;
@@ -9015,7 +9102,7 @@ demoInit();
       g.fillStyle=bg; rr(x,548-bh,w,bh,5); g.fill();
       g.fillStyle=on===0?'#3a3e46':on===2?'#ffa56a':'#e8672a'; rr(x,556,w,38,6); g.fill();
       if(now){ g.strokeStyle='#fff'; g.lineWidth=3; rr(x-1,330,w+2,266,7); g.stroke(); g.shadowColor='#e8672a'; g.shadowBlur=18; g.fillStyle='#ffffff55'; rr(x,556,w,38,6); g.fill(); g.shadowBlur=0; }
-      g.fillStyle=(i%4===0)?'#fff':'#8a8e94'; g.font=(i%4===0?'800 ':'600 ')+'14px "Helvetica Neue",Arial,sans-serif'; g.fillText(String(seq.page*16+i+1),x+w/2,618);
+      g.fillStyle=(i%(per/4)===0)?'#fff':'#8a8e94'; g.font=(i%(per/4)===0?'800 ':'600 ')+'14px "Helvetica Neue",Arial,sans-serif'; g.fillText(String(seq.page*per+i+1),x+w/2,618);
       g.globalAlpha=1;
     });
     // the four knobs
@@ -10210,7 +10297,7 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
     lp.state=LST[e.state]||'idle'; lp.kind=e.layer?'layer':'first'; lp.playing=!!e.playing; lp.bars=e.bars; lp.bpm0=e.bpm; lp.ph=e.ph==null?-1:+e.ph;
     if(e.state===2&&!lp.collect)lpHear={}; lp.collect=e.state===2;
     if(e.fresh){ lp.layers.length=0; lpKey='|||||1'; }
-    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:!!LL[lp.layers.length].mute,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
+    const LL=e.layers||[]; while(lp.layers.length>LL.length)lp.layers.pop(); while(lp.layers.length<LL.length){ let saved=[], sf=[]; try{ saved=JSON.parse(localStorage.getItem('dc106tags'))||[]; sf=JSON.parse(localStorage.getItem('dc106frz'))||[]; }catch(x){} lp.layers.push({vol:1,mute:!!LL[lp.layers.length].mute,solo:!!LL[lp.layers.length].solo,tag:(!lpKey&&saved[lp.layers.length])||lpGuessTag(),frz:(!lpKey&&sf[lp.layers.length])||null}); }
     LL.forEach((x,i)=>{ lp.layers[i].vol=x.vol; });      // mute / solo are owned by the page; the plugin is sent the effective mute (muted, or silenced by another layer's solo)
     const key=[e.state,e.n,e.layer,e.playing,e.bars,LL.length].join('|');
     if(key!==lpKey){ const had=lpKey?+lpKey.split('|')[5]:0; lpKey=key;
@@ -10234,7 +10321,7 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
   loopStems.onclick=()=>{ J.emitEvent('loopExport',{mode:'stems'}); loopStems.blur(); };
   loopStems.title='Save every layer as its own WAV, in a folder you choose';
   // mixer strips (21 Nov): level, mute, EQ, FILTER, DELAY / REVERB of a layer go to the plugin; the knobs call lpPersist, which the plugin has no use for otherwise
-  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0,0],pre:!!l.pre}); };
+  lpApplyGain=function(l){ J.emitEvent('loopLayer',{i:lp.layers.indexOf(l),vol:l.vol,mute:!lpAudible(l),m:!!l.mute,s:!!l.solo,eq:l.eq||[0,0,0],flt:l.flt||0,fx:l.fx||[0,0,0],pre:!!l.pre}); };
   lpPersist=function(){ lp.layers.forEach(lpApplyGain); try{ localStorage.setItem('dc106tags',JSON.stringify(lp.layers.map(l=>l.tag||''))); localStorage.setItem('dc106frz',JSON.stringify(lp.layers.map(l=>l.frz||null))); }catch(x){} };      // dc106frz: what UNFREEZE puts back (shortcut: kept on this device, not in a saved project file)
   // FREEZE + ⋯ layer menu (owner 16 Dec): the engine renders the pattern faster than real time (DubChordsProcessor::renderFreeze) and owns the layers; the page keeps each layer's tag + UNFREEZE data
   const frzBtn=document.getElementById('seqFreeze');
@@ -10249,11 +10336,14 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
       frzPend=f; frzBusy=true; frzBtn.classList.add('busy'); lpSay('Freezing the pattern…');
       J.emitEvent('loopFreeze',{at:lp.refreezeAt!=null&&lp.refreezeAt<=lp.layers.length?lp.refreezeAt:-1});
     };
+    // MIDI STRIP DOWN (the page's midiStrip) freezes part after part: here through the engine. The wait lets the pattern + kit reach it (the page sends them every 250 ms)
+    freezePattern=()=>new Promise(ok=>setTimeout(()=>{ frzBtn.onclick(); if(!frzBusy)return ok(); const t=setInterval(()=>{ if(!frzBusy){ clearInterval(t); ok(); } },30); },400));
+    lpClear=function(){ lp.layers.length=0; J.emitEvent('loopClear',{}); lpPersist(); lpUI(); };
     J.addEventListener('loopFrozen',e=>{      // comes before the engine's 'loop' update, so the page's list already matches it
       frzBusy=false; frzBtn.classList.remove('busy');
       if(!e.ok){ frzPend=null; lpSay(e.msg||'FREEZE failed.'); return; }
       const f=frzPend, back=lp.refreezeAt!=null?(lp.del||[]).filter(d=>d.i===e.at).pop():null; frzPend=null; lp.refreezeAt=null; lp.del=[]; if(window.arrIns&&(e.at<lp.layers.length||back))arrIns(e.at,back&&back.song);      // an unfrozen loop comes back with its parts of the song
-      lp.layers.splice(e.at,0,{vol:1,mute:false,tag:f?f.tag:'SYNTH',frz:f});
+      lp.layers.splice(e.at,0,{vol:1,mute:false,tag:f?f.tag:'SYNTH',frz:f,loud:e.loud});
       if(seqOnNow)document.getElementById('seqPlay').click(); if(lp.playing)loopPlay.click();      // FREEZE stops everything (owner 24 Dec), as on the website; the pattern would play twice otherwise
       lpPersist();
       { recModeSet('loop',true); const r=fold.D&&fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); setTimeout(()=>{ try{ const mb=PHONE&&document.querySelector('#pnav [data-nav="mix"]'); if(mb&&mb.offsetParent)mb.click(); else mixFocusUpd(true); }catch(x){} },0); }      // every freeze shows the mixer (phone: the MIX tab)

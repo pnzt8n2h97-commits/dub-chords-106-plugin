@@ -36,7 +36,7 @@ public:
     struct Buf { std::vector<float> d[2]; int N = 0; double spb = 24000; };   // a stretched copy of a layer: N frames, spb samples per beat
     struct Layer
     {
-        std::vector<float> d[2]; int N = 0; std::atomic<float> vol { 1.f }; std::atomic<bool> mute { false };   // d / N: the original recording (at HostLooper::bpm0)
+        std::vector<float> d[2]; int N = 0; std::atomic<float> vol { 1.f }; std::atomic<bool> mute { false };   std::atomic<bool> btnM { false }, btnS { false };   // mute: silent (M, or another layer's S); btnM / btnS: the page's own M and S buttons, only to give them back to it. d / N: the original recording (at HostLooper::bpm0)
         loopmix::Strip strip;                          // EQ / FILTER / sends (page) + the strip meter's peak
         loopmix::StripDsp dsp;                         // audio thread only
         std::atomic<Buf*> cur { nullptr };            // what plays now (nullptr = the original); owned by curOwner
@@ -217,7 +217,7 @@ public:
                 }
             }
             if (! ok) continue;
-            l->vol.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("vol", 1.0))); l->mute.store ((bool) v.getProperty ("mute", false));
+            l->vol.store (juce::jlimit (0.0f, 1.25f, (float) (double) v.getProperty ("vol", 1.0))); l->mute.store ((bool) v.getProperty ("mute", false)); l->btnM.store (l->mute.load()); l->btnS.store ((bool) v.getProperty ("solo", false));
             owned.push_back (l); slots[(size_t) n] = l.get(); ++n;
         }
         count.store (n, std::memory_order_release);
@@ -271,7 +271,7 @@ public:
             {
                 auto t = std::make_shared<Layer>(); t->obpm = o->obpm; t->ospb = o->ospb; t->pbpm.store (o->obpm); t->N = o->N * grow;
                 for (int ch = 0; ch < 2; ++ch) { t->d[ch].assign ((size_t) t->N + (size_t) sr, 0.0f); for (int k = 0; k < grow; ++k) std::copy (o->d[ch].begin(), o->d[ch].begin() + o->N, t->d[ch].begin() + (long) k * o->N); }
-                t->vol.store (o->vol.load()); t->mute.store (o->mute.load()); copyStrip (o->strip, t->strip);
+                t->vol.store (o->vol.load()); t->mute.store (o->mute.load()); t->btnM.store (o->btnM.load()); t->btnS.store (o->btnS.load()); copyStrip (o->strip, t->strip);
                 toGrave (std::move (o)); o = std::move (t);
             }
             loopBeats *= grow; bars.store (bars.load() * grow);
@@ -315,10 +315,10 @@ public:
     void seekSong (int bar) { songSeek.store (juce::jlimit (0, 127, bar)); }      // PLAY SONG / a click on the bar numbers
     std::atomic<float> songPos { -1 };                                            // the bar the song is on (-1 = not playing), for the page's playhead
     double loopLength() const { return count.load() > 0 ? loopBeats : 0.0; }      // message thread: the loop in beats (0 = no loop yet)
-    void setLayer (int i, float v, bool m)
+    void setLayer (int i, float v, bool m, bool bm = false, bool bs = false)
     {
         const juce::ScopedLock sl (lock);
-        if (i >= 0 && i < count.load() && i < (int) owned.size()) { owned[(size_t) i]->vol.store (juce::jlimit (0.0f, 1.25f, v)); owned[(size_t) i]->mute.store (m); }
+        if (i >= 0 && i < count.load() && i < (int) owned.size()) { owned[(size_t) i]->vol.store (juce::jlimit (0.0f, 1.25f, v)); owned[(size_t) i]->mute.store (m); owned[(size_t) i]->btnM.store (bm); owned[(size_t) i]->btnS.store (bs); }
     }
     // the mixer strip of layer i (EQ dB LOW / MID / HIGH, FILTER -100..100, sends 0..1)
     void setStrip (int i, float lo, float mid, float hi, float flt, float sd, float sv, float sc = 0.0f, bool pre = false)
