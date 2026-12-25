@@ -5,9 +5,9 @@ const STUB=()=>{ const L={}, KEY='__engine', fire=(n,d)=>setTimeout(()=>(L[n]||[
  const push=()=>fire('loop',{state:0,n:loops.length,msg:0,msgSeq:0,pos:0,playing:false,layer:false,bars:2,bpm:100,ph:-1,layers:loops});
  window.__JUCE__={backend:{addEventListener(n,f){(L[n]=L[n]||[]).push(f)},emitEvent(n,v){ v=JSON.parse(JSON.stringify(v));
   if(n==='setParam'){ S.par[v.id]=v.value; keep(); fire('param',{id:v.id,value:v.value}); } if(n==='pattern'){ S.pat=v; keep(); } if(n==='drumProg'){ S.kit=v.name; keep(); }
-  if(n==='manualBpm'){ S.par.bpm=v.v; keep(); } if(n==='loopFreeze'){ const at=v.at<0?loops.length:v.at; loops.splice(at,0,{vol:1,mute:false,eq:[0,0,0],fx:[0,0,0],flt:0,pre:false}); fire('loopFrozen',{ok:true,at,grow:1,secs:.1}); push(); }
+  if(n==='loopFreeze'){ const at=v.at<0?loops.length:v.at; loops.splice(at,0,{vol:1,mute:false,eq:[0,0,0],fx:[0,0,0],flt:0,pre:false}); fire('loopFrozen',{ok:true,at,grow:1,secs:.1}); push(); }
   if(n==='loopDel'){ loops.splice(v.i,1); push(); } if(n==='loopClear'){ loops=[]; push(); }
-  if(n==='ready')setTimeout(()=>{ const had=!!S.pat; Object.keys(DEFAULTS).forEach(id=>fire('param',{id,value:id in S.par?S.par[id]:DEFAULTS[id]})); if(had)fire('pattern',S.pat); if(S.kit)fire('drumName',{name:S.kit}); fire('initDone',{opening:!had,app:true}); fire('master',{json:'{}',app:true}); },50); }}}; };
+  if(n==='ready')setTimeout(()=>{ const had=!!S.pat; Object.keys(DEFAULTS).filter(id=>id!=='bpm').forEach(id=>fire('param',{id,value:id in S.par?S.par[id]:DEFAULTS[id]})); if(had)fire('pattern',S.pat); if(S.kit)fire('drumName',{name:S.kit}); fire('initDone',{opening:!had,app:true}); fire('master',{json:'{}',app:true}); },50); }}}; };
 (async()=>{ const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']}), bad=[];
  const prep=async(p,url)=>{ await p.goto(url); await p.waitForTimeout(1300); await arm(p); }, arm=p=>p.evaluate(()=>{ const s=document.getElementById('start'); if(s)s.click(); window.W=ms=>new Promise(r=>setTimeout(r,ms));
   window.nav=k=>document.querySelector('#pnav [data-nav="'+k+'"]').click(); window.DR=()=>PHONE?nav('drums'):document.getElementById('seqDrums').click(); window.SY=()=>PHONE?nav('synth'):document.getElementById('seqDrums').click();

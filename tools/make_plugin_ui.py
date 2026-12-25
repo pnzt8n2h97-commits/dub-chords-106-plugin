@@ -248,7 +248,8 @@ HOOKS = r'''
   // DRUMS: the Voice drum / kit in use goes to the plugin as data ('drumProg', kept in the song); the 6 Drum view macros are plugin parameters
   const DMK={dmTune:'tune',dmDecay:'decay',dmTone:'tone',dmSnap:'snap',dmDrive:'drive',dmLevel:'level'};
   let lastDP=null, lastDM='', lastSW=null, lastSide=null;      // lastSide (25 Dec, the app only: DAW tracks would share it): the synth behind the drums / the beat behind the synth come back after closing the app
-  J.addEventListener('initDone',e=>{ if(!e||!e.app)return; try{ sideRead(JSON.parse(localStorage.getItem('dc106side'))); }catch(x){} lastSide=JSON.stringify(sideSave()); });
+  J.addEventListener('initDone',e=>{ if(!e||!e.app)return; try{ sideRead(JSON.parse(localStorage.getItem('dc106side'))); }catch(x){} lastSide=JSON.stringify(sideSave());
+    try{ const b=+localStorage.getItem('dc106bpm'); if(!e.opening&&b>=20&&b<=400)setBpm(b); }catch(x){} });      // the tempo too: the engine does not keep it (it opened at 124 every time)
   Object.keys(DMK).forEach(id=>{ setters[id]=v=>{ const k=DMK[id]; v=+v; if(Math.abs(drumMacro[k]-v)<1e-4)return;     // the echo of our own change: leave the knob alone
     drumMacro[k]=v; lastDM=JSON.stringify(drumMacro); try{ if(dvw.mode)dvRender(); }catch(x){} }; });
   // patterns edited on the page go to the plugin
@@ -256,7 +257,7 @@ HOOKS = r'''
     if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); }
     const dm=JSON.stringify(drumMacro); if(dm!==lastDM){ lastDM=dm; Object.keys(DMK).forEach(id=>J.emitEvent('setParam',{id,value:drumMacro[DMK[id]]})); }
     { const sv=(drumPatchName&&sdSweep[drumPatchName]!=null)?sdSweep[drumPatchName]:-1; const key=(drumPatchName||'')+'|'+sv; if(lastSW===null){ lastSW=key; if(sv!==-1)J.emitEvent('synthSweep',{v:sv}); } else if(key!==lastSW){ lastSW=key; J.emitEvent('synthSweep',{v:sv}); } }      // the SWEEP knob of a "(synth)" drum
-    if(lastSide!==null)try{ const sd=JSON.stringify(sideSave()); if(sd!==lastSide){ lastSide=sd; localStorage.setItem('dc106side',sd); } }catch(x){}
+    if(lastSide!==null)try{ const sd=JSON.stringify(sideSave()); if(sd!==lastSide){ lastSide=sd; localStorage.setItem('dc106side',sd); } if(String(P.bpm)!==localStorage.getItem('dc106bpm'))localStorage.setItem('dc106bpm',P.bpm); }catch(x){}
     let dp=''; try{ dp=JSON.stringify(drumProg()); }catch(x){}
     if(lastDP===null)lastDP=dp;       // the first look: what the song already has stays (the page does not restore its Drums tab yet)
     else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp,name:drumVoice||''}); } },250);
