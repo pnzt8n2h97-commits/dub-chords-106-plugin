@@ -6679,7 +6679,32 @@ function frzTag(ns){      // owner 17 Dec: frozen layers are named like recorded
   const t=ns.map(n=>n.t0).sort((a,b)=>a-b); let g=0, at=-1; t.forEach(x=>{ if(x-at>.07){ g++; at=x; } });      // notes starting within 70 ms = one chord (strum included)
   return ns.length/g>=2.5?'CHORDS':ns.filter(n=>(n.midi&127)<48).length>ns.length/2?'BASS':'LEAD';
 }
-async function freezePattern(){
+// Renders the pattern as one loop, off line: a first pass that is thrown away (its echo and releases ring into the loop's start), then the loop. o.lead: bars of that first pass (none = all of it), o.steps / o.gate: another pattern on the
+// same sound, so several can be rendered at the same time (MIDI import).
+async function frzRender(period,o={}){
+  const sr=ctx.sampleRate, rb=ARP_RATES[seq.rate], stepDur=60/P.bpm*rb, N=Math.round(period*sr), g=Math.round(1e-4*sr), nLoop=Math.round(period/stepDur), len=seq.len;
+  const straight=rb===.5||rb===.25||rb===.125, barSteps=Math.max(1,Math.round(4/rb));
+  const k00=o.lead&&o.lead*barSteps<nLoop?nLoop-o.lead*barSteps:0, nAll=2*nLoop, lead=(nLoop-k00)*stepDur, NL=Math.round(lead*sr);
+  let oc, on; const st={vl:null,notes:[],choke:{}}, setChoke=x=>{ const was=Object.assign({},dvChoke); Object.keys(dvChoke).forEach(k=>delete dvChoke[k]); Object.assign(dvChoke,x); return was; };
+  oc=new OfflineAudioContext(2,NL+N+g,sr);      // g: fire() starts every step .1 ms late, taken off again below
+  { const c=ctx,n=nodes,AC=window.AudioContext; window.AudioContext=function(){ return oc; };
+    ctx=undefined; nodes={}; try{ ensureAudio(); on=nodes; on.outPost.disconnect(); on.analyser.connect(oc.destination); }      // tap where LOOP records (before the loop sum and the last limiter)
+    finally{ window.AudioContext=AC; ctx=c; nodes=n; } }
+  await Promise.allSettled(on.wl||[]);      // filter / flanger / shine worklets ready in the offline context
+  const SETS=[allVoices,liveHP,liveVCF,livePW,liveNotes];      // live registries of sounding notes (knob moves reach them): frozen notes must never join them
+  const swap=fn=>{ const c=ctx,n=nodes,f=fxCutUntil,so=seq.on,vp=seq.vlPrev,ss=seq.steps,sg=seq.gate,keep=SETS.map(x=>[...x]),kf=window.kvFlash,rh=recHook.onNote;
+    ctx=oc; nodes=on; fxCutUntil=0; seq.on=true; if(o.steps){ seq.steps=o.steps; seq.gate=o.gate; } seq.vlPrev=st.vl; SETS.forEach(x=>x.clear()); window.kvFlash=null; const ck=setChoke(st.choke); recHook.onNote=nr=>st.notes.push(nr);
+    // fxCutUntil is a LIVE-clock time (offline would build the echo with no feedback); SETS: frozen notes never steal live ones nor get live knob moves (their cleanup timers run on the wall clock)
+    try{ fn(); } finally{ st.vl=seq.vlPrev; ctx=c; nodes=n; fxCutUntil=f; seq.on=so; seq.vlPrev=vp; seq.steps=ss; seq.gate=sg; SETS.forEach((x,i)=>{ x.clear(); keep[i].forEach(v=>x.add(v)); }); window.kvFlash=kf; st.choke=setChoke(ck); recHook.onNote=rh; } };
+  const fire=(n0,n1)=>swap(()=>{ for(let k=n0;k<n1;k++){ const sw=straight&&k%2?(seq.swing/100-.5)*2*stepDur:0; seqFire((k-k00)*stepDur+sw+1e-4,(k%nLoop)%len,stepDur); } });      // both passes start on step 1 (a pattern longer than the loop is cut at the loop end)
+  swap(()=>{ updFlanger(); updShine(); updGate(); });      // the worklets arrived after ensureAudio set its params
+  fire(k00,k00+barSteps);
+  for(let k=k00+barSteps;k<nAll;k+=barSteps){ const k0=k; oc.suspend(Math.max(0,Math.floor(((k0-k00)*stepDur-.12)*sr/128)*128/sr)).then(()=>{ fire(k0,Math.min(nAll,k0+barSteps)); oc.resume(); }); }      // one bar at a time, handed over .12 s ahead as live: hits not yet due cost nothing (all at once was O(n^2))
+  const out=await oc.startRendering();
+  const L=out.getChannelData(0).slice(NL+g,NL+N+g), R=out.getChannelData(1).slice(NL+g,NL+N+g);
+  return {L,R,notes:st.notes,at:lead};
+}
+async function freezePattern(pre){      // pre: this pattern's sound, already being rendered (frzRender)
   if(frzBusy)return;
   if(lp.state!=='idle'||rec.state!=='idle'||lp.busy||lp.tw){ lpSay('Wait for the recording to finish first.'); return; }
   if(!seq.steps.slice(0,seq.len).some(x=>x.s)){ lpSay('The pattern is empty: nothing to freeze.'); return; }
@@ -6689,33 +6714,16 @@ async function freezePattern(){
   const frz={snap:snapshot(),drum:drumVoice||drumPatchName||null,tab:curTab(),preset:presetSel.value};      // UNFREEZE puts this back (sound + pattern + kit)
   if(frz.drum&&kitEdits[frz.drum])frz.kit=JSON.parse(JSON.stringify(kitEdits[frz.drum]));
   const T0=performance.now(), sr=ctx.sampleRate, rb=ARP_RATES[seq.rate], stepDur=60/P.bpm*rb, first=!lp.layers.length;
-  const patLen=seq.len*stepDur, grow=first?1:Math.round(patLen/lp.period), period=first||grow>=2&&Math.abs(patLen/lp.period-grow)<.001?patLen:lp.period, N=Math.round(period*sr), g=Math.round(1e-4*sr), nAll=2*Math.round(period/stepDur);
-  const straight=rb===.5||rb===.25||rb===.125, barSteps=Math.max(1,Math.round(4/rb));
-  let oc, on; const st={vl:null,notes:[]};
+  const patLen=seq.len*stepDur, grow=first?1:Math.round(patLen/lp.period), period=first||grow>=2&&Math.abs(patLen/lp.period-grow)<.001?patLen:lp.period, N=Math.round(period*sr);
   try{
-    oc=new OfflineAudioContext(2,2*N+g,sr);      // g: fire() starts every step .1 ms late, taken off again below
-    { const c=ctx,n=nodes,AC=window.AudioContext; window.AudioContext=function(){ return oc; };
-      ctx=undefined; nodes={}; try{ ensureAudio(); on=nodes; on.outPost.disconnect(); on.analyser.connect(oc.destination); }      // tap where LOOP records (before the loop sum and the last limiter)
-      finally{ window.AudioContext=AC; ctx=c; nodes=n; } }
-    await Promise.allSettled(on.wl||[]);      // filter / flanger / shine worklets ready in the offline context
-    const SETS=[allVoices,liveHP,liveVCF,livePW,liveNotes];      // live registries of sounding notes (knob moves reach them): frozen notes must never join them
-    const swap=fn=>{ const c=ctx,n=nodes,f=fxCutUntil,so=seq.on,vp=seq.vlPrev,keep=SETS.map(x=>[...x]),kf=window.kvFlash,rh=recHook.onNote;
-      ctx=oc; nodes=on; fxCutUntil=0; seq.on=true; seq.vlPrev=st.vl; SETS.forEach(x=>x.clear()); window.kvFlash=null; recHook.onNote=nr=>st.notes.push(nr);
-      // fxCutUntil is a LIVE-clock time (offline would build the echo with no feedback); SETS: frozen notes never steal live ones nor get live knob moves (their cleanup timers run on the wall clock)
-      try{ fn(); } finally{ st.vl=seq.vlPrev; ctx=c; nodes=n; fxCutUntil=f; seq.on=so; seq.vlPrev=vp; SETS.forEach((x,i)=>{ x.clear(); keep[i].forEach(v=>x.add(v)); }); window.kvFlash=kf; recHook.onNote=rh; } };
-    const fire=(n0,n1)=>swap(()=>{ for(let k=n0;k<n1;k++){ const sw=straight&&k%2?(seq.swing/100-.5)*2*stepDur:0; seqFire(k*stepDur+sw+1e-4,(k%(nAll/2))%seq.len,stepDur); } });      // both passes start on step 1 (a pattern longer than the loop is cut at the loop end)
-    swap(()=>{ updFlanger(); updShine(); updGate(); });      // the worklets arrived after ensureAudio set its params
-    fire(0,barSteps);
-    for(let k=barSteps;k<nAll;k+=barSteps){ const k0=k; oc.suspend(Math.max(0,Math.floor((k0*stepDur-.12)*sr/128)*128/sr)).then(()=>{ fire(k0,Math.min(nAll,k0+barSteps)); oc.resume(); }); }      // one bar at a time, handed over .12 s ahead as live: hits not yet due cost nothing (all at once was O(n^2))
-    const out=await oc.startRendering();
-    const L=out.getChannelData(0).slice(N+g,2*N+g), R=out.getChannelData(1).slice(N+g,2*N+g);
+    const st=await(pre||frzRender(period)), {L,R}=st;
     let pk=0; for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));
     if(pk<1e-3){ lpSay('The frozen pattern came out silent. Is the sound on?'); return; }
     const tStart=seq.on&&seq.startN!=null?beatAnchor+seq.startN*stepDur:null;      // a playing pattern: the loop starts where the pattern does, so it carries on in step
     const grew=!first&&period>lp.period*1.5; if(grew)lpGrow(grow,tStart);
     if(first){ const t=ctx.currentTime; Object.assign(lp,{bpm0:P.bpm,bars:period*P.bpm/240,period,t0:seq.on&&seq.startN!=null?beatAnchor+seq.startN*stepDur:t+.05}); }      // a playing pattern: the loop starts where the pattern does, so it carries on in step
     const buf=ctx.createBuffer(2,N,sr); buf.copyToChannel(L,0); buf.copyToChannel(R,1);
-    const S=period, notes=st.notes.flatMap(nr=>{ const a=Math.max(nr.t0,S), z=nr.off==null?2*S:Math.min(nr.off,2*S); return z<=S||a>=2*S-.002?[]:[{m:nr.midi&127,v:Math.max(1,Math.min(127,nr.vel)),b0:(a-S)/period,b1:(z-S)/period}]; });      // as lpNotes, for the loop's MIDI
+    const S=st.at, E=S+period, notes=st.notes.flatMap(nr=>{ const a=Math.max(nr.t0,S), z=nr.off==null?E:Math.min(nr.off,E); return z<=S||a>=E-.002?[]:[{m:nr.midi&127,v:Math.max(1,Math.min(127,nr.vel)),b0:(a-S)/period,b1:(z-S)/period}]; });      // as lpNotes, for the loop's MIDI
     const layer={buf,obuf:buf,obpm:P.bpm,pbpm:P.bpm,src:null,gain:null,vol:1,mute:false,eq:[0,0,0],dobuf:null,tag:frzTag(st.notes),notes,frz};
     if(seq.on)document.getElementById('seqPlay').click();      // the frozen layer takes over: the pattern would play twice otherwise
     const at=lp.refreezeAt!=null&&lp.refreezeAt<=lp.layers.length?lp.refreezeAt:lp.layers.length; const back=lp.refreezeAt!=null?(lp.del||[]).filter(d=>d.i===at).pop():null; lp.refreezeAt=null; lp.del=[]; if(at<lp.layers.length||back)arrIns(at,back&&back.song);      // after UNFREEZE: back in its old place, with its parts of the ARRANGE song
@@ -6726,7 +6734,7 @@ async function freezePattern(){
   }catch(e){ console.warn('FREEZE failed',e); lpSay('FREEZE failed: '+e.message); }
   finally{ frzBusy=false; btn.classList.remove('busy'); }
 }
-document.getElementById('seqFreeze').onclick=freezePattern;
+document.getElementById('seqFreeze').onclick=()=>freezePattern();
 // The loop is kept in IndexedDB (raw samples, levels, mutes) so a page reload, a discarded tab or a restart does not lose it.
 const LOOP_DB='dubChords106.loopDB';
 // ---------- the loop follows the tempo (time stretch, same pitch) ----------
@@ -7317,7 +7325,7 @@ const MIDI_KINDS=['DRUMS','BASS','CHORDS','STRINGS','MELODY'];
 const MIDI_BANK={      // family -> style ('all' = any) -> sounds, tab:name
   bass:{all:'bass:Finger Pluck,bass:Moog Style,juno:Synth Bass 1,bass:Rubber',dub:'bass:Roots Square,bass:Rockers Bass,bass:Dub Plate Bass,bass:Tape Roots,bass:Ital Sub,bass:Steppers',house:'bass:Plucky House,bass:Tech House,bass:House Organ Bass,bass:Synth Octaves,bass:Stab Bass',techno:'bass:Juno Pluck,bass:Acid Saw,bass:Moog Style,juno:Reso Bass,juno:Sawtooth Bass,bass:Hollow Pulse',hiphop:'bass:Tubby Round,bass:Moog Style,bass:Dancehall Boom,bass:808 Boom,juno:Warm Sub Bass'},
   acousticbass:{all:'bass:Walking Roots,bass:Roots Flatwound,bass:Finger Pluck'}, fretless:{all:'bass:Round Fretless,bass:Lovers Round,bass:Tubby Round'}, slapbass:{all:'bass:Snappy,bass:Synth Octaves,juno:Pluck Bass'},
-  synthbass:{all:'bass:Moog Style,juno:Synth Bass 1,juno:Synth Bass 2 (Pulse),bass:Juno Pluck,bass:Hollow Pulse',house:'bass:Plucky House,bass:Tech House,bass:Stab Bass',techno:'bass:Acid Saw,bass:Rubber,juno:Reso Bass',dub:'bass:Sleng Digital,bass:Stepper Pulse'}, subbass:{all:'bass:Dub Sine,juno:Sub Bass,bass:Ital Sub,juno:Dub Sub'}, acid:{all:'bass:Acid Line,bass:Acid Saw,juno:Acid Bass'}, reese:{all:'bass:Reese,bass:Pulse Reese'},
+  synthbass:{all:'juno:Pluck Bass,bass:Plucky House,bass:Moog Style,juno:Synth Bass 1,juno:Synth Bass 2 (Pulse),bass:Juno Pluck,bass:Hollow Pulse',house:'bass:Plucky House,bass:Tech House,bass:Stab Bass',techno:'bass:Acid Saw,bass:Rubber,juno:Reso Bass',dub:'bass:Sleng Digital,bass:Stepper Pulse'}, subbass:{all:'bass:Dub Sine,juno:Sub Bass,bass:Ital Sub,juno:Dub Sub'}, acid:{all:'bass:Acid Line,bass:Acid Saw,juno:Acid Bass'}, reese:{all:'bass:Reese,bass:Pulse Reese'},
   piano:{all:'keys:Electric Grand,keys:Dark Rounded Keyboard,keys:Rhodes Stage 73',house:'keys:Electric Grand,keys:DX Bell EP',dub:'dub:Piano Skank,dub:Spring Piano'},
   ep:{all:'keys:Rhodes Suitcase,keys:Rhodes Stage 73,keys:Wurli 200A,juno:Electric Piano,keys:Silk EP,keys:DX Tines',dub:'keys:Rhodes Dub,dub:Rhodes Skank,keys:Lovers Rhodes',hiphop:'keys:Rhodes Neo Soul,keys:Rhodes Lofi Tape,keys:Rhodes Mellow',house:'keys:Balearic EP,keys:Rhodes Bark,keys:DX Tines'},
   organ:{all:'keys:DX Jazz Organ,keys:DX Perc Organ,juno:Organ 1,pre:Exclusive \u00b7 Octave Organ',house:'keys:House Organ,keys:House Organ Reed,pre:Poly-Mod \u00b7 M1 House Organ,keys:House Organ Stab',dub:'dub:Skank Organ,dub:Bubble Organ,juno:Dub Organ'}, church:{all:'keys:DX Pipe Organ,juno:Organ Strings'},
@@ -7368,12 +7376,20 @@ function midiPick(f,parts){      // -> p.snd = [tab, name], p.oct = octaves to a
     list.forEach(([k,sc])=>{ const s=k&&midiSound(k); if(!s)return; sc+=rnd()*1.8;
       if(s.A>.05&&s.A>p.len*.5)sc-=3*Math.min(3,s.A/p.len);      // fades in slower than the notes are long: hardly heard
       if(p.len>1&&s.S<.1)sc-=2*Math.max(0,1-s.D/p.len); if(p.len<.25&&s.R>.8)sc-=Math.min(3,s.R);      // dies during long notes; smears short ones
+      if(p.kind==='BASS'&&p.len<.3&&s.S<.6&&s.D<.4)sc+=4;      // owner 25 Dec: a bass line of short notes is plucky
       if(used.has(k))sc-=20; if(!best||sc>best.sc)best={sc,k,s}; });
     used.add(best.k); p.snd=[best.s.tab,best.s.name]; p.oct=clamp(-best.s.oct,-2,1);      // 1 at most: in the two-octaves-down basses the octave above is the note you hear (measured)
     });
   return style;
 }
 const GM_909={35:0,36:0,37:1,38:2,39:3,40:2,41:4,42:6,43:4,44:6,45:5,46:10,47:5,48:7,49:9,50:7,51:11,52:9,53:11,54:6,55:9,56:1,57:9,59:11,60:7,61:5,62:7,63:7,64:4,65:7,66:5,69:6,70:6,75:1,76:1,77:1,80:6,81:11,82:6};      // General MIDI drum note -> pad of the 909 kit
+function midiTick(parts,w){      // which parts play in these bars; ticked: the fullest part of each kind, and one that plays where it rests (chords split over two tracks)
+  const order=MIDI_KINDS;
+  parts.forEach(p=>{ const k=p.notes.map(n=>Math.floor((n.t+w.stepT/2-w.t0)/w.barT)).filter(k=>k>=0&&k<w.bars); p.n=k.length; p.bars=new Set(k); p.on=false; });
+  parts.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||(b.n>0)-(a.n>0)||(a.sfx?1:0)-(b.sfx?1:0)||b.lead-a.lead||b.n-a.n);
+  order.forEach(k=>{ const has=new Set(); parts.filter(p=>p.kind===k&&p.n).forEach(p=>{ p.on=!has.size||[...p.bars].filter(x=>!has.has(x)).length>=w.bars/4; if(p.on)p.bars.forEach(x=>has.add(x)); }); });
+  if(!w.song)parts.filter(p=>!p.on&&!p.sfx&&p.bars.size>=w.bars/2).sort((a,b)=>b.bars.size-a.bars.size||b.n-a.n).slice(0,Math.max(0,8-parts.filter(p=>p.on).length)).forEach(p=>{ p.on=true; });      // one busy loop: up to 8 of the parts that play in most of it
+}
 function midiParts(f){
   const by=new Map();
   f.notes.forEach(n=>{ const nm=f.names[n.tr]||'', dr=n.ch===9||/\b(drums?|perc\w*|kick|snare|clap|hi-?hats?|tr-?[789]0\d( set)?|(drum|rhythm) ?(kit|set))\b/i.test(nm)&&!/bass/i.test(nm), k=dr?'d':n.tr+':'+n.ch; if(!by.has(k))by.set(k,{dr,nm,notes:[]}); by.get(k).notes.push(n); });
@@ -7383,10 +7399,7 @@ function midiParts(f){
     const d=notes.map(n=>n.dur).sort((a,b)=>a-b), p={dr,nm,notes,pg,mid,thick,chordy,len:d[d.length>>1]/f.div*(f.tempo?f.tempo/1e6:60/P.bpm)}; p.fam=midiFamily(p);
     const kind=dr?'DRUMS':/bass$|^(fretless|acid|reese)$/.test(p.fam)?'BASS':/strings$|^(choir|pad)$/.test(p.fam)?'STRINGS':chordy||thick>=2?'CHORDS':'MELODY';
     return Object.assign(p,{kind,name:dr?'':nm,sfx:!dr&&pg>=120,lead:kind==='MELODY'&&/^(voice|lead|saw|square)$/.test(p.fam)?1:0}); });
-  const w=midiWindow(f,parts), barT=w.stepT*w.len/w.bars, order=MIDI_KINDS;
-  parts.forEach(p=>{ const k=p.notes.map(n=>Math.floor((n.t+w.stepT/2-w.t0)/barT)).filter(k=>k>=0&&k<w.bars); p.n=k.length; p.bars=new Set(k); });
-  parts.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||(b.n>0)-(a.n>0)||(a.sfx?1:0)-(b.sfx?1:0)||b.lead-a.lead||b.n-a.n);
-  order.forEach(k=>{ const has=new Set(); parts.filter(p=>p.kind===k&&p.n).forEach(p=>{ p.on=!has.size||[...p.bars].filter(x=>!has.has(x)).length>=w.bars/4; if(p.on)p.bars.forEach(x=>has.add(x)); }); });      // ticked: the fullest part of each kind, and one that plays where it rests (chords split over two tracks)
+  midiTick(parts,midiBusy(f,parts));
   parts.style=midiPick(f,parts);
   return parts;
 }
@@ -7396,11 +7409,40 @@ function midiGrid(f,parts){      // the first grid the notes really sit on; none
   const [st,t8,t16]=g, tr=t16.err<t8.err*.7?t16:t8;
   return g.find(x=>x.off<.03)||(tr.err<st.err*.5?tr:st);
 }
-function midiWindow(f,parts){      // owner 24 Dec: from the beginning of the song, never mid phrase: 16 bars (8 on 1/16T) from the first bar with a note on its first beat (a pickup before it is left out)
-  const barT=f.div*4*(f.ts&&f.ts.n&&f.ts.d?f.ts.n/f.ts.d:1), {rate,stepT}=midiGrid(f,parts), barSteps=Math.max(1,Math.round(barT/stepT)), ts=parts.flatMap(p=>p.notes).map(n=>Math.round(n.t/stepT)).sort((a,b)=>a-b);
-  const b0=Math.floor((ts.find(s=>s%barSteps===0)??ts[0])/barSteps), last=Math.floor(ts[ts.length-1]/barSteps)-b0+1;
-  let bars=1; while(bars<last&&bars<16&&bars*2*barSteps<=SEQ_STEPS)bars*=2;
-  return {t0:b0*barSteps*stepT,bars,first:b0+1,rate,stepT,len:Math.min(SEQ_STEPS,bars*barSteps)};
+function midiSpan(f,parts){      // the grid, and the song from its first bar with a note on the first beat (never mid phrase: a pickup bar before it is left out)
+  const ratio=f.ts&&f.ts.n&&f.ts.d?f.ts.n/f.ts.d:1, {rate,stepT}=midiGrid(f,parts), barSteps=Math.max(1,Math.round(f.div*4*ratio/stepT)), ts=parts.flatMap(p=>p.notes).map(n=>Math.round(n.t/stepT)).sort((a,b)=>a-b);
+  const n0=Math.floor(ts[0]/barSteps), n1=Math.floor((ts.find(s=>s%barSteps===0)??ts[0])/barSteps), b0=n1-n0>1?n0:n1; return {ratio,rate,stepT,barSteps,b0,last:Math.floor(ts[ts.length-1]/barSteps)-b0+1};
+}
+const midiBars=(g,at,bars)=>({t0:(g.b0+at)*g.barSteps*g.stepT,barT:g.barSteps*g.stepT,bars,first:g.b0+at+1,rate:g.rate,stepT:g.stepT,len:Math.min(SEQ_STEPS,bars*g.barSteps)});
+function midiBusy(f,parts,seen){      // owner 25 Dec "the most busy parts ... it's hard to loop": the 16 or 8 bars where most parts play, from the start of a 4-bar phrase, best where the song itself goes round there. seen: the parts that loop already has -> the busiest bars for the others (a chorus next to the verse), or null when there are none
+  const g=midiSpan(f,parts), on=parts.map(p=>{ const m=new Map(); p.notes.forEach(n=>{ const i=Math.round(n.t/g.stepT)-g.b0*g.barSteps; if(i<0)return; const b=Math.floor(i/g.barSteps); if(!m.has(b))m.set(b,new Set()); m.get(b).add(i%g.barSteps*128+n.m); }); return m; });
+  const like=(m,a,b)=>{ const x=m.get(a), y=m.get(b); if(!x||!y)return 0; let k=0; x.forEach(v=>{ if(y.has(v))k++; }); return k/Math.max(x.size,y.size); };
+  let top=1; while(top<16&&top<g.last&&top*2*g.barSteps<=SEQ_STEPS)top*=2; let best=null;
+  for(const W of top>8?[top,top/2]:[top])for(let at=0;at===0||at+W<=g.last;at+=4){ let sc=0, all=0;
+    parts.forEach((p,i)=>{ const w=(p.sfx?.3:p.kind==='DRUMS'||p.kind==='BASS'?1.5:1)*(seen&&seen.has(p)?.2:1); let n=0, r=0; for(let b=at;b<at+W;b++){ if(on[i].has(b))n++; if(on[i].has(b+W))r+=like(on[i],b,b+W); } all+=w; sc+=w*(n/W+.25*r/W); });      // r: the bars after it play the same again
+    sc=sc/all+(W>8?.03:0); if(!best||sc>best.sc+1e-9)best={sc,at,W}; }
+  const r=midiBars(g,best.at,best.W); if(seen){ const there=parts.filter((p,i)=>!p.sfx&&[...Array(best.W).keys()].filter(b=>on[i].has(best.at+b)).length>=best.W/2); r.more=there.filter(p=>!seen.has(p)); if(!r.more.length||there.length<2)return null; }
+  return r;
+}
+function midiWhere(p,w){      // the longest stretch a part plays in, in the song's bars
+  const b=[...new Set(p.notes.map(n=>Math.floor((n.t+w.stepT/2-w.t0)/w.barT)+w.first))].sort((x,y)=>x-y); let best=[b[0],b[0]], a=b[0]; b.forEach((x,i)=>{ if(i&&x-b[i-1]>2)a=x; if(x-a>best[1]-best[0])best=[a,x]; });
+  return best[0]===best[1]?'bar '+best[0]:'bars '+best[0]+'-'+best[1];
+}
+const MIDI_LOOPS=32;      // loops an ENTIRE SONG may have. shortcut: memory (about 6 MB each) and waiting time, raise it when freezing gets faster
+function midiSong(f,parts){      // the whole song in 8-bar blocks, ARRANGE's 128 bars at most
+  const g=midiSpan(f,parts); let B=8; while(B>1&&B*g.barSteps>SEQ_STEPS||B>1&&B*g.ratio%1)B/=2; const lb=B*g.ratio, n=Math.max(1,Math.min(Math.ceil(g.last/B),Math.floor(128/lb)));      // lb: a block in the mixer's bars of 4/4
+  return Object.assign(midiBars(g,0,Math.min(n*B,Math.max(B,g.last))),{song:n,B,lb,ratio4:g.ratio===1,len:B*g.barSteps,cut:g.last>n*B});
+}
+function midiBlocks(parts,w){      // ENTIRE SONG -> the loops to make: [{p, k: the block it is taken from, at: [blocks it plays in]}]; a repeat uses the same loop; too many: the most alike ones share one
+  const all=[], bl=w.len/w.B, bar=v=>Math.floor((v>>7)/bl); w.near=0;
+  parts.forEach((p,pi)=>{ const mine=[], bs=Array.from({length:w.song},()=>new Set()); p.notes.forEach(n=>{ const i=Math.round((n.t-w.t0)/w.stepT), k=Math.floor(i/w.len); if(bs[k])bs[k].add((i-k*w.len)*128+n.m); });
+    bs.map((set,k)=>({set,k,bars:new Set([...set].map(bar))})).filter(o=>o.set.size).sort((a,b)=>b.set.size-a.set.size||a.k-b.k).forEach(({set,k,bars})=>{ const lo=w.ratio4?Math.min(...bars):0, hi=w.ratio4?Math.max(...bars):w.B;      // the fullest first: a phrase that stops half way is the same loop, taken out earlier
+      const o=mine.find(l=>{ let n=0; for(const v of l.set){ const b=bar(v); if(b<lo||b>hi)continue; if(!set.has(v))return false; n++; } return n===set.size; }); if(o){ o.at.push([k,bars]); o.k0=Math.min(o.k0,k); } else mine.push({p,pi,k,k0:k,set,at:[[k,bars]]}); });
+    all.push(...mine.sort((a,b)=>a.k0-b.k0)); });
+  const far=(a,b)=>{ let k=0; a.set.forEach(v=>{ if(b.set.has(v))k++; }); return 1-k/(a.set.size+b.set.size-k); };
+  const pairs=[]; all.forEach((a,i)=>{ for(let j=i+1;j<all.length&&all[j].pi===a.pi;j++)pairs.push([far(a,all[j]),a,all[j]]); }); let left=all.length;
+  while(left>Math.max(MIDI_LOOPS,parts.length)){ let m=null, c=0; pairs.forEach(x=>{ if(x[1].gone||x[2].gone)return; const v=x[0]*Math.min(x[1].at.length,x[2].at.length); if(!m||v<c){ m=x; c=v; } }); if(!m)break; const [a,b]=m[1].at.length>=m[2].at.length?[m[1],m[2]]:[m[2],m[1]]; w.near+=b.at.length; a.at.push(...b.at); b.gone=true; left--; }
+  return all.filter(l=>!l.gone);
 }
 const MIDI_LEVEL={DRUMS:.16,BASS:.13,CHORDS:.12,STRINGS:.07,MELODY:.09};
 function midiLoud(buf){      // average loudness of the parts that sound (rests left out)
@@ -7413,32 +7455,43 @@ async function midiStrip(f,parts,w){
   const before={snap:snapshot(),drum:drumVoice||drumPatchName||null,tab:curTab(),preset:presetSel.value}, lock=inScale.on;
   if(before.drum&&kitEdits[before.drum])before.kit=JSON.parse(JSON.stringify(kitEdits[before.drum]));
   seqStop(); releaseAll(); if(lp.layers.length)lpClear(); if(f.tempo)setBpm(60e6/f.tempo);
-  seqLenOption(w.len); let done=0; const quiet=[], made=[];
+  ARR.load(null);      // an older ARRANGE song belonged to the loops that just went
+  seqLenOption(w.len); let done=0; const quiet=[], made=[], clips=[], list=w.song?midiBlocks(parts,w):parts.map(p=>({p,k:0}));
   try{
     inScaleSet(false);      // the song's own notes, never moved into your scale
-    for(const p of parts){
-      seqMidiToast('Making '+p.kind+' ('+(parts.indexOf(p)+1)+' of '+parts.length+')…');
-      const ns=p.notes.map(n=>Object.assign({},n,{t:n.t-w.t0},p.kind==='DRUMS'?{m:48+(GM_909[n.m]??1),dur:1}:null)).filter(n=>n.t>-w.stepT/2);
-      const {steps,gate,used}=midiSteps(ns,w.stepT,w.len); if(!used){ quiet.push(p.kind); continue; }
-      const [tab,snd]=p.snd, sel=SELS()[tab]; showTab(tab); sel.value=snd; sel.onchange();
-      seqApply({steps,len:w.len,rate:w.rate,gate,swing:50,oct:p.oct});
-      const n=lp.layers.length; await freezePattern(); if(lp.layers.length>n){ const l=lp.layers[n]; l.tag={STRINGS:'PAD',MELODY:'LEAD'}[p.kind]||p.kind; made.push([l,MIDI_LEVEL[p.kind]/(l.loud||.01)]); done++; }
+    ensureAudio(); let was=null; const K=window.__J?0:Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1)), lead=Math.max(1,Math.round(8*P.bpm/240));      // K loops of one part render at the same time; lead: about 8 s of echo ring into a loop's start. In the app the engine freezes
+    list.forEach(o=>{ const t0=w.t0+o.k*w.len*w.stepT; o.pat=midiSteps(o.p.notes.map(n=>Object.assign({},n,{t:n.t-t0},o.p.kind==='DRUMS'?{m:48+(GM_909[n.m]??1),dur:1}:null)).filter(n=>n.t>-w.stepT/2),w.stepT,w.len); });
+    const lay=o=>seqApply({steps:o.pat.steps,len:w.len,rate:w.rate,gate:o.pat.gate,swing:50,oct:o.p.oct});
+    for(let i=0;i<list.length;i++){ const o=list[i], p=o.p;
+      seqMidiToast('Making '+(w.song?'loop ':p.kind+' (')+(i+1)+' of '+list.length+(w.song?' · '+p.kind+'…':')…'));
+      if(!o.pat.used){ quiet.push(p.kind); continue; }
+      if(p!==was){ const [tab,snd]=p.snd, sel=SELS()[tab]; showTab(tab); sel.value=snd; sel.onchange(); was=p; }
+      for(let j=i;j<i+K&&j<list.length&&list[j].p===p;j++)if(!list[j].pre&&list[j].pat.used){ lay(list[j]); list[j].pre=frzRender(w.len*60/P.bpm*ARP_RATES[w.rate],{lead,steps:seq.steps.map(x=>Object.assign({},x)),gate:seq.gate}); list[j].pre.catch(()=>{}); }
+      lay(o);
+      const n=lp.layers.length; await freezePattern(o.pre); o.pre=null; if(lp.layers.length>n){ const l=lp.layers[n]; l.tag={STRINGS:'PAD',MELODY:'LEAD'}[p.kind]||p.kind; made.push([l,MIDI_LEVEL[p.kind]/(l.loud||.01),p]); done++;
+        (o.at||[]).forEach(([k,bars])=>{ const a=w.ratio4?Math.min(...bars):0, z=w.ratio4?Math.max(...bars)+1:w.lb; clips.push({l:n,s:k*w.lb+a,n:z-a}); }); }
     }
+    parts.forEach(p=>{ const m=made.filter(x=>x[2]===p), g=Math.min(...m.map(x=>x[1])); m.forEach(x=>x[1]=g); });      // the loops of one part share one level
     const top=Math.min(1/Math.max(...made.map(m=>m[1])),1.5/Math.min(...made.map(m=>m[1]))); made.forEach(([l,g])=>{ l.vol=clamp(Math.round(g*top*100)/100,.2,1); if(l.gain)l.gain.gain.value=l.vol; });      // balance: the quietest part stays at 100 %, louder ones come down to it
+    if(w.song&&done){ clips.sort((a,b)=>a.l-b.l||a.s-b.s); const j=[]; clips.forEach(c=>{ const q=j[j.length-1]; if(q&&q.l===c.l&&q.s+q.n===c.s)q.n+=c.n; else j.push(c); }); ARR.load({len:w.song*w.lb,clips:j}); }
   }finally{ inScaleSet(lock); lpUnfreezeApply(before); lpPersist(); lpUI(); }      // your own sound and pattern come back (the tempo stays the song's)
-  if(done)mixFocusUpd(true);
-  seqMidiToast(done?done+' of '+parts.length+' parts are in the mixer: bars '+w.first+'-'+(w.first+w.bars-1)+' of the song, '+w.rate+' grid.'+(quiet.length?' '+quiet.join(', ')+' does not play in those bars.':'')+' Press PLAY. UNFREEZE a strip to change its sound.':'None of these parts could be made.');
+  if(done)mixFocusUpd(true); if(w.song&&done)ARR.setOn(true);
+  seqMidiToast(done&&w.song?'The song is in ARRANGE: '+parts.length+' parts, '+done+' loops, bars '+w.first+'-'+(w.first+w.bars-1)+(w.cut?' (longer songs are cut there)':'')+'.'+(w.near?' '+w.near+' spots use the closest loop instead of the exact notes.':'')+' Press PLAY SONG.':done?done+' of '+parts.length+' parts are in the mixer: bars '+w.first+'-'+(w.first+w.bars-1)+' of the song.'+(quiet.length?' '+quiet.join(', ')+' does not play in those bars.':'')+' Press PLAY. UNFREEZE a strip to change its sound.':'None of these parts could be made.');
 }
 function midiAsk(file,buf,f,parts){
   const d=document.createElement('dialog'), own=lp.layers.length; d.id='midiAsk';
   d.style.cssText='background:#17191c;color:#eee;border:1px solid #444;border-radius:10px;padding:18px;width:min(380px,88vw);max-height:84vh;overflow:auto;font:15px/1.4 system-ui,sans-serif';
   const add=(tag,txt,css)=>{ const e=document.createElement(tag); e.textContent=txt; e.style.cssText=css||''; d.appendChild(e); return e; };
   add('b',file.name,'display:block;overflow-wrap:anywhere'); add('div','Pick the parts. Each one gets our sound and its own mixer strip.','color:#aab;margin:4px 0 10px;font-size:13px');
-  const box=parts.map(p=>{ const l=add('label','','display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer'), c=document.createElement('input'), s=document.createElement('span'); c.type='checkbox'; c.checked=!!p.on; c.style.cssText='width:20px;height:20px;flex:none'; s.textContent=p.kind+(p.name?' · '+p.name:'')+' → '+p.snd[1]+(p.n?'':' (comes in later)'); l.append(c,s); return c; });
+  const ways=[midiBusy(f,parts)], other=midiBusy(f,parts,new Set(parts.filter(p=>p.n))); if(other)ways.push(other); if(!PHONE)ways.push(midiSong(f,parts)); let w=ways[0];      // ARRANGE is not on phones
+  const row=(type,on,txt)=>{ const l=document.createElement('label'), c=document.createElement('input'), t=document.createElement('span'); l.style.cssText='display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer'; c.type=type; c.checked=on; c.style.cssText='width:20px;height:20px;flex:none'; t.textContent=txt; l.append(c,t); return [l,c]; };
+  const q=add('div','','border-bottom:1px solid #444;margin-bottom:8px;padding-bottom:6px'), list=add('div',''); let box=[], go;
+  if(ways.length>1)ways.forEach((x,i)=>{ const [l,c]=row('radio',!i,(x.song?'ENTIRE SONG':x.more?'OTHER PART':'BUSIEST PART')+' · bars '+x.first+'-'+(x.first+x.bars-1)+(x.song?', in ARRANGE':x.more?', one loop with '+[...new Set(x.more.map(p=>p.kind))].join(', '):', one loop')); c.name='midiWay'; c.onchange=()=>{ w=x; fill(); }; q.appendChild(l); }); else q.remove();
+  const ready=()=>{ if(go){ go.disabled=!box.some(x=>x[1].checked); go.style.opacity=go.disabled?.4:1; } };
+  const fill=()=>{ midiTick(parts,w); list.replaceChildren(); box=parts.map(p=>{ const [l,c]=row('checkbox',!!p.on,p.kind+(p.name?' · '+p.name:'')+' → '+p.snd[1]+(p.n?'':' (plays in '+midiWhere(p,w)+')')); l.className='part'; c.onchange=ready; list.appendChild(l); return [p,c]; }); ready(); }; fill();
   if(own)add('div','This replaces the '+own+' loop'+(own>1?'s':'')+' in your mixer. Save them first if you want to keep them.','color:#ffb35c;margin:8px 0;font-size:13px');
   const btn=(txt,fn,main)=>{ const b=add('button',txt,'display:block;width:100%;min-height:44px;margin-top:8px;border-radius:6px;border:1px solid #555;font:600 14px system-ui;cursor:pointer;'+(main?'background:#d8452e;color:#fff':'background:#24272b;color:#eee')); b.type='button'; b.onclick=()=>{ d.close(); fn(); }; return b; };
-  const go=btn('STRIP DOWN',()=>midiStrip(f,parts.filter((p,i)=>box[i].checked),midiWindow(f,parts)).catch(e=>seqMidiToast('Could not open '+file.name+': '+(e&&e.message||e))),true);
-  box.forEach(c=>c.onchange=()=>{ go.disabled=!box.some(x=>x.checked); go.style.opacity=go.disabled?.4:1; });
+  go=btn('STRIP DOWN',()=>midiStrip(f,box.filter(x=>x[1].checked).map(x=>x[0]),w).catch(e=>seqMidiToast('Could not open '+file.name+': '+(e&&e.message||e))),true); ready();
   btn('OPEN AS IS · ONE PATTERN',()=>seqMidiOne(file,buf)); btn('CANCEL',()=>{});
   d.addEventListener('keydown',e=>e.stopPropagation()); d.onclose=()=>d.remove(); document.body.appendChild(d); d.showModal();
 }
@@ -10397,10 +10450,11 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
            // UNFREEZE puts this back (sound + pattern + kit)
       if(f.drum&&kitEdits[f.drum])f.kit=JSON.parse(JSON.stringify(kitEdits[f.drum]));
       frzPend=f; frzBusy=true; frzBtn.classList.add('busy'); lpSay('Freezing the pattern…');
+      window.__pushEdits();      // the pattern + kit as they are now: the timer that sends them runs slowly in a window behind others, and the old notes were frozen
       J.emitEvent('loopFreeze',{at:lp.refreezeAt!=null&&lp.refreezeAt<=lp.layers.length?lp.refreezeAt:-1});
     };
-    // MIDI STRIP DOWN (the page's midiStrip) freezes part after part: here through the engine. The wait lets the pattern + kit reach it (the page sends them every 250 ms)
-    freezePattern=()=>new Promise(ok=>setTimeout(()=>{ frzBtn.onclick(); if(!frzBusy)return ok(); const t=setInterval(()=>{ if(!frzBusy){ clearInterval(t); ok(); } },30); },400));
+    // MIDI STRIP DOWN (the page's midiStrip) freezes part after part: here through the engine. The short wait lets a picked sound settle on the page
+    freezePattern=()=>new Promise(ok=>setTimeout(()=>{ frzBtn.onclick(); if(!frzBusy)return ok(); const t=setInterval(()=>{ if(!frzBusy){ clearInterval(t); ok(); } },30); },60));
     lpClear=function(){ lp.layers.length=0; J.emitEvent('loopClear',{}); lpPersist(); lpUI(); };
     J.addEventListener('loopFrozen',e=>{      // comes before the engine's 'loop' update, so the page's list already matches it
       frzBusy=false; frzBtn.classList.remove('busy');
@@ -10440,14 +10494,14 @@ html.phone #songBar{bottom:calc(env(safe-area-inset-bottom) + 72px)}
   Object.keys(DMK).forEach(id=>{ setters[id]=v=>{ const k=DMK[id]; v=+v; if(Math.abs(drumMacro[k]-v)<1e-4)return;     // the echo of our own change: leave the knob alone
     drumMacro[k]=v; lastDM=JSON.stringify(drumMacro); try{ if(dvw.mode)dvRender(); }catch(x){} }; });
   // patterns edited on the page go to the plugin
-  setInterval(()=>{ if(!window.__LIVE)return; const g=JSON.stringify(arp.pat), s=JSON.stringify(seqState());
+  const pushEdits=window.__pushEdits=()=>{ if(!window.__LIVE)return; const g=JSON.stringify(arp.pat), s=JSON.stringify(seqState());
     if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); }
     const dm=JSON.stringify(drumMacro); if(dm!==lastDM){ lastDM=dm; Object.keys(DMK).forEach(id=>J.emitEvent('setParam',{id,value:drumMacro[DMK[id]]})); }
     { const sv=(drumPatchName&&sdSweep[drumPatchName]!=null)?sdSweep[drumPatchName]:-1; const key=(drumPatchName||'')+'|'+sv; if(lastSW===null){ lastSW=key; if(sv!==-1)J.emitEvent('synthSweep',{v:sv}); } else if(key!==lastSW){ lastSW=key; J.emitEvent('synthSweep',{v:sv}); } }      // the SWEEP knob of a "(synth)" drum
     if(lastSide!==null)try{ const sd=JSON.stringify(sideSave()); if(sd!==lastSide){ lastSide=sd; localStorage.setItem('dc106side',sd); } if(String(P.bpm)!==localStorage.getItem('dc106bpm'))localStorage.setItem('dc106bpm',P.bpm); }catch(x){}
     let dp=''; try{ dp=JSON.stringify(drumProg()); }catch(x){}
     if(lastDP===null)lastDP=dp;       // the first look: what the song already has stays (the page does not restore its Drums tab yet)
-    else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp,name:drumVoice||''}); } },250);
+    else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp,name:drumVoice||''}); } }; setInterval(pushEdits,250);
   // 18 Nov (owner: "people wanna see their DAW"): folding the KEYBOARD shrinks the plugin window to the synth; unfolding gives the height back. Not in focus (focus fills the window).
   // 21 Nov: STEPS (the step pads) the same way: either folded = the window fits what is left; both open = the height you had.
   { let t=0; const of=foldSet; foldSet=function(d,on){ const was=d.open; of(d,on);

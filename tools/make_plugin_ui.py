@@ -213,10 +213,11 @@ HOOKS = r'''
            // UNFREEZE puts this back (sound + pattern + kit)
       if(f.drum&&kitEdits[f.drum])f.kit=JSON.parse(JSON.stringify(kitEdits[f.drum]));
       frzPend=f; frzBusy=true; frzBtn.classList.add('busy'); lpSay('Freezing the pattern…');
+      window.__pushEdits();      // the pattern + kit as they are now: the timer that sends them runs slowly in a window behind others, and the old notes were frozen
       J.emitEvent('loopFreeze',{at:lp.refreezeAt!=null&&lp.refreezeAt<=lp.layers.length?lp.refreezeAt:-1});
     };
-    // MIDI STRIP DOWN (the page's midiStrip) freezes part after part: here through the engine. The wait lets the pattern + kit reach it (the page sends them every 250 ms)
-    freezePattern=()=>new Promise(ok=>setTimeout(()=>{ frzBtn.onclick(); if(!frzBusy)return ok(); const t=setInterval(()=>{ if(!frzBusy){ clearInterval(t); ok(); } },30); },400));
+    // MIDI STRIP DOWN (the page's midiStrip) freezes part after part: here through the engine. The short wait lets a picked sound settle on the page
+    freezePattern=()=>new Promise(ok=>setTimeout(()=>{ frzBtn.onclick(); if(!frzBusy)return ok(); const t=setInterval(()=>{ if(!frzBusy){ clearInterval(t); ok(); } },30); },60));
     lpClear=function(){ lp.layers.length=0; J.emitEvent('loopClear',{}); lpPersist(); lpUI(); };
     J.addEventListener('loopFrozen',e=>{      // comes before the engine's 'loop' update, so the page's list already matches it
       frzBusy=false; frzBtn.classList.remove('busy');
@@ -256,14 +257,14 @@ HOOKS = r'''
   Object.keys(DMK).forEach(id=>{ setters[id]=v=>{ const k=DMK[id]; v=+v; if(Math.abs(drumMacro[k]-v)<1e-4)return;     // the echo of our own change: leave the knob alone
     drumMacro[k]=v; lastDM=JSON.stringify(drumMacro); try{ if(dvw.mode)dvRender(); }catch(x){} }; });
   // patterns edited on the page go to the plugin
-  setInterval(()=>{ if(!window.__LIVE)return; const g=JSON.stringify(arp.pat), s=JSON.stringify(seqState());
+  const pushEdits=window.__pushEdits=()=>{ if(!window.__LIVE)return; const g=JSON.stringify(arp.pat), s=JSON.stringify(seqState());
     if(g!==lastG||s!==lastS){ lastG=g; lastS=s; J.emitEvent('pattern',{groove:g,seq:s}); }
     const dm=JSON.stringify(drumMacro); if(dm!==lastDM){ lastDM=dm; Object.keys(DMK).forEach(id=>J.emitEvent('setParam',{id,value:drumMacro[DMK[id]]})); }
     { const sv=(drumPatchName&&sdSweep[drumPatchName]!=null)?sdSweep[drumPatchName]:-1; const key=(drumPatchName||'')+'|'+sv; if(lastSW===null){ lastSW=key; if(sv!==-1)J.emitEvent('synthSweep',{v:sv}); } else if(key!==lastSW){ lastSW=key; J.emitEvent('synthSweep',{v:sv}); } }      // the SWEEP knob of a "(synth)" drum
     if(lastSide!==null)try{ const sd=JSON.stringify(sideSave()); if(sd!==lastSide){ lastSide=sd; localStorage.setItem('dc106side',sd); } if(String(P.bpm)!==localStorage.getItem('dc106bpm'))localStorage.setItem('dc106bpm',P.bpm); }catch(x){}
     let dp=''; try{ dp=JSON.stringify(drumProg()); }catch(x){}
     if(lastDP===null)lastDP=dp;       // the first look: what the song already has stays (the page does not restore its Drums tab yet)
-    else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp,name:drumVoice||''}); } },250);
+    else if(dp!==lastDP){ lastDP=dp; J.emitEvent('drumProg',{json:dp,name:drumVoice||''}); } }; setInterval(pushEdits,250);
   // 18 Nov (owner: "people wanna see their DAW"): folding the KEYBOARD shrinks the plugin window to the synth; unfolding gives the height back. Not in focus (focus fills the window).
   // 21 Nov: STEPS (the step pads) the same way: either folded = the window fits what is left; both open = the height you had.
   { let t=0; const of=foldSet; foldSet=function(d,on){ const was=d.open; of(d,on);
