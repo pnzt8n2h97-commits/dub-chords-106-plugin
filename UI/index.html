@@ -20,12 +20,12 @@
 <meta property="og:title" content="Dub Chords 106">
 <meta property="og:description" content="Free Juno-style dub chord synth in your browser. Chords, sequencer, delay and reverb. No install.">
 <meta property="og:url" content="https://dubchords106.com/">
-<meta property="og:image" content="https://dubchords106.com/icons/og.png">
+<meta property="og:image" content="https://dubchords106.com/icons/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Dub Chords 106 synth panel with Juno-style sliders">
+<meta property="og:image:alt" content="Dub Chords 106: the synth and the drum machine side by side">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://dubchords106.com/icons/og.png">
+<meta name="twitter:image" content="https://dubchords106.com/icons/share.jpg">
 <script>
 // Vercel Web Analytics (page views only, no cookies). Web only: skipped in the Mac/Linux app, the plugin and file:// copies.
 if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};const s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.appendChild(s);}
@@ -112,10 +112,15 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   #impBox .ibb button{flex:1 1 40%;padding:12px 6px;font-size:12px}
   #impBox .ibn{font-size:12px;color:var(--orange);min-height:16px}
   #fsTip{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10;max-width:min(92vw,340px);background:#2c2f35;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:12.5px;line-height:1.45;text-align:center;box-shadow:0 8px 30px #000a}
-  .logo{font-size:28px;font-weight:800;letter-spacing:.12em;font-style:italic;white-space:nowrap}
+  .logo{margin:0;line-height:inherit;font-size:28px;font-weight:800;letter-spacing:.12em;font-style:italic;white-space:nowrap}
   .logo small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.35em;font-style:normal;color:var(--dim)}
-  #igLink{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#f08a62;text-decoration:none;white-space:nowrap;padding:6px 10px;border:1px solid rgba(240,138,98,.45);border-radius:999px}
-  #igLink:hover{background:rgba(240,138,98,.12)}
+  #igLink,.igSoc{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#f08a62;text-decoration:none;white-space:nowrap;padding:6px 10px;border:1px solid rgba(240,138,98,.45);border-radius:999px}
+  a.siteLink{border:1px solid rgba(240,138,98,.45);border-radius:5px;color:#f08a62;text-decoration:none}a.siteLink:hover{background:rgba(240,138,98,.12)}.phone a.siteLink{display:none}
+  .tbMenu .mSoc a.mLink{flex:1 1 auto;padding:0 8px;text-decoration:none;white-space:nowrap;font:800 13px/1 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+  .phone .igSoc{display:none}      /* phones: TikTok and YouTube are at the bottom of the ••• menu, the top row is full */
+  .tbMenu .mSoc{display:flex;gap:6px}.tbMenu .mSoc a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(240,138,98,.45);border-radius:6px;color:#f08a62}
+  .tbMenu{overflow-y:auto;overscroll-behavior:contain}.tbMenu>*{flex:none}
+  #igLink:hover,.igSoc:hover{background:rgba(240,138,98,.12)}
   #betaLink{display:inline-flex;align-items:center;font-size:12px;font-weight:700;letter-spacing:.06em;color:#111;background:#f08a62;text-decoration:none;white-space:nowrap;padding:6px 12px;border-radius:999px}
   #betaLink:hover{filter:brightness(1.1)}
   #betaLink{display:none!important}
@@ -175,7 +180,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .phone .seq:not(.compact) .seqtop>:not(.pbrand):not(.seqdemo):not(#pmeter):not(#igLink){order:3}
   .phone .seqtop>#igLink{order:1}      /* logo + Demo row */
   .phone .seqtop>.seqdemo select{width:100%;min-width:0}
-  .phone header .logo{display:none}
+  .phone header .logo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}      /* phones show the small logo; this stays the page's heading for Google and screen readers */
   .phone .seq.compact .seqtop>.seqpages.show{display:inline-flex}
   .sstep{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0}
   .sstep.off{opacity:.38}
@@ -458,6 +463,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   .lmix .lk .rk{width:42px;height:42px;margin:0}
   .lmix .lk .rk i{inset:8px}
   .lmix .lk .rk i b{top:3px;height:8px;width:2px;margin-left:-1px}
+  html.phone .lmix .lfx .lk .rk i b{top:1px;height:5px}      /* the cap is only 12px here: a longer line crosses the middle and the knob looks turned 180 */
   .lmix .lk .rk .rt,.lmix .lk .rk .ra{stroke-width:8}
   .lmix .lk .rk::after{content:"";position:absolute;left:50%;top:-1px;width:2px;height:5px;margin-left:-1px;background:#ffffff55;border-radius:1px}
   .lmix .lk span{font-size:9.5px;letter-spacing:.12em;font-weight:700;color:#dfe7ea;margin-top:1px}
@@ -484,7 +490,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
     html.phone .lmix .lms{grid-area:ms;gap:12px;margin:6px 0 0}html.phone .lmix .lms button{width:42px;height:32px}
     html.phone .lmix .lval{grid-area:val;align-self:start}html.phone .lmix .lpp{grid-area:pp}html.phone .lmix .lro{display:none}
     html.phone .lmix .lfad{grid-area:fd;gap:3px}html.phone .lmix .vs{height:96px}html.phone .lmix .vs input{top:96px;width:96px}html.phone .lmix .lvu{height:104px}
-    html.phone .lmix .lk .rk{width:32px;height:32px}html.phone .lmix .lk em,html.phone .lmix .lname{display:none}html.phone .lmix .lk span{font-size:8px;letter-spacing:.06em}
+    html.phone .lmix .lk .rk{width:32px;height:32px}html.phone .lmix .leq .rk i b,html.phone .lmix .lflt .rk i b{top:2px;height:5px}html.phone .lmix .lk em,html.phone .lmix .lname{display:none}html.phone .lmix .lk span{font-size:8px;letter-spacing:.06em}
     html.phone .lmix .lk.lamp::before{margin-left:12px}html.phone .lmix .lflt.lamp::before{top:1px}
   }
   /* empty channel on the phone (owner 14 Dec): the real strip, dimmed, untouchable, EMPTY / ● RECORDING on top */
@@ -772,7 +778,7 @@ if(location.protocol==='https:'&&!/Electron/.test(navigator.userAgent)){window.v
   /* 9 Dec jury r19 (4 juries): TEMPO moved between sizes (top right <1800, logo row at 2056, own row at 2560+) -> same 2-row header at every computer size */
   html:not(.phone):not(.tabfold) header{flex-wrap:wrap;row-gap:8px}
   html:not(.phone):not(.tabfold) header>*{order:2}
-  html:not(.phone):not(.tabfold) header>.logo,html:not(.phone):not(.tabfold) header>#igLink,html:not(.phone):not(.tabfold) header>.stripe{order:0}
+  html:not(.phone):not(.tabfold) header>.logo,html:not(.phone):not(.tabfold) header>#igLink,html:not(.phone):not(.tabfold) header>.igSoc,html:not(.phone):not(.tabfold) header>.stripe{order:0}
   html:not(.phone):not(.tabfold) header>.stripe{flex:0 0 190px}
   html:not(.phone):not(.tabfold) header>.bpm{order:1;margin-left:auto}
   html:not(.phone):not(.tabfold) header>#resetBtn{order:3;margin-left:auto}      /* r12: RESET far right, not next to FULL SCREEN (outsiders: easy mis-click) */
@@ -1505,6 +1511,7 @@ html.phone body #lcd3d{display:none}
 html:not(.phone) body .keys{padding-top:5px;background:#050506;border-radius:4px;box-shadow:inset 0 6px 8px #000}
 html body .key:not(.black){background:linear-gradient(#ecebe6,#fbfbf8 8%,#fffffc 90%,#e6e5df);border:0;border-right:1.5px solid #0009;margin:0;border-radius:0 0 5px 5px;box-shadow:inset 1.5px 0 0 #fff9,inset 0 -5px 0 #c9c7be}
 html body .key.black{background:linear-gradient(90deg,#2b2c2f,#101113 18% 82%,#000);box-shadow:inset 0 -13px 0 -2px #26272a,inset 0 -15px 0 -2px #55575c,6px 8px 7px #000a}
+html:not(.phone) body .key.black:not(.act):not(.lit){box-shadow:inset 0 -13px 0 -2px #26272a;filter:drop-shadow(5px 6px 3px #0009)}      /* owner 25 Dec: no light line through the note names; Safari draws thin white seams in a blurred box-shadow when the page is scaled, so the shadow is a filter */
 html body .key:not(.black):is(.act,.lit){background:linear-gradient(#a9a69b,#ffc7a6 40%,#f59a68);box-shadow:inset 0 10px 10px #0005}
 html body .key.black:is(.act,.lit){background:linear-gradient(#a8451c,#e8692c);box-shadow:inset 0 -5px 0 #7a300e,2px 3px 3px #000a}
 @media (prefers-reduced-motion:reduce){html body *{transition:none!important}}
@@ -1631,8 +1638,10 @@ html body .sstep.hold:has(+ .sstep.held[data-s="0"]) .spad{border-top-right-radi
     <div id="dgrid"></div><div id="dgplate" aria-hidden="true"><b>DUB DRUMS 106</b><span>RHYTHM MACHINE</span></div>
   </div>
   <header>
-    <div class="logo">DUB CHORDS 106<small>DUAL-CHORUS POLY SYNTHESIZER</small></div>
+    <h1 class="logo">DUB CHORDS 106 <small>DUAL-CHORUS POLY SYNTHESIZER</small></h1>
     <a id="igLink" href="https://www.instagram.com/dubchords106/" target="_blank" rel="noopener" title="Follow Dub Chords 106 on Instagram"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>@dubchords106</a>
+    <a class="igSoc" href="https://www.tiktok.com/@dubchords106" target="_blank" rel="noopener" title="Dub Chords 106 on TikTok"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12.53.02C13.84 0 15.14.01 16.44 0c.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>TikTok</a>
+    <a class="igSoc" href="https://www.youtube.com/@dubchords106" target="_blank" rel="noopener" title="Dub Chords 106 on YouTube"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.87.5 9.38.5 9.38.5s7.5 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.55 15.57V8.43L15.82 12z"/></svg>YouTube</a>
     <a id="betaLink" href="/beta" target="_blank" rel="noopener" title="Get the Dub Chords 106 plugin and apps (free beta)">Get the beta plugin</a>
     <div class="stripe"></div>
     <button id="helpBtn" class="fsTop" title="Show / hide the keyboard help text">?</button>
@@ -1647,6 +1656,8 @@ html body .sstep.hold:has(+ .sstep.held[data-s="0"]) .spad{border-top-right-radi
     <button id="viewBtn" class="fsTop" style="display:none"></button>
     <button id="resetBtn" class="fsTop" title="Forget the saved session and go back to the opening sound" style="display:none">Reset</button>
     <button id="fsBtn" class="fsTop" title="Hide the browser bars (Esc to leave)" style="display:none">Full screen</button>
+    <a class="fsTop siteLink" href="https://dubchords106.com/welcome#manual" target="_blank" rel="noopener" title="How everything works, step by step">Manual</a>
+    <a class="fsTop siteLink" href="https://dubchords106.com/beta" target="_blank" rel="noopener" title="The free plugin and apps for Mac, Windows, Linux and Android">Get the plugin</a>
     <div class="bpm" title="Tempo: drag the number, click to type, or use − / +  (Shift = 5)">
       <div><div class="lab0">Tempo (BPM)</div>
         <div class="bpmrow"><button class="step" id="bpmDn">&minus;</button><input id="bpmNum" type="text" inputmode="decimal" value="124" maxlength="5" aria-label="Tempo in BPM"><button class="step" id="bpmUp">+</button></div></div>
@@ -1724,7 +1735,7 @@ html body .sstep.hold:has(+ .sstep.held[data-s="0"]) .spad{border-top-right-radi
   </div>
   <div class="kbrow">
     <div class="wheels">
-      <div class="wlab"><div class="wheel" id="bendWheel" title="Pitch bend (springs back to centre)"><i></i></div><span>Bend</span></div>
+      <div class="wlab"><div class="wheel" id="bendWheel" title="Pitch bend (springs back to center)"><i></i></div><span>Bend</span></div>
       <div class="wlab"><div class="wheel" id="modWheel" title="Mod wheel (stays where you leave it)"><i></i></div><span>Mod</span></div>
     </div>
     <div id="kbd" class="keys"></div>
@@ -2878,15 +2889,15 @@ const TABS=()=>({pre:tabPre,juno:tabJuno,user:tabUser,dub:tabDub,pad:tabPad,bass
 // The synth and the drum machine share one sequencer, so each side is put away whole when you go to the other: sound, pattern, A-D + SONG, undo steps. The tempo is the song's: it stays.
 let drumBack=null, drumKeep=null;      // the synth waiting behind the drums / the beat waiting behind the synth
 const NO_SLOTS=()=>({cur:0,list:[null,null,null,null],song:0,chain:[0,1]});
-function sideNow(){ return {tab:curTab()||'pre',snap:JSON.stringify(snapshot()),extra:[...dgExtra],ds:demoSlots,undo:undoStack.slice()}; }
+function sideNow(){ return {tab:curTab()||'pre',snap:JSON.stringify(snapshot()),extra:[...dgExtra],ds:demoSlots,demo:document.getElementById('demoSel').value,undo:undoStack.slice()}; }
 function sidePut(b){ const o=JSON.parse(b.snap); delete o.bpm; if(!(o.seq&&o.seq.sl))slotsLoad(NO_SLOTS()); if(o.kit)dgExtra=new Set(b.extra||[]);
-  try{ loadSnapshot(o); }catch(e){} demoSlots=!!b.ds; undoSwap((b.undo||[]).map(s=>s.replace(/"bpm":[\d.]+/,'"bpm":'+P.bpm))); }
+  try{ loadSnapshot(o); }catch(e){} demoSlots=!!b.ds; undoSwap((b.undo||[]).map(s=>s.replace(/"bpm":[\d.]+/,'"bpm":'+P.bpm))); if(b.demo){ demoFill(); document.getElementById('demoSel').value=b.demo; } }
 function sideOut(){      // the drums make room for the synth
   drumKeep=sideNow(); const b=drumBack; drumBack=null; showTab(b?b.tab:'pre');
   if(b)sidePut(b); else { slotsLoad(NO_SLOTS()); presetSel.selectedIndex=0; presetSel.onchange(); seqApply({steps:[{s:0,d:0}],len:16,rate:'1/8'}); undoSwap(); }      // nothing behind the drums (an older song): a clean synth, not the beat as synth notes
   patchCountUpd(); }
-function sideSave(){ const f=b=>b&&{tab:b.tab,snap:b.snap,extra:b.extra,ds:b.ds}; return {back:f(drumBack),keep:f(drumKeep)}; }      // for the session and song files (undo is not kept)
-function sideRead(x){ const f=(b,drum)=>{ try{ const c=cleanPatch(JSON.parse(b.snap)); return c&&!!c.kit===drum?{tab:!drum&&TABS()[b.tab]&&b.tab!=='drum'?b.tab:drum?'drum':'pre',snap:JSON.stringify(c),extra:(Array.isArray(b.extra)?b.extra:[]).filter(i=>i>=0&&i<12),ds:!!b.ds}:null; }catch(e){ return null; } };
+function sideSave(){ const f=b=>b&&{tab:b.tab,snap:b.snap,extra:b.extra,ds:b.ds,demo:b.demo}; return {back:f(drumBack),keep:f(drumKeep)}; }      // for the session and song files (undo is not kept)
+function sideRead(x){ const f=(b,drum)=>{ try{ const c=cleanPatch(JSON.parse(b.snap)); return c&&!!c.kit===drum?{tab:!drum&&TABS()[b.tab]&&b.tab!=='drum'?b.tab:drum?'drum':'pre',snap:JSON.stringify(c),extra:(Array.isArray(b.extra)?b.extra:[]).filter(i=>i>=0&&i<12),ds:!!b.ds,demo:DEMO_SHOWN&&DEMO_SHOWN.includes(b.demo)&&!!DEMOS[b.demo].drum===drum?b.demo:''}:null; }catch(e){ return null; } };
   drumBack=x&&x.back&&curTab()==='drum'?f(x.back,false):null; drumKeep=x&&x.keep&&curTab()!=='drum'?f(x.keep,true):null; }
 function tabPick(which){
   const tabs=TABS(); if(tabs[which].classList.contains('on'))return;
@@ -3987,7 +3998,7 @@ function kitViewRender(compact){      // compact: under the drum grid (no pads: 
   if(!compact)dvSelect(who,[],p.drum,null,n=>{ const q=W(); q.drum=n; q.voice=null; save(); dvRender(); hear(); if(DRUM_SAMPLE_PRESETS[n])dvLoadSamples(); },DV_GROUPS());
   dvEl('div','src',p.voice?'Edited sound (this kit\'s copy of '+p.drum+')':v&&v.sample?'Sample · CC0 (freesound.org)':compact?'':'Drum voice preset',who);
   const k=dvEl('div','dks',null,ed), C=compact?DG_COL[sel]:'#d6372f', L=compact?{LEVEL:'VOLUME',TUNE:'PITCH',DECAY:'LENGTH','VEL SENS':'ACCENT AMT'}:{}, pk=(l,key,lo,hi,lg,fmt,def)=>dvKnob(k,L[l]||l,C,compact?52:48,{lo,hi,log:!!lg,fmt,def,get:()=>kitPads(kit)[sel][key],set:x=>{ W()[key]=key==='tune'?Math.round(x):x; save(); },after:()=>{ hear(); dvRefreshPad(kit,sel); }});
-  pk('LEVEL','lvl',0,2,0,fDb,1); pk('TUNE','tune',-24,24,0,fSt,0); pk('DECAY','decay',.25,4,1,fX,1); pk('TONE','tone',-2,2,0,fOct,0); pk('PAN','pan',-1,1,0,compact?(x=>Math.abs(x)<.02?'CENTRE':fPan(x)):fPan,0); pk('VEL SENS','vs',0,1,0,x=>Math.round(x*100)+'%',1); if(compact&&!PHONE){ const ds=dvEl('div','dubs','<div class="wkh">DUB SENDS</div>',ed), dk=dvEl('div','dks',null,ds);
+  pk('LEVEL','lvl',0,2,0,fDb,1); pk('TUNE','tune',-24,24,0,fSt,0); pk('DECAY','decay',.25,4,1,fX,1); pk('TONE','tone',-2,2,0,fOct,0); pk('PAN','pan',-1,1,0,compact?(x=>Math.abs(x)<.02?'CENTER':fPan(x)):fPan,0); pk('VEL SENS','vs',0,1,0,x=>Math.round(x*100)+'%',1); if(compact&&!PHONE){ const ds=dvEl('div','dubs','<div class="wkh">DUB SENDS</div>',ed), dk=dvEl('div','dks',null,ds);
     [['ECHO','ds'],['REVERB','rs']].forEach(([l,key])=>dvKnob(dk,l,'#3fb6a8',52,{lo:0,hi:1,fmt:x=>Math.round(x*100)+'%',def:0,get:()=>kitPads(kit)[sel][key],set:x=>{ W()[key]=x; save(); },after:()=>{ hear(); dvRefreshPad(kit,sel); }})); }
   const vb=dvEl('div','vb',null,ed), c1=dvEl('div','chips',null,vb), c2=dvEl('div','chips',null,vb);
   const tb=(par,lab,on,fn)=>{ const b=dvEl('button','db'+(on?' on':''),lab,par); b.onclick=()=>{ fn(); save(); dvRender(); dgDraw(); }; return b; };
@@ -7663,7 +7674,7 @@ seqRecBtn.onclick=function(){
 };
 seqEl.play.onclick=function(){
   if(seq.on){ seqStop(); }
-  else{ ensureAudio(); seq.on=true; seq.startN=null; seq.lastT=-1; seq.lastN=-Infinity; seq.follow=true; seqEl.play.classList.add('on'); }   // a fresh start follows the playhead again, even after a BAR was picked by hand
+  else{ ensureAudio(); seq.on=true; seq.fresh=true; seq.startN=null; seq.lastT=-1; seq.lastN=-Infinity; seq.follow=true; seqEl.play.classList.add('on'); }   // a fresh start follows the playhead again, even after a BAR was picked by hand
   this.blur();
 };
 // Voicing. 'smooth': of every inversion (and octave) of the chord, the one whose notes move least from the previous chord, kept near the written chord so it cannot wander;
@@ -7927,6 +7938,8 @@ function seqTick(){
   const now=ctx.currentTime, rb=ARP_RATES[seq.rate], stepDur=60/P.bpm*rb, barSteps=Math.max(1,Math.round(4/rb));
   const straight=rb===.5||rb===.25||rb===.125;
   if(seq.startN==null){     // begin on the next bar line of the beat grid
+    if(seq.fresh&&!seq.minStart&&!arp.running&&!clk.on&&!lp.playing&&lp.state==='idle'&&rec.state==='idle')beatAnchor=now+.06;      // PLAY with nothing else running: start now, not on the next bar of a beat nobody hears (up to 2 s of silence)
+    seq.fresh=false;
     let n=Math.ceil((Math.max(now+.05,(seq.minStart||0)-.01)-beatAnchor)/stepDur); while(((n%barSteps)+barSteps)%barSteps!==0)n++;
     let redo=false;
     if(lp.state==='armed'&&lp.kind==='first'&&lp.start){      // a loop is waiting for this start: take its bar line so pattern and loop begin together
@@ -9920,6 +9933,7 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
       const done=ok=>{ if(fin)return; fin=true; const v=parseFloat(inp.value); if(ok&&isFinite(v))setBpm(Math.round(v)); inp.remove(); val.style.display=''; sync(); };
       inp.onkeydown=e=>{ if(e.key==='Enter')done(true); if(e.key==='Escape')done(false); }; inp.onblur=()=>done(true); };      // tap the number = type a tempo right here
 
+    if(window.__PLUGIN)document.querySelectorAll('a.siteLink').forEach(a=>a.remove());      // the plugin is already here
     setInterval(sync,250);   // shortcut: polls the tempo box 4x a second; hook the tempo setter if this ever shows up in a profile
     const rec=$('seqRec'); if(rec){ const n=document.createElement('span'); n.className='tbN'; n.textContent=' NOTES'; rec.appendChild(n); }
     const mw=document.createElement('span'); mw.className='tbMore';
@@ -9933,7 +9947,10 @@ if(PHONE){ const $=id=>document.getElementById(id), tabs=document.querySelector(
         const b=document.createElement('button'); b.type='button'; b.className=mb.className;
         if(id==='fpatBtn'&&document.documentElement.classList.contains('ptOn')){ const pf=fold.D.find(d=>d.id==='pattern'), dgp=document.body.classList.contains('dgon'), on=dgp?document.body.classList.contains('ptOpen'):!!(pf&&pf.open); b.className+=' ptItem'; b.innerHTML='PATTERN '+(on?'\u25B4':'\u25B8')+'<small>A B C D \u00B7 SONG \u00B7 RATE \u00B7 STEPS</small>'; b.onclick=()=>{ close(); if(dgp)document.body.classList.toggle('ptOpen'); else if(pf)foldTap(pf); }; menu.appendChild(b); return; }      // iPhone: opens / folds the pattern panel (owner 13 Dec)
         b.textContent=(o.textContent.trim()||txt).toUpperCase(); if(stay){ b.textContent='TAP TEMPO'; b.style.touchAction='manipulation'; b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); tapTempo(); sync(); }); b.onclick=e=>e.stopPropagation(); } else b.onclick=()=>{ close(); o.click(); }; menu.appendChild(b); });      // TAP listens on pointerdown like the real one, and the menu stays open
-      menu.hidden=false; mb.setAttribute('aria-expanded','true'); };
+      const sl=document.createElement('div'); sl.className='mSoc'; document.querySelectorAll('a.siteLink').forEach(o=>{ const c=o.cloneNode(true); c.className='mLink'; c.addEventListener('click',close); sl.appendChild(c); }); if(sl.firstChild)menu.appendChild(sl);      // MANUAL, GET THE PLUGIN
+      const sc=document.createElement('div'); sc.className='mSoc'; document.querySelectorAll('#igLink,.igSoc').forEach(o=>{ const c=o.cloneNode(true); c.removeAttribute('id'); c.className=''; c.setAttribute('aria-label',o.title); c.querySelector('svg').setAttribute('width',22); c.querySelector('svg').setAttribute('height',22); c.lastChild.remove(); c.addEventListener('click',close); sc.appendChild(c); }); menu.appendChild(sc);      // Instagram, TikTok, YouTube
+      menu.hidden=false; menu.style.maxHeight=''; { const nav=$('pnav'), nt=nav&&nav.getBoundingClientRect().height?nav.getBoundingClientRect().top:innerHeight; menu.style.maxHeight=Math.max(200,nt-menu.getBoundingClientRect().top-8)+'px'; } menu.scrollTop=0;      // small iPhones: the menu ends above the bottom tabs and scrolls (REC NOTES was behind them)
+      mb.setAttribute('aria-expanded','true'); };
     document.addEventListener('click',e=>{ if(!menu.hidden&&!mw.contains(e.target)&&e.target!==$('tapBtn'))close(); });      // TAP TEMPO clicks the real TAP: keep the menu open
   }
 }
@@ -9950,10 +9967,12 @@ function recTop(){      // owner 14 Dec: the REC page scrolls so the red LOOP bu
     ['mix','MIX','<path d="M6 3v18M12 3v18M18 3v18"/><circle cx="6" cy="14" r="2.2"/><circle cx="12" cy="8" r="2.2"/><circle cx="18" cy="15" r="2.2"/>'],['rec','REC','']]
     .map(([k,t,svg])=>'<button type="button" data-nav="'+k+'">'+(svg?'<svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg>':'<i></i>')+t+'</button>').join('');
   document.body.appendChild(nav);
-  nav.onclick=e=>{ const b=e.target.closest('button'); if(!b)return; const k=b.dataset.nav, dr=document.body.classList.contains('drumtab'), sd=document.getElementById('seqDrums');
+  const go=()=>{ if(document.body.dataset.nav!=='mix')return; const r=document.getElementById('recBarBox'), q=document.getElementById('seq').getBoundingClientRect(); scrollTo(0,Math.max(0,scrollY+r.getBoundingClientRect().top-q.height-8)); };
+  let navW=innerWidth; addEventListener('resize',()=>{ if(innerWidth===navW)return; navW=innerWidth; if(PHONE&&document.body.dataset.nav==='mix')setTimeout(()=>{ if(document.body.dataset.nav!=='mix')return; const r=fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); scrollTo(0,scrollY+document.getElementById('recBarBox').getBoundingClientRect().top-60); setTimeout(go,120); setTimeout(go,300); },450); });      // phone turned: back to the mixer once foldView has laid the page out; first far enough for the pinned bar to shrink, then exactly under it
+  nav.onclick=e=>{ const b=e.target.closest('button'); if(!b)return; const k=b.dataset.nav, dr=document.body.classList.contains('drumtab'), sd=document.getElementById('seqDrums'); if(k!=='rec')xyClose();      // the pad covered the page you just picked; on REC it stays, to record while you slide
     if(k==='synth'||k==='drums')delete document.body.dataset.nav; else document.body.dataset.nav=k;      // MIX / REC from the drum page fold the drum grid away: it sits in the pinned bar and covered the mixer (owner 13 Dec)
     if(k==='synth'||k==='drums'){ if((k==='drums')!==dr&&sd)sd.click(); scrollTo(0,0); }
-    else{ const r=fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); if(!lp.layers.length)lpMixUI(); if(k==='rec')recTop(); else { const go=()=>{ if(document.body.dataset.nav!=='mix')return; const r=document.getElementById('recBarBox'), q=document.getElementById('seq').getBoundingClientRect(); scrollTo(0,Math.max(0,scrollY+r.getBoundingClientRect().top-q.height-8)); }; go(); setTimeout(go,120); } }      /* the mixer from its top, right under the pinned bar (centred, a tall mixer opened halfway down); twice, because the bar only shrinks once the page has scrolled */
+    else{ const r=fold.D.find(d=>d.id==='record'); if(r&&!r.open)foldSet(r,true); if(!lp.layers.length)lpMixUI(); if(k==='rec')recTop(); else { go(); setTimeout(go,120); } }      /* the mixer from its top, right under the pinned bar (centred, a tall mixer opened halfway down); twice, because the bar only shrinks once the page has scrolled */
     b.blur(); }; }
 // TOUCH FADERS (owner 11 Dec): see the CSS note. One handler for every fader (synth panel + loop mixer), touch and pen only.
 { const tag=document.createElement('div'); tag.id='tfTag'; tag.innerHTML='<small></small><span></span>'; document.body.appendChild(tag);
